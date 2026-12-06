@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # The Windows Portable Suite's wiki. It stands on its own: no INHERIT and no file of another wiki, so its design
 # (tools/mkdocs/overrides/, docs/stylesheets/portable.css: the portable window's near-black, cards and amber) changes
-# nothing elsewhere. Built in the Nexus checkout, where this repository is windows-portable/ (the hooks are the
-# Nexus tools), and published under the Nexus page by Nexus's docs.yml. An app's chapter, docs/apps/<key>.md, ships with its release as MANUAL.md.
+# nothing elsewhere. Built from this repository's root (the hooks are the Nexus tools, in tools/mkdocs/), and
+# published under the Nexus page by Nexus's docs.yml. An app's chapter, docs/apps/<key>.md, ships with its release as MANUAL.md.
 
 site_name: Windows Portable Suite
 site_description: Tools for Windows 10/11 running on portable gaming devices
@@ -17,12 +17,12 @@ plugins:
   - privacy                    # fonts and other external assets downloaded at build time and served from the
                                # wiki itself, so a visit sends nothing to Google Fonts
 hooks:
-  - ../tools/mkdocs/design_panel.py   # a design panel on every page, only while `mkdocs serve` runs (the Nexus tools)
-  - ../tools/mkdocs/disclaimer.py     # the disclaimer every wiki shows (config.extra.disclaimer, the Nexus tools)
+  - tools/mkdocs/design_panel.py      # a design panel on every page, only while `mkdocs serve` runs (the Nexus tools)
+  - tools/mkdocs/disclaimer.py        # the disclaimer every wiki shows (config.extra.disclaimer, the Nexus tools)
 theme:
   name: material
   custom_dir: tools/mkdocs/overrides
-  logo: images/wiki-icon.webp  # the suite's icon (windows-portable/icons/, the owner's), copied by tools/make_icons.py
+  logo: images/wiki-icon.webp  # the suite's icon (icons/, the owner's), copied by tools/make_icons.py
   favicon: images/wiki-icon.png
   font:
     text: Inter

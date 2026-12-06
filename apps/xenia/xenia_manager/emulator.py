@@ -4,7 +4,7 @@ checked against the SHA-256 this version of the app was tried with (cf206a3). Xe
 Canary publishes a build for almost every change, a release of xenia-canary/xenia-canary tagged with the commit it was
 built from. A newer Xenia comes with a new version of the app; the Xenia pane says when a newer build is out
 (newer_release: a tag is a commit, not a number, so "newer" is a release published after the pinned one), and so does
-the suite's weekly upstream check (windows-portable/tools/check_upstream.py, CADENCE: a build for almost every change,
+the suite's weekly upstream check (tools/check_upstream.py, CADENCE: a build for almost every change,
 compared by PUBLISHED), with the pinned file.
 
 It goes to %LOCALAPPDATA%\\windows-portable-suite\\windows-portable-xenia\\emulator\\, one folder: Xenia on Windows is

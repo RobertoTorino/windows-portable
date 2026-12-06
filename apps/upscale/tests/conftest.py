@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-CORE = Path(__file__).resolve().parents[4] / "core"
+CORE = Path(__file__).resolve().parents[3] / "core"
 if str(CORE) not in sys.path:
     sys.path.insert(0, str(CORE))           # bc250_core from the checkout, as a release bundles it
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))

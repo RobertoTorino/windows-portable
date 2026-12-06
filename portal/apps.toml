@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # The apps of this portal release: one tested combination. Each [apps.<name>] pins one release tag of that app.
 #
-# Rules (CI, windows-portable/tools/check_manifest.py):
+# Rules (CI, tools/check_manifest.py):
 #  * a change to this file needs a portal/VERSION bump at least as large as the largest app bump it pins
 #    (an app patch release -> at least a portal patch release, an app minor -> at least a portal minor, ...);
 #    while portal/VERSION is still the last release's, a change waits for the next portal release, whose release

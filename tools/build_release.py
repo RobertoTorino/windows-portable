@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Build the release assets of one tag of the Windows Portable Suite, on Windows:
 
-    python windows-portable/tools/build_release.py wp-<app>-v<x.y.z> <out-dir> [--bundle <dir>]
+    python tools/build_release.py wp-<app>-v<x.y.z> <out-dir> [--bundle <dir>]
 
 <out-dir> gets <tag>.zip, SHA256SUMS, notes.md and title.txt (the release's title). The zip unpacks into <tag>/
 with program/ (PyInstaller's one-folder build: the .exe, named by the package's EXE_NAME, beside _internal/, which
@@ -29,7 +29,7 @@ FFmpeg's notice names the FFmpeg linked into it. An app's binaries.toml pins the
 (Remote Play's SDL3.dll): each download is checked against its SHA-256, the file goes beside the program's modules
 and its license into the notices. From a checkout,
 
-    python windows-portable/tools/build_release.py --binaries <app>
+    python tools/build_release.py --binaries <app>
 
 fetches them to %LOCALAPPDATA%\\windows-portable-suite\\build\\<app id>\\, where the app finds them."""
 
@@ -49,8 +49,8 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-SUITE = Path(__file__).resolve().parent.parent          # windows-portable/
-ROOT = SUITE.parent                                     # the Nexus checkout: core/ and the Nexus tools
+SUITE = Path(__file__).resolve().parent.parent          # the repository: the suite
+ROOT = SUITE                                            # core/ and the Nexus tools, beside the suite
 _TAG = re.compile(r"^wp-(?P<app>[a-z0-9-]+)-v(?P<version>\d+\.\d+\.\d+)$")
 
 

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 # The category icons of the Windows Portable Suite's apps. Every app but Windows Portable Test (the suite's own
 # drawing) has its category's icon, kept once in icons/<category>/: <category>-1024.png, -512.png, -256.png and
 # -128.png, each made from a picture of the owner's. Which app is in which category is the portal's apps.toml, so
@@ -6,7 +7,7 @@
 # portal/images/apps/<key>.webp (256 px) and its chapter's icon docs/images/apps/<key>.webp (256 px).
 #
 # To replace a category's icons, drop the new picture in icons/<category>/ and run
-#   python3 tools/sync_icons.py --suite windows-portable
+#   python3 tools/sync_icons.py
 # (or the Nexus Dashboard's Convert icons): one named <category>-<size>.<any extension> becomes that size, one by
 # another name all four. It converts them (scaled, PNG), removes the dropped files and writes the copies.
 

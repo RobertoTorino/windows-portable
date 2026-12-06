@@ -5,7 +5,7 @@ RPCS3 has no stable releases: it publishes a build for every change (RPCS3/rpcs3
 "build-<commit>" each) and now and then tags a version as a landmark (v0.0.43, in RPCS3/rpcs3). The app pins the
 build of a landmark, the same build as the BC250 suite's app, so the launch line and the advice in the app are tried
 with the build they are for. A newer RPCS3 comes with a new version of the app; the suite's weekly upstream check
-(windows-portable/tools/check_upstream.py) says when a newer landmark is out.
+(tools/check_upstream.py) says when a newer landmark is out.
 
 It goes to %LOCALAPPDATA%\\windows-portable-suite\\windows-portable-rpcs3\\emulator\\, one folder: RPCS3 on Windows
 keeps everything beside rpcs3.exe (Utilities/File.cpp, fs::get_config_dir: the program's folder, unless a portable\\

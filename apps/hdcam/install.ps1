@@ -13,7 +13,7 @@
 #  * %APPDATA%\windows-portable-suite\windows-portable-hdcam.ini: the settings.
 #  * A Start-menu entry in the Windows Portable Suite folder, and a Desktop shortcut.
 # WPS_DESKTOP_DIR and WPS_ELEVATED stand in for the Desktop folder and the administrator check in the installer
-# tests (windows-portable/tools/installer-tests/hdcam.ps1).
+# tests (tools/installer-tests/hdcam.ps1).
 $ErrorActionPreference = 'Stop'
 
 $AppId = 'windows-portable-hdcam'

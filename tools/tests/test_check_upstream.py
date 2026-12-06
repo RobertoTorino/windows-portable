@@ -109,7 +109,7 @@ def test_a_newer_release_is_reported(tmp_path):
     text = report.read_text()
     assert "### Emu Manager" in text and "Pinned 1.2.0, latest stable 1.3.0" in text
     assert "v1.3.0 is out (2030-01-02): a new version of Emu Manager brings it" in text
-    assert "VERSION in windows-portable/apps/emu/emu_manager/emulator.py" in text
+    assert "VERSION in apps/emu/emu_manager/emulator.py" in text
 
 
 def test_a_replaced_or_missing_asset_is_reported(tmp_path):

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""windows-portable/tools/check_manifest.py: the portal version bump rule and the tag rules, with the suite's wp-
+"""tools/check_manifest.py: the portal version bump rule and the tag rules, with the suite's wp-
 tags."""
 
 from __future__ import annotations

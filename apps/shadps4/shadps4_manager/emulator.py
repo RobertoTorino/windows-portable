@@ -2,7 +2,7 @@
 """The shadPS4 this version of the app installs: the Windows build of a tagged release on GitHub (shadPS4.exe alone in
 a zip), pinned and checked against the SHA-256 this version of the app was tried with: shadPS4's newest stable release
 (owner, 31-10-2026: the suite follows the emulators' release cycle). A newer shadPS4 comes with a new version of the
-app; the suite's weekly upstream check (windows-portable/tools/check_upstream.py) says when one is out.
+app; the suite's weekly upstream check (tools/check_upstream.py) says when one is out.
 
 It goes to %LOCALAPPDATA%\\windows-portable-suite\\windows-portable-shadps4\\emulator\\, one folder, in shadPS4's
 portable mode: shadPS4 keeps its files in a folder named user in the folder it starts in (common/path_util.cpp in

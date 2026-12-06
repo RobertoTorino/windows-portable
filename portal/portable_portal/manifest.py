@@ -8,7 +8,7 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
-TAG_PREFIX = "wp-"                              # the suite's tags (windows-portable/TAG_PREFIX)
+TAG_PREFIX = "wp-"                              # the suite's tags (TAG_PREFIX)
 _TAG = re.compile(r"^wp-(?P<app>[a-z0-9-]+)-v(?P<version>\d+\.\d+\.\d+)$")
 _SHA256 = re.compile(r"^([0-9a-f]{64})?$")
 # category = "<key>": the portal's tab for the app, in this order. No development tab (owner, 27-10-2026), so no

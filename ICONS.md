@@ -1,8 +1,9 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
 # Icons
 
-The icons of the Windows Portable Suite, and where each is used. Written by the Nexus tools' `make_icons.py`
-(`../tools/` in the Nexus checkout the suite is in): change the listing there and run it. The paths are relative to
-this repository's root.
+The icons of the Windows Portable Suite, and where each is used. Written by `tools/make_icons.py`: change the listing
+there and run it. The paths are relative to this repository's root.
 
 ## The suite's icon
 
@@ -23,7 +24,7 @@ this repository's root.
 Every app but Windows Portable Test has the icon of its category: `icons/<category>/` at 1024, 512,
 256 and 128 px (PNG), copied by this tool from the portal's `apps.toml` to the app's `images/<app id>.webp` (512 px)
 and `-128.png`, its tile `portal/images/apps/<key>.webp` (256 px) and its chapter's icon `docs/images/apps/<key>.webp`
-(256 px). A new picture for a category is converted by `tools/sync_icons.py --suite windows-portable` (the
+(256 px). A new picture for a category is converted by `tools/sync_icons.py` (the
 dashboard's Convert icons), as `icons/categories.toml` says: PNG, the Gaming pictures 2:1.
 
 | Icon | Category | Apps |

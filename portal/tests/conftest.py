@@ -12,7 +12,7 @@ import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 PORTAL = Path(__file__).resolve().parents[1]
-CORE = PORTAL.parents[1] / "core"
+CORE = PORTAL.parent / "core"
 for path in (CORE, PORTAL):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))       # bc250_core from the checkout, as a release bundles it

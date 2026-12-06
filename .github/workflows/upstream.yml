@@ -7,7 +7,6 @@ name: Upstream
 # break things, so it reaches the device only with a new release of its app, tried first). A new issue, or a comment
 # on the open one, notifies everyone who watches the repository; close it once handled. The job fails only when an
 # upstream could not be checked (network, GitHub's rate limit). It only reads from GitHub; only that issue changes.
-# Nexus's action checks out Nexus and this repository inside it as windows-portable/ (see ci.yml).
 
 on:
   schedule:
@@ -22,16 +21,14 @@ jobs:
   review:
     runs-on: ubuntu-latest
     steps:
-      - uses: RobertoTorino/nexus/.github/actions/suite@main
-        with:
-          folder: windows-portable
+      - uses: actions/checkout@v7
 
       - name: Every pinned emulator against its newest release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           code=0
-          python3 windows-portable/tools/check_upstream.py --report "$RUNNER_TEMP/upstream.md" || code=$?
+          python3 tools/check_upstream.py --report "$RUNNER_TEMP/upstream.md" || code=$?
           [ "$code" -le 1 ]
 
       - name: Open or update the Upstream review issue

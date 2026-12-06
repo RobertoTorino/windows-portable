@@ -35,8 +35,8 @@ from the checkout, once, in Git Bash at the repository's root:
 ```bash
 winget install MSYS2.MSYS2 Rustlang.Rustup                          # MSYS2 in C:\msys64, and rustup
 .venv-windows/Scripts/python.exe -m pip install "maturin>=1.5,<2"
-PATH="$PWD/.venv-windows/Scripts:$PATH" bash windows-portable/tools/build_native.sh rplay --setup
-.venv-windows/Scripts/python.exe windows-portable/tools/build_release.py --binaries rplay   # SDL3.dll
+PATH="$PWD/.venv-windows/Scripts:$PATH" bash tools/build_native.sh rplay --setup
+.venv-windows/Scripts/python.exe tools/build_release.py --binaries rplay   # SDL3.dll
 ```
 
 `--setup` installs MSYS2's MINGW64 compiler, make, pkg-config and nasm, and Rust's `stable-x86_64-pc-windows-gnu`

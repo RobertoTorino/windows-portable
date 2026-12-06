@@ -3,8 +3,8 @@
 """The steps of a release of the Windows Portable Suite that its release workflow (.github/workflows/release.yml)
 runs besides the build, from the checkout of the release commit:
 
-    python windows-portable/tools/suite_release.py plan [--tag TAG]   # what the run releases, for $GITHUB_OUTPUT
-    python windows-portable/tools/suite_release.py pin DIR TAG...     # each TAG's sha256 into portal/apps.toml
+    python tools/suite_release.py plan [--tag TAG]   # what the run releases, for $GITHUB_OUTPUT
+    python tools/suite_release.py pin DIR TAG...     # each TAG's sha256 into portal/apps.toml
 
 plan prints three lines: apps=<JSON list of tags>, portal=<tag or nothing> and draft=<true|false>. With --tag (a
 tag pushed by hand, the way of before the Nexus release) it is that one tag, published at once. Without it (a Nexus
@@ -27,7 +27,7 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
-SUITE = Path(__file__).resolve().parent.parent          # windows-portable/
+SUITE = Path(__file__).resolve().parent.parent          # the suite: the repository
 MANIFEST = SUITE / "portal" / "apps.toml"
 PREFIX = "wp-"
 _TAG = re.compile(r"^wp-(?P<app>[a-z0-9-]+)-v\d+\.\d+\.\d+$")

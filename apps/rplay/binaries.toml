@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # The third-party programs the release carries beside the app's own, each pinned to one tested download and checked
-# against its SHA-256 (windows-portable/tools/build_release.py: they go beside the program's modules, in _internal,
+# against its SHA-256 (tools/build_release.py: they go beside the program's modules, in _internal,
 # and their licenses into THIRD-PARTY-NOTICES.txt). From a checkout,
-#   python windows-portable/tools/build_release.py --binaries rplay
+#   python tools/build_release.py --binaries rplay
 # fetches them to %LOCALAPPDATA%\windows-portable-suite\build\windows-portable-rplay\, where the app looks then.
 #
 # Fields: name (the notice's title), url, sha256 (of the download), file (the member of the zip to take) and

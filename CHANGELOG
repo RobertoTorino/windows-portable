@@ -1,3 +1,26 @@
+Changelog: 06-12-2026 17:47:44
+
+Added. The repository stands on its own (owner, 28-11-2026: decoupled from Nexus). It has its own copy of what it
+took from Nexus. Core is in core/, from Nexus commit 68ad981a, the core the released apps bundle. The Nexus tools are
+in tools/, the Nexus apps in dev/ (Nexus Dashboard, Nexus Release Tool, Nexus Installer Tests, Nexus Sound Lab), and
+test.sh, DESIGN.md and design/colors/ are at the root, from Nexus main (62cd1cb4). Nexus Deps stayed out, and so did
+Nexus's own tools (its index, its release, the backlog, the dev backup, the features matrix). The history of the
+copied files stays in Nexus.
+
+The tools find the suite at the root (tools/suites.py), so no --suite is needed. The workflows check out this
+repository alone: Nexus's action and NEXUS_REF are gone. ci.yml runs core, the tools and dev/ on Linux in its
+nexus-tools job, and Nexus's shell checks in its shell job. Its pytest matrix runs core once and leaves dev/ out
+(tools/ci_matrix.py). release.yml and tools/tag-release.sh no longer wait for Nexus's ci-nexus.yml, and
+tools/ci-local.sh runs ci.yml's Linux jobs. tools/check_versions.py wants no root VERSION in a suite's repository.
+
+The tests find core in the repository (the apps' and the portal's conftest.py). tools/make_icons.py lists the suite's
+icons alone, and tools/make_design.py the colors of core's themes, the suite and the Nexus apps. tools/sync_icons.py,
+tools/build_release.py, tools/portal_tour.py, tools/build_native.sh, tools/check_upstream.py and the tour scripts work
+from the root, and the paths in comments and usage lines lost their windows-portable/ prefix. mkdocs.yml takes its
+hooks from tools/mkdocs/. The .gitignore and .gitattributes files and icons/categories.toml open with their SPDX
+line. The READMEs of core and dev/ show this repository's CI. MIGRATION.md is dropped (owner, 06-12-2026). No app
+and no portal changed: nothing needs a release.
+
 Changelog: 14-11-2026 15:00:58
 
 Added. The Portal Tour has the new remix under it (owner, 14-11-2026): the Nexus tools'

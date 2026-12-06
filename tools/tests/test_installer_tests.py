@@ -10,7 +10,7 @@ import tomllib
 from pathlib import Path
 
 SUITE = Path(__file__).resolve().parents[2]
-REPO = SUITE.parent                 # the Nexus checkout the suite is in
+REPO = SUITE                        # the repository: the suite, dev/ and the tools
 TESTS = SUITE / "tools" / "installer-tests"
 CI = SUITE / ".github" / "workflows" / "ci.yml"
 
@@ -52,16 +52,16 @@ def test_ci_runs_each_installer_test_and_each_release_in_a_job_of_its_own():
     ci_matrix = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(ci_matrix)
     assert "app: ${{ fromJSON(needs.plan.outputs.apps) }}" in ci
-    assert "tools/ci_matrix.py --suite windows-portable installers" in ci
+    assert "tools/ci_matrix.py installers" in ci
     matrix = ci_matrix.installer_apps(SUITE)
     assert set(matrix) == _apps() and matrix[-1] == "portal"
     for step in ("- name: Installer test\n", "- name: Build the release zip, not published\n",
                  "- name: Installer test on the release\n"):
         assert step in ci, step
-    assert "windows-portable/tools/installer-tests/${{ matrix.app }}.ps1" in ci
+    assert "-File tools/installer-tests/${{ matrix.app }}.ps1" in ci
     for name in sorted(_nexus_apps()):
         assert f'- name: "Installer test: {name}"' in ci, name
-        assert f"windows-portable/tools/installer-tests/{name}.ps1" in ci, name
+        assert f"-File tools/installer-tests/{name}.ps1" in ci, name
 
 
 def test_the_installer_tests_never_touch_the_users_own_folders():

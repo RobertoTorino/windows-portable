@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Builds an app's native core on Windows (Remote Play's, windows-portable/apps/rplay/native) and installs its wheel in
+# Builds an app's native core on Windows (Remote Play's, apps/rplay/native) and installs its wheel in
 # the Python on PATH, so that the app's tests and build_release.py find it: FFmpeg from the app's native/ffmpeg/build.sh
 # when it is not built yet, then the Rust module with maturin. From Git Bash at the repository's root, as CI and the
 # release workflow run it:
 #
-#   bash windows-portable/tools/build_native.sh <app> [--setup]
+#   bash tools/build_native.sh <app> [--setup]
 #
 # --setup first installs what it needs (the CI runners have MSYS2 in C:\msys64 and rustup): MSYS2's MINGW64 GCC, make,
 # pkg-config and nasm, and Rust's stable-x86_64-pc-windows-gnu toolchain, whose C runtime (msvcrt) is MINGW64's. The
@@ -16,7 +16,7 @@ die() { printf 'build_native.sh: %s\n' "$*" >&2; exit 1; }
 
 [ $# -ge 1 ] || die "usage: build_native.sh <app> [--setup]"
 app=$1
-native="windows-portable/apps/$app/native"
+native="apps/$app/native"
 [ -f "$native/Cargo.toml" ] || die "$native has no Cargo.toml: the app has no native core"
 msys=${MSYS2_ROOT:-/c/msys64}
 toolchain=stable-x86_64-pc-windows-gnu

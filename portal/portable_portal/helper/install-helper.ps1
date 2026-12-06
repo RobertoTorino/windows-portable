@@ -6,7 +6,7 @@
 #   powershell -ExecutionPolicy Bypass -File install-helper.ps1               # install or update
 #   powershell -ExecutionPolicy Bypass -File install-helper.ps1 --uninstall   # remove it
 #
-# The suite's one part that runs as administrator (windows-portable/CLAUDE.md):
+# The suite's one part that runs as administrator (CLAUDE.md):
 #  * C:\Program Files\windows-portable-suite\: operating-mode.ps1 (the helper) and this script, where only an
 #    administrator may change them.
 #  * C:\ProgramData\windows-portable-suite\: operating-mode, the mode the portal asks for (one letter, which users

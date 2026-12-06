@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Upstream check: is every emulator an app of the Windows Portable Suite installs still the newest stable release?
 
-    python3 windows-portable/tools/check_upstream.py [--report FILE] [app ...]      # every app when none is named
+    python3 tools/check_upstream.py [--report FILE] [app ...]      # every app when none is named
 
 Each app that installs an emulator pins one release in its emulator.py (PCSX2 Manager's, PPSSPP Manager's, RPCS3
 Manager's, shadPS4 Manager's): REPO, its GitHub repository; VERSION (or TAG), the release; ASSET, the file it
@@ -74,7 +74,7 @@ class Pin:
     tag: str                                    # "v1.20.4"
     asset: str                                  # "PPSSPP-v1.20.4-Windows-x64.zip"
     sha256: str
-    where: str                                  # "VERSION in windows-portable/apps/ppsspp/ppsspp_manager/emulator.py"
+    where: str                                  # "VERSION in apps/ppsspp/ppsspp_manager/emulator.py"
     asset_repo: str = ""                        # where the file is, when not *repo*: "RPCS3/rpcs3-binaries-win"
     asset_tag: str = ""                         # its release there: "build-<commit>"
     daily: bool = False                         # a build for every change (CADENCE = "daily"): compared as a build
@@ -128,7 +128,7 @@ def pins(suite: Path = SUITE) -> list[Pin]:
         constant = "VERSION" if "VERSION" in values else "TAG"
         found.append(Pin(path.parent.parent.name, init.get("APP_NAME", path.parent.parent.name), values["REPO"],
                          version, values.get("TAG", f"v{version}"), values["ASSET"], values["SHA256"].lower(),
-                         f"{constant} in {path.relative_to(suite.parent).as_posix()}",
+                         f"{constant} in {path.relative_to(suite).as_posix()}",
                          values.get("BUILDS", ""), values.get("BUILD_TAG", ""), values.get("CADENCE") == "daily",
                          values.get("PUBLISHED", "")))
     return found
@@ -205,7 +205,7 @@ def markdown(reports: list[Report], failed: list[str]) -> str:
     if parts and failed:
         parts.append("Not checked this week: " + "; ".join(failed))
     if parts:
-        parts.insert(0, "The weekly upstream check (windows-portable/tools/check_upstream.py) found emulators that "
+        parts.insert(0, "The weekly upstream check (tools/check_upstream.py) found emulators that "
                         "moved since the apps pinned them. A newer emulator reaches the device only with a new "
                         "release of its app, tried first. Close this issue once they are handled; next week opens a "
                         "new one when something moved again.")

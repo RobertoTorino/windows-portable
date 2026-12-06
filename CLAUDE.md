@@ -3,30 +3,20 @@
 # CLAUDE.md (Windows Portable Suite)
 
 The rules of the **Windows Portable Suite**, in its own repository, `github.com/RobertoTorino/windows-portable`
-(branch `main`; owner, 13-11-2026: one repository per suite). Nexus's CLAUDE.md (`../CLAUDE.md` in the checkout
-described below) holds what is Nexus's (git, releases, the CHANGELOG format and kinds, line endings, the checks) and
-applies here too. Status and plans: [MIGRATION.md](MIGRATION.md). Paths below are written from this repository's
-root unless they start with `../`, which is the Nexus checkout.
+(branch `main`; owner, 13-11-2026: one repository per suite). The workspace's CLAUDE.md (`../CLAUDE.md`, one folder
+up) holds the rules every project shares (git, releases, the CHANGELOG format and kinds, line endings, the checks)
+and applies here too. Plans: `ACTION-LIST.md` in the workspace root (`../ACTION-LIST.md`). Paths below are written
+from this repository's root.
 
-## Inside a Nexus checkout
+## The repository
 
-The suite keeps no copy of core or of the Nexus tools. It is worked on **inside a checkout of Nexus**
-(`github.com/RobertoTorino/nexus`), cloned there as the folder `windows-portable/`, which Nexus's `.gitignore`
-lists:
-
-```bash
-git clone https://github.com/RobertoTorino/nexus.git Nexus
-git clone https://github.com/RobertoTorino/windows-portable.git Nexus/windows-portable
-```
-
-So `../core/`, `../tools/` and `../dev/` are Nexus's, every Nexus tool finds the suite as before
-(`--suite windows-portable`), and `../test.sh` runs its tests. The venv is the Nexus checkout's, with the suite's
-packages added: `pip install -r windows-portable/requirements-dev.txt` after Nexus's own. The two are separate git checkouts: git in this folder
-is the suite's (its commits, its tags, its CI), git in `..` is Nexus's, and a change to both is two commits. Cloned
-on its own, outside a Nexus checkout, the suite's tests and tools do not run. `NEXUS_REF` names the Nexus commit the
-suite's workflows use (a branch such as `main`, or a commit to hold the suite on a tested Nexus): every job starts
-with Nexus's action `RobertoTorino/nexus/.github/actions/suite`, which checks out that Nexus and this repository
-inside it.
+The suite stands on its own (owner, 28-11-2026: decoupled from Nexus). Besides the suite's `portal/`, `apps/`,
+`docs/`, `icons/` and `tools/`, it has its own copy of what it took from Nexus: core in `core/` (bundled in every
+app), the Nexus tools in `tools/`, the Nexus apps in `dev/` (Nexus Dashboard, Nexus Release Tool, Nexus Installer
+Tests, Nexus Sound Lab) and `test.sh`. The tools find the suite at the root (`tools/suites.py`: a root with its own
+`portal/apps.toml` is the one suite), so no `--suite` is needed. One venv per OS at the root, `.venv-windows/` and
+`.venv-linux/`, from `requirements-dev.txt`. The workflows check out this repository alone. The history of the
+copied files stays in Nexus.
 
 ## What this is
 
@@ -54,10 +44,10 @@ app is an optional tile. The wiki is at robertotorino.github.io/nexus/windows-po
   per app and per manifest entry, and the Nexus apps' `nrt.ps1` and `dash.ps1`).
 - `docs/` and `mkdocs.yml`: the wiki; `icons/`: the suite's pictures and the category icons
   (`icons/<category>/<category>-<size>.png`), the PNG sources of their copies: every optional app takes its
-  category's icon (`../tools/make_icons.py` writes the copies and lists them in `ICONS.md`). `icons/categories.toml`
-  says so for `../tools/sync_icons.py` (the dashboard's Convert icons): PNG at every size, Gaming 2:1, the apps
+  category's icon (`tools/make_icons.py` writes the copies and lists them in `ICONS.md`). `icons/categories.toml`
+  says so for `tools/sync_icons.py` (the dashboard's Convert icons): PNG at every size, Gaming 2:1, the apps
   from the portal's `apps.toml`.
-- `../core/bc250_core/`: shared Python code, every suite's, **bundled per app** in its release. The portable window
+- `core/bc250_core/`: shared Python code, **bundled per app** in its release. The portable window
   (`portable.py`: `PortableWindow`, `Card`, `Pane`, `Pill`, `InfoPill`, `Legend`, `PortableHeader`), the
   controller (`gamepad.py`), the battery (`power.py`) and the Windows folders and shortcuts (`platform.py`) are
   this suite's base.
@@ -81,7 +71,7 @@ app is an optional tile. The wiki is at robertotorino.github.io/nexus/windows-po
 - **Worked on and tested on Windows** (owner, 26-10-2026): the suite's tests, installer tests and release builds
   run on Windows (`./test.sh` runs them only there, unless `NEXUS_SYSTEM=windows`).
 - **A design of its own, with the weight on UX and UI** (owner, 25-10-2026): the portable design (direction D, B's
-  amber on C's cards; `../DESIGN.md`), never the Bazzite design. A small screen held in the hands, touch and a
+  amber on C's cards; `DESIGN.md`), never the Bazzite design. A small screen held in the hands, touch and a
   controller, often without a keyboard:
   - Every action is reachable with the controller and by touch: the d-pad moves an amber focus between cards and
     rows, A acts, B goes back (a pane to its card, a page to where it came from; nothing on a card; in a pane
@@ -176,26 +166,25 @@ Every app is built the same way; Windows Portable Test is the model:
   the text of a tool such as netsh or powercfg, which is in Windows' language. Slow reads run off the window's
   thread.
 - A new app adds its `portal/apps.toml` entry and its installer test `tools/installer-tests/<name>.ps1`;
-  `../tools/new_app.py --suite windows-portable` does all of it. The suite's CI needs no edit: its pytest matrix
+  `tools/new_app.py` does all of it. The suite's CI needs no edit: its pytest matrix
   (every folder with `tests/`) and its `installers` matrix (a job per app: the installer test, the release built
-  and installed) are read from the folders by its plan job (`../tools/ci_matrix.py`; `../tools/tests/test_layout.py`
-  and `tools/tests/` check them). The suite's CI runs on every push to this repository;
-  a change to core or the Nexus tools reaches it with its next run (`NEXUS_REF`).
+  and installed) are read from the folders by its plan job (`tools/ci_matrix.py`; `tools/tests/test_layout.py`
+  and `tools/tests/` check them). The suite's CI runs on every push to this repository.
 
 ## Checks of the suite
 
-From PowerShell at the root of the Nexus checkout, as Nexus's `.claude/checks.md` lists them:
+From PowerShell at the root of the repository:
 
 ```powershell
-.venv-windows\Scripts\python.exe tools\check_versions.py --suite windows-portable
-.venv-windows\Scripts\python.exe windows-portable\tools\check_manifest.py --base origin/main
-Get-ChildItem windows-portable\tools\installer-tests\*.ps1 | ForEach-Object { powershell -NoProfile -ExecutionPolicy Bypass -File $_.FullName }
-.venv-windows\Scripts\python.exe windows-portable\tools\build_release.py wp-test-v<VERSION> <folder>
-powershell -NoProfile -ExecutionPolicy Bypass -File windows-portable\tools\installer-tests\test.ps1 -Release <folder>\wp-test-v<VERSION>.zip
-.venv-windows\Scripts\mkdocs.exe build --strict -f windows-portable\mkdocs.yml   # then remove windows-portable\site
+.venv-windows\Scripts\python.exe tools\check_versions.py
+.venv-windows\Scripts\python.exe tools\check_manifest.py --base origin/main
+Get-ChildItem tools\installer-tests\*.ps1 | ForEach-Object { powershell -NoProfile -ExecutionPolicy Bypass -File $_.FullName }
+.venv-windows\Scripts\python.exe tools\build_release.py wp-test-v<VERSION> <folder>
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\installer-tests\test.ps1 -Release <folder>\wp-test-v<VERSION>.zip
+.venv-windows\Scripts\mkdocs.exe build --strict -f mkdocs.yml   # then remove site
 ```
 
-`./test.sh` (Git Bash, at the root of the Nexus checkout) runs every test suite of this system, this suite's among them. A window's layout is checked
+`./test.sh` (Git Bash) runs every test suite: core, the tools, `dev/`, the portal and the apps. A window's layout is checked
 at 1280 x 720 offscreen (its minimum height at most 720), and looked at on the Ally by the owner.
 
 ## Releases

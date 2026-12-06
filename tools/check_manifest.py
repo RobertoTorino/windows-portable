@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """CI check for portal/apps.toml, the apps a portal release of the Windows Portable Suite pins (from the Nexus root):
 
-    python3 windows-portable/tools/check_manifest.py [--base REF] [--require-tags]
+    python3 tools/check_manifest.py [--base REF] [--require-tags]
 
 The same rules as the BC250 suite's (bc250-bazzite/tools/check_manifest.py), with the suite's tags (wp-):
 
@@ -27,7 +27,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-SUITE = Path(__file__).resolve().parent.parent      # the suite: windows-portable/, a repository of its own
+SUITE = Path(__file__).resolve().parent.parent      # the suite: the repository
 MANIFEST = "portal/apps.toml"
 STANDALONE_MARKER = ".standalone"
 LEVELS = {0: "none", 1: "patch", 2: "minor", 3: "major"}

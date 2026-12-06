@@ -31,8 +31,8 @@ import sys
 import tempfile
 from pathlib import Path
 
-SUITE = Path(__file__).resolve().parents[1]         # the suite: windows-portable/
-ROOT = SUITE.parent
+SUITE = Path(__file__).resolve().parents[1]         # the suite: the repository
+ROOT = SUITE
 sys.path.insert(0, str(ROOT / "tools"))             # tour_frames.py, the Nexus tools'
 
 import tour_frames  # noqa: E402

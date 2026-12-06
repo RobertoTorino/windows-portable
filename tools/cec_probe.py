@@ -2,9 +2,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """HDMI-CEC probe: can this handheld reach the TV's CEC through its USB-C to HDMI adapter?
 
-    python windows-portable/tools/cec_probe.py              # read only
-    python windows-portable/tools/cec_probe.py --ping       # also asks the TV
-    python windows-portable/tools/cec_probe.py --ping --listen
+    python tools/cec_probe.py              # read only
+    python tools/cec_probe.py --ping       # also asks the TV
+    python tools/cec_probe.py --ping --listen
 
 Windows has no CEC support of its own. A USB-C to HDMI adapter is a DisplayPort to HDMI converter, and one that
 reports CEC tunneling (DisplayPort 1.3, DPCD 0x3000 to 0x303F, the registers Linux's drm_dp_cec drives) carries CEC

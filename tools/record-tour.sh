@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Records the portal's video tour again from this checkout (windows-portable/tools/portal_tour.py), e.g. after a change to the
+# Records the portal's video tour again from this checkout (tools/portal_tour.py), e.g. after a change to the
 # portal's window: on the handheld, from Git Bash (the .venv-windows venv; ffmpeg from winget). Takes about a minute;
 # nothing is shown on screen and nothing outside the output file is touched.
 #
-#   windows-portable/tools/record-tour.sh [OUT.mp4] [--music FILE | --no-music] [--wiki] [--size 1080p|1440p|2160p]
+#   tools/record-tour.sh [OUT.mp4] [--music FILE | --no-music] [--wiki] [--size 1080p|1440p|2160p]
 #
 # --wiki also writes the copy on the wiki's Portal Tour page (docs/videos/portal-tour.mp4 and its poster).
 # --size 2160p renders the tour at 3840 x 2160 for YouTube (about four times the time); the file is then named
@@ -15,8 +15,8 @@
 # Default output: ~/Videos/wp-portal-tour-v<portal version>.mp4 (an earlier file of that name is replaced).
 # Interpreter: $PYTHON if set, else the venv for this OS, as test.sh. Needs ffmpeg with libx264.
 set -euo pipefail
-SUITE=$(cd "$(dirname "$0")/.." && pwd -P)       # the suite: windows-portable/
-cd "$SUITE/.."                                   # the repository: the venvs
+SUITE=$(cd "$(dirname "$0")/.." && pwd -P)       # the suite: the repository
+cd "$SUITE"                                      # the venvs
 
 PY=${PYTHON:-}
 if [[ -z "$PY" ]]; then

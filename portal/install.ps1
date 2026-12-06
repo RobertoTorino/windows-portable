@@ -31,7 +31,7 @@
 #    installer (checked against bundle\SHA256SUMS), with its Start-menu entry and no Desktop shortcut: it is in the
 #    portal. The other apps are installed from the portal, the same way.
 # WPS_DESKTOP_DIR and WPS_ELEVATED stand in for the Desktop folder and the administrator check in the installer
-# tests (windows-portable/tools/installer-tests/portal.ps1); WPS_HELPER_DIR and WPS_RUNAS (n: no prompt) for the
+# tests (tools/installer-tests/portal.ps1); WPS_HELPER_DIR and WPS_RUNAS (n: no prompt) for the
 # helper's folder and Windows' administrator prompt.
 $ErrorActionPreference = 'Stop'
 

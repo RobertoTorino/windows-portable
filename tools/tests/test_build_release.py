@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""windows-portable/tools/build_release.py: what it hands PyInstaller, the zip, the checksum and the notes.
+"""tools/build_release.py: what it hands PyInstaller, the zip, the checksum and the notes.
 PyInstaller itself is not run here: it builds for the system it runs on, and CI's Windows job does that."""
 
 from __future__ import annotations

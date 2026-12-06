@@ -4,7 +4,7 @@ checked against the SHA-256 this version of the app was tried with (build 4282).
 publishes a build for every change, almost daily, each one kept in Vita3K/Vita3K-builds (a release per build, tagged
 with its number). A newer Vita3K comes with a new version of the app;
 the Vita3K pane says when a newer build is out (newer_release), and so does the suite's weekly upstream check
-(windows-portable/tools/check_upstream.py, CADENCE: a build for every change, compared by its number), with the
+(tools/check_upstream.py, CADENCE: a build for every change, compared by its number), with the
 pinned file.
 
 It goes to %LOCALAPPDATA%\\windows-portable-suite\\windows-portable-vita3k\\emulator\\, one folder, in Vita3K's

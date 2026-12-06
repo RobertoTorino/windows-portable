@@ -15,7 +15,7 @@
 #  * A Start-menu entry in the Windows Portable Suite folder, and a Desktop shortcut.
 # Nothing else: Windows gives every user the controller, so it needs no driver, no rule and no administrator.
 # WPS_DESKTOP_DIR and WPS_ELEVATED stand in for the Desktop folder and the administrator check in the installer
-# tests (windows-portable/tools/installer-tests/hdcontrol.ps1).
+# tests (tools/installer-tests/hdcontrol.ps1).
 $ErrorActionPreference = 'Stop'
 
 $AppId = 'windows-portable-hdcontrol'
