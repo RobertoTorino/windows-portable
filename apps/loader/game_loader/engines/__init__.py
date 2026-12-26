@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""The emulators' engines, in the order of the window's tabs. A new system is one class here (base.Engine)."""
+
+from __future__ import annotations
+
+from .base import Engine, EngineError, Game
+from .ppsspp import Ppsspp
+
+ENGINES: tuple[type[Engine], ...] = (Ppsspp,)
+
+
+def make_all() -> list[Engine]:
+    return [engine() for engine in ENGINES]
+
+
+__all__ = ["ENGINES", "Engine", "EngineError", "Game", "Ppsspp", "make_all"]

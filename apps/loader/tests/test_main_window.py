@@ -1,0 +1,318 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""The window (main_window.py): the games in tabs and pages, a game started with its helper, the emulator installed first,
+Recent, the details and Remove on a second press, the Emulators page, and what every app of the suite has."""
+
+from __future__ import annotations
+
+import re
+import time
+from pathlib import Path
+
+import pytest
+
+from bc250_core import portable
+from bc250_core.gamepad import Gamepad
+from bc250_core.portable import BACK, EXIT
+from conftest import make_disc, make_memstick
+from game_loader import APP_ID, APP_NAME, EXE_NAME, INFO, LOGO_PATH, ROOT, __version__
+from game_loader.engines import EngineError, Ppsspp
+from game_loader.main_window import MainWindow
+
+
+class FakePad:
+    def events(self):
+        return []
+
+    def close(self):
+        pass
+
+    def names(self):
+        return []
+
+
+class Psp(Ppsspp):
+    """PPSSPP without a download and without a program: *there* is the version installed."""
+
+    there, open, fails, needed = "1.20.4", False, "", ""
+
+    def installed(self):
+        return self.there
+
+    def running(self):
+        return self.open
+
+    def needs(self):
+        return self.needed
+
+    def install(self, progress, say):
+        progress(12_000_000)
+        if self.fails:
+            raise EngineError(self.fails)
+        make_memstick(self.stick)
+        self.there = self.version
+        return self.version
+
+    def remove(self):
+        self.there = ""
+
+
+class Process:
+    pid = 4242
+    code = None
+
+    def poll(self):
+        return self.code
+
+
+class Bench:
+    """The window with its engine, and what it started."""
+
+    def __init__(self, qapp, tmp_path, games=1):
+        self.qapp, self.home = qapp, tmp_path / "me" / "Games" / "PSP"
+        for n in range(games):
+            make_disc(self.home / f"g{n:02}.iso", f"Game {n:02}", f"ULUS{n:05}", pictures=n == 0)
+        self.psp = Psp(tmp_path / "emulator", user_home=tmp_path / "me", drives=lambda: [])
+        self.process, self.started, self.helpers, self.app = Process(), [], [], tmp_path / "app"
+        self.window = self.open()
+
+    def open(self):
+        window = MainWindow(gamepad=Gamepad(source_factory=FakePad), battery=lambda: (82, False), engines=[self.psp],
+                            home=self.app, start=lambda command, cwd: self.started.append(command) or self.process,
+                            beside=lambda system, pid: self.helpers.append((system, pid)),
+                            chip_parts=lambda: ["CPU 12% 48°", "GPU 7% 47°"])
+        portable.scale((1280, 720))
+        window.resize(1280, 720)
+        window.show()
+        window.activateWindow()
+        self.qapp.processEvents()
+        window.start()
+        self.window = window
+        self.settle()
+        return window
+
+    def settle(self):
+        end = time.monotonic() + 10
+        while time.monotonic() < end:
+            self.qapp.processEvents()
+            if not (self.window.looker.busy or self.window.worker.busy):
+                self.qapp.processEvents()
+                return
+            time.sleep(0.005)
+        raise AssertionError("the work did not end")
+
+    def press(self, *actions):
+        for action in actions:
+            self.window.act(action)
+            self.settle()
+
+    def end(self, code=0, seconds=60):
+        self.window.playing[1].began -= seconds
+        self.process.code = code
+        self.window.check_game()
+        self.settle()
+
+    def titles(self):
+        return [tile.entry.game.title for tile in self.window.tiles if not tile.isHidden()]
+
+
+@pytest.fixture
+def bench(qapp, tmp_path):
+    made = []
+
+    def make(**more):
+        made.append(Bench(qapp, tmp_path, **more))
+        return made[-1]
+    yield make
+    for one in made:
+        one.window.close()
+
+
+def test_a_game_starts_with_its_helper_and_is_recent_after(bench):
+    b = bench(games=2)
+    w = b.window
+    assert w.tabs.current == "psp" and b.titles() == ["Game 00", "Game 01"]      # nothing played yet: the first system
+    assert w.legend.items == [("A", "Play"), ("X", "Details"), ("Y", "Look for games"), ("☰", "Emulators"), EXIT]
+    b.press("right", "accept")
+    assert b.started == [b.psp.command(w.shelf.entries[1].game)] and b.helpers == [("psp", 4242)]
+    assert "Game 01 is starting" in w.strip.line.text() and "View, LB and RB" in w.strip.line.text()
+    b.press("accept")
+    assert len(b.started) == 1 and "still running" in w.strip.line.text()       # a second press starts nothing
+    assert not w.can_restart()
+    b.end(seconds=125)
+    assert w.playing is None and w.can_restart() and w.current.title == "Game 01"
+    assert "last played today" in w.strip.line.text() and w.shelf.seconds(w.current) == 125
+    w.close()
+    w = b.open()
+    assert w.tabs.current == "recent" and b.titles() == ["Game 01"]
+
+
+def test_the_settings_are_written_before_the_game(bench):
+    b = bench()
+    ini = b.psp.stick / "PSP" / "SYSTEM" / "ppsspp.ini"
+    b.press("accept")
+    assert "CheckForNewVersion = False" in ini.read_text(encoding="utf-8-sig")
+
+
+def test_a_game_that_stops_at_once_says_so(bench):
+    b = bench()
+    b.press("accept")
+    b.end(code=1, seconds=1)
+    assert "stopped right after its start" in b.window.strip.line.text()
+
+
+def test_the_emulator_is_installed_first(bench):
+    b = bench()
+    b.psp.there = ""
+    b.window.refresh()
+    b.window.update_legend()
+    assert b.window.legend.items[0] == ("A", "Install and play")
+    b.press("accept")
+    assert b.psp.there == b.psp.version and len(b.started) == 1
+
+
+def test_an_install_that_fails_starts_nothing(bench):
+    b = bench()
+    b.psp.there, b.psp.fails = "", "no network"
+    b.press("accept")
+    assert b.started == [] and "could not be installed: no network" in b.window.strip.line.text()
+    assert not b.window.busy
+
+
+def test_what_keeps_a_game_from_starting(bench):
+    b = bench()
+    b.psp.open = True
+    b.press("accept")
+    assert "already open" in b.window.strip.line.text()
+    b.psp.open, b.psp.needed = False, "BIOS"
+    b.press("accept")
+    assert "needs BIOS" in b.window.strip.line.text()
+    b.window.show_tab()
+    assert b.window.tiles[0].badge == "Needs BIOS"
+    b.psp.needed = ""
+    (b.home / "g00.iso").unlink()
+    b.press("accept")
+    assert "no longer there" in b.window.strip.line.text() and b.started == []
+
+
+def test_a_tile_shows_the_picture_or_the_title(bench):
+    b = bench(games=2)
+    assert [tile.has_picture() for tile in b.window.tiles[:2]] == [True, False]
+
+
+def test_the_pages(bench):
+    b = bench(games=14)
+    w = b.window
+    assert len(b.titles()) == 12 and w.marker.text() == "Page 1 of 2" and not w.marker.isHidden()
+    w.tiles[5].setFocus()
+    b.press("right")                                    # past the edge of the first row
+    assert w.page == 1 and b.titles() == ["Game 12", "Game 13"] and w.current.title == "Game 12"
+    b.press("left")
+    assert w.page == 0 and w.current.title == "Game 05"
+    b.press("down")
+    assert w.current.title == "Game 11"
+
+
+def test_an_empty_tab_says_where_the_games_go(bench):
+    b = bench(games=0)
+    w = b.window
+    assert "Games\\PSP" in w.empty.text().replace("/", "\\") and not w.empty.isHidden() and w.current is None
+    b.press("accept", "x")                              # nothing to act on
+    assert w.stack.currentWidget() is w.games_page
+    make_disc(b.home / "new.iso", "New")
+    b.press("y")
+    assert b.titles() == ["New"] and w.empty.isHidden()
+    b.press("previous")
+    assert w.tabs.current == "recent" and "played last" in w.empty.text()
+
+
+def test_the_details_and_remove_on_the_second_press(bench):
+    b = bench(games=2)
+    w = b.window
+    b.press("x")
+    assert w.stack.currentWidget() is w.details and w.details.name.text() == "Game 00"
+    assert dict(w.details.rows)["Number"] == "ULUS00000" and dict(w.details.rows)["Last played"] == "not yet"
+    b.press("y")
+    assert "Press Y again to delete g00.iso" in w.details.status.text() and (b.home / "g00.iso").is_file()
+    b.press("back")                                     # B is no second press
+    assert w.stack.currentWidget() is w.games_page and w.asked == "" and w.current.title == "Game 00"
+    b.press("x", "y", "y")
+    assert not (b.home / "g00.iso").exists() and b.titles() == ["Game 01"]
+    assert "Game 00 is removed" in w.strip.line.text()
+
+
+def test_play_from_the_details(bench):
+    b = bench()
+    b.press("x", "accept")
+    assert len(b.started) == 1 and "is starting" in b.window.details.status.text()
+
+
+def test_the_emulators_page(bench):
+    b = bench()
+    w = b.window
+    b.press("menu")
+    card = w.cards["psp"]
+    assert w.stack.currentWidget() is w.emulators_page and card.hasFocus() and card.state.text() == "Ready"
+    assert w.legend.items == [("X", "Saves"), ("Y", "Remove"), BACK, EXIT]
+    b.press("x")
+    assert w.popup is not None
+    b.press("back")
+    assert w.popup is None and w.stack.currentWidget() is w.emulators_page
+    b.press("y")
+    assert b.psp.there and w.asked == "psp"
+    b.press("y")
+    assert b.psp.there == "" and card.state.text() == "Not installed" and w.legend.items[0] == ("A", "Install")
+    b.press("accept")
+    assert b.psp.there == b.psp.version and card.state.text() == "Ready" and b.started == []
+    b.psp.there = "1.19"
+    w.refresh()
+    assert card.state.text() == "Update" and w.legend.items[0] == ("A", "Update")
+    b.press("back")
+    assert w.stack.currentWidget() is w.games_page and w.current is not None
+
+
+def test_nothing_is_removed_while_a_game_runs(bench):
+    b = bench()
+    b.press("accept", "x", "y", "y")
+    assert (b.home / "g00.iso").is_file() and "still running" in b.window.details.status.text()
+    b.press("menu", "y", "y")
+    assert b.psp.there
+
+
+def test_the_window_fits_the_handhelds_screen(bench):
+    b = bench(games=14)
+    for actions in ((), ("x",), ("menu",)):
+        b.press(*actions)
+        assert b.window.minimumSizeHint().height() <= 720 and b.window.height() == 720
+
+
+def test_the_window_opens_with_the_suites_header(bench):
+    window = bench().window
+    assert window.header.title.text() == APP_NAME and window.header.version.text() == __version__
+    assert re.fullmatch(r"\w+day \d\d/\d\d/\d{4}  \|  \d\d:\d\d", window.header.status.text())
+    assert window.header.second.text() == "CPU 12% 48°  |  GPU 7% 47°  |  82%"
+
+
+def test_view_exits_and_asks_while_busy(bench, monkeypatch):
+    window = bench().window
+    closed = []
+    monkeypatch.setattr(window, "close", lambda: closed.append(True))
+    window.act("back")
+    assert closed == []
+    window.job = "install"
+    window.job_engine = window.engines["psp"]
+    window.act("view")
+    assert closed == [] and "Press View again" in window.strip.line.text()
+    window.act("view")
+    assert closed == [True]
+    window.job = ""
+    monkeypatch.undo()
+
+
+def test_version_is_the_single_source():
+    assert (ROOT / "VERSION").read_text(encoding="utf-8").strip() == __version__ == INFO.version
+
+
+def test_icons_are_beside_the_package():
+    assert LOGO_PATH.is_file() and LOGO_PATH.name == f"{APP_ID}.webp"
+    assert (ROOT / "images" / f"{APP_ID}-128.png").is_file()
+    assert re.fullmatch(r"[A-Za-z0-9-]+", EXE_NAME) and Path(ROOT).name == "loader"

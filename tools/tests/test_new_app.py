@@ -396,6 +396,9 @@ def test_a_windows_suites_app(windows_checkout, capsys):
         assert (app / name).is_file(), name
         if name.endswith(".py"):
             compile((app / name).read_text(), name, "exec")
+    # What the checks of every README and every text file ask (test_readme_badges.py, test_spdx.py)
+    assert (app / ".gitignore").read_text().startswith("# SPDX-License-Identifier:")
+    assert (app / "README.md").read_text(encoding="utf-8").split("\n# ")[0].count("img.shields.io") == 2
     init = (app / "emu_manager" / "__init__.py").read_text()
     assert 'APP_ID = "windows-portable-emu"' in init and 'EXE_NAME = "Emu-Manager"' in init
     assert 'tag_prefix="wp-emu-v"' in init and 'SUITE = "windows-portable-suite"' in init

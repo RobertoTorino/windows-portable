@@ -2,9 +2,12 @@
 
 # Portal Tour
 
-Two minutes through the portal: the intro, the header, the categories, the tiles and the pane under them, the
-details page, the legend of actions, the Settings page with the wallpaper and its transparency, and the focus moved
-as the controller moves it.
+This video takes you through the portal in two minutes. The focus moves as the controller moves it. You see:
+
+- The intro, the header and the categories
+- The tiles and the pane under them
+- The details page and the legend of actions
+- The Settings page, with the wallpaper and its transparency
 
 <figure markdown>
 <video class="board-video" controls playsinline preload="metadata" poster="../images/portal/portal-tour-poster.webp">

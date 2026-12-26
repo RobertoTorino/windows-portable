@@ -1,3 +1,18 @@
+Changelog: 26-12-2026 06:12:27
+
+Added. apps/loader, Game Loader: one app for the games of all emulators, with the emulators' engines inside it. PPSSPP is
+the first. The emulator managers stay until Game Loader does what they do, one after the other. The wiki has its chapter.
+Fixed. tools/new_app.py writes a new app's README and .gitignore as the checks ask: no fourth badge, and the license line
+first.
+
+Changelog: 26-12-2026 05:35:00
+
+Fixed. Five pages of the wiki are easier to read, after tools/text_check/writing.md: the home page, Install, Portal, Portal
+Tour and Steam artwork. What they say is the same, but for two answers on the home page that were not right. Do the apps
+change my device? said that no setting of Windows changes, and the portal sets the performance mode and the screens. What
+does the suite know about me? left out Open-Meteo, SteamGridDB and Sony. The chapters of the apps are not changed: a release
+of an app holds its chapter, so a change there asks for a release.
+
 Changelog: 26-12-2026 05:10:00
 
 Added. tools/text_check.py checks the text of the suite, taken over from bc250-windows: spelling and grammar with

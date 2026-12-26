@@ -594,7 +594,7 @@ How to install and use it: [@APP_NAME@ in the wiki](@WIKI@apps/@NAME@/).
 GPL-3.0-or-later, see [LICENSE](LICENSE).
 '''
 
-GITIGNORE = "/.idea/\n.DS_Store\n__pycache__/\n*.pyc\n\n.pytest_cache/\n"
+GITIGNORE = "# SPDX-License-Identifier: GPL-3.0-or-later\n/.idea/\n.DS_Store\n__pycache__/\n*.pyc\n\n.pytest_cache/\n"
 REQUIREMENTS = "# SPDX-License-Identifier: GPL-3.0-or-later\nPyQt6>=6.11,<7\n"
 REQUIREMENTS_DEV = "# SPDX-License-Identifier: GPL-3.0-or-later\n-r requirements.txt\npytest>=8\n"
 
@@ -1301,7 +1301,6 @@ W_README_MD = r'''<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 ![Status: Beta](https://img.shields.io/badge/status-Beta-f5a524)
 [![CI](https://github.com/RobertoTorino/windows-portable/actions/workflows/ci.yml/badge.svg)](https://github.com/RobertoTorino/windows-portable/actions/workflows/ci.yml)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
-![Platform: ROG Xbox Ally X · Windows](https://img.shields.io/badge/platform-ROG%20Xbox%20Ally%20X%20%C2%B7%20Windows-f5a524)
 
 # @APP_NAME@
 

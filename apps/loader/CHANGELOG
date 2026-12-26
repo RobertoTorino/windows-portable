@@ -1,0 +1,6 @@
+Changelog: 26-12-2026 06:12:27
+
+Added. Game Loader: the games of your emulators in one place, PSP games with PPSSPP first. A starts a game and installs
+PPSSPP when it is not there yet. Recent shows the games you played last. The Emulators page installs, updates and removes
+PPSSPP and counts the saves. There are no emulator settings: the app sets what matters itself. It uses the PPSSPP folder of
+PPSSPP Manager, so your saves are in both apps.
