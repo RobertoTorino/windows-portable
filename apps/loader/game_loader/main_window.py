@@ -69,6 +69,12 @@ class _Worker(QObject):
         self.done.emit(result)
 
 
+def _named(paths: list[Path]) -> str:
+    """"Daxter.iso (1.2 GB)": what goes, each name once, and how big it is together."""
+    names = ", ".join(dict.fromkeys(path.name for path in paths))
+    return f"{names} ({keep.human(sum(keep.size_of(path) for path in paths))})"
+
+
 def _chip_reader() -> tuple[Callable[[], list[str]], Callable[[], None]]:
     """What reads the CPU's and the GPU's load and temperature for the header, and what closes it."""
     sensors, load = chip.Temperatures(), chip.CpuLoad()
@@ -84,9 +90,11 @@ class MainWindow(PortableWindow):
                  battery: Callable[[], tuple[int, bool] | None] = power.battery, engines: list[Engine] | None = None,
                  home: Path | None = None, start: Callable[[list[str], Path], object] = watch.start,
                  beside: Callable[[str, int], object] = watch.beside,
-                 chip_parts: Callable[[], list[str]] | None = None) -> None:
+                 chip_parts: Callable[[], list[str]] | None = None,
+                 copied: Callable[[], str] = lambda: QGuiApplication.clipboard().text()) -> None:
         """*engines*: every emulator (engines.make_all). *home*: where games.json and the pictures are. *start*: starts an
-        emulator, *beside*: starts its helper (watch.py). *chip_parts*: the chip's line in the header (core's chip)."""
+        emulator, *beside*: starts its helper (watch.py). *chip_parts*: the chip's line in the header (core's chip).
+        *copied*: the text on the clipboard."""
         super().__init__(gamepad)
         self.setWindowTitle(f"{APP_NAME} {__version__}")
         self.log = applog.logger(APP_ID)
@@ -100,14 +108,15 @@ class MainWindow(PortableWindow):
         self.close_chip: Callable[[], None] = lambda: None
         if chip_parts is None:
             chip_parts, self.close_chip = _chip_reader()
-        self.chip_parts = chip_parts
+        self.chip_parts, self.copied = chip_parts, copied
 
         self.page = 0                                   # the tab's page that shows
         self.current: Game | None = None                # the game with the focus, or the one the details show
         self.playing: tuple[Game, watch.Session] | None = None
         self.message = ""                               # the last outcome, until the focus moves
         self.asked = ""                                 # what a second press does: "game", an engine's key or "exit"
-        self.job = ""                                   # "install" or "remove"
+        self.left: list[Path] = []                      # what the details' game was installed from (engine.leftovers)
+        self.job = ""                                   # "install", "add", "remove" or "files"
         self.job_engine: Engine | None = None
         self.job_game: Game | None = None               # the game being removed, or the one to start after an install
         self.got, self.stage = 0, ""
@@ -232,7 +241,9 @@ class MainWindow(PortableWindow):
         needs = {key: self.engines[key].needs() for key in {entry.game.system for entry in entries}}
         for tile, entry in zip(self.tiles, entries):
             need = needs[entry.game.system]
-            tile.show_entry(entry, self.engines[entry.game.system].system, f"Needs {need}" if need else "")
+            engine = self.engines[entry.game.system]
+            badge = f"Needs {need}" if need else "New" if engine.waits(entry.game) else ""
+            tile.show_entry(entry, engine.system, badge)
         for at, tile in enumerate(self.tiles):
             tile.setVisible(at < len(entries))
         self.marker.set_page(self.page, self.pages())
@@ -333,8 +344,12 @@ class MainWindow(PortableWindow):
             self.say(f"{engine.name} is already open. Close it first.")
         elif engine.needs():                            # before a download that would not help yet
             self.say(f"{engine.system} games need the {engine.needs()}. {engine.needs_help}")
+        elif why := engine.key_problem(game, self.copied):
+            self.say(why)
         elif not engine.installed():
             self.install(engine, game)
+        elif engine.to_add(game):
+            self.add(engine, game)
         else:
             self.launch(engine, game)
 
@@ -401,6 +416,30 @@ class MainWindow(PortableWindow):
         self.worker.run(lambda: engine.install(self._progress, self.worker.said.emit))
         self.refresh()
 
+    def add(self, engine: Engine, game: Game) -> None:
+        """The emulator installs *game* in its own storage (engine.add), and then it starts."""
+        self.ask_over()
+        self.job, self.job_engine, self.job_game = "add", engine, game
+        self.stage, self.message = f"Installing {game.title}…", ""
+        self.log.info(f"{engine.name} installs {game.title}.")
+        key = self.copied() if engine.takes_key(game) else ""
+        self.worker.run(lambda: engine.add(game, self.worker.said.emit, key))
+        self.refresh()
+
+    def _added(self, engine: Engine, game: Game, result: object) -> None:
+        if isinstance(result, Exception):
+            self.log.error(f"Installing {game.title} failed: {result}")
+            self.say(private(f"{game.title} could not be installed: {result}."))
+            return
+        self.log.info(f"{game.title} is installed in {engine.name}.")
+        self.say(f"{game.title} is installed.")
+        if isinstance(result, Game) and self.current == game:
+            self.current = result                       # the game in the emulator's storage, for the list and the details
+            self.left = engine.leftovers(result)
+        self.look()
+        if isinstance(result, Game):
+            self.launch(engine, result)
+
     def _progress(self, got: int) -> None:
         self.got = got                                  # read by refresh() on the window's thread
 
@@ -411,11 +450,13 @@ class MainWindow(PortableWindow):
     def job_text(self) -> str:
         """What the app is doing now; "" for nothing."""
         engine = self.job_engine
-        if self.job == "install" and engine is not None:
+        if self.job in ("install", "add") and engine is not None:
             if self.stage:
                 return f"{engine.name}: {self.stage}"
             got = f" {self.got / MB:.0f} of {engine.release.size / MB:.0f} MB" if self.got else ""
             return f"Downloading {engine.name} {engine.version}…{got}"
+        if self.job == "files":
+            return "Deleting…"
         return f"Removing {self.job_game.title}…" if self.job and self.job_game is not None else ""
 
     def _job_done(self, result: object) -> None:
@@ -437,7 +478,16 @@ class MainWindow(PortableWindow):
             return
         if game is None:
             return
+        if job == "add" and engine is not None:
+            self._added(engine, game, result)
+            return
         failed = [str(result)] if isinstance(result, Exception) else result
+        if job == "files":
+            self.left = self.engines[game.system].leftovers(game)
+            self.log.info(f"The files {game.title} was installed from: {', '.join(failed) if failed else 'deleted'}.")
+            self.say(private(f"Not everything could be deleted: {', '.join(failed)}") if failed else
+                     f"The install files are deleted. {game.title} stays.")
+            return
         if failed:
             self.log.error(f"Removing {game.title} failed: {', '.join(failed)}")
         else:
@@ -451,25 +501,44 @@ class MainWindow(PortableWindow):
                  f"{game.title} is removed. Its saves stay.")
         self.look()
 
+    def _may_delete(self, engine: Engine) -> bool:
+        """Nothing is deleted while a job or the emulator runs; it says so."""
+        if self.job or self.playing is not None:
+            self.say(BUSY if self.job else f"{self.playing[0].title} is still running. Quit it first.")
+        elif engine.running():
+            self.say(f"{engine.name} is open. Close it first.")
+        else:
+            return True
+        return False
+
+    def delete_files(self) -> None:
+        """X on the details: the files the game was installed from go, on a second press. The game stays."""
+        game = self.current
+        if game is None or not self.left or not self._may_delete(self.engines[game.system]):
+            return
+        paths = list(self.left)
+        if self.asked != "files":
+            self.ask("files", f"Press X again to delete {_named(paths)}. The game stays.")
+            return
+        self.ask_over()
+        self.job, self.job_game, self.message = "files", game, ""
+        self.worker.run(lambda: keep.delete(paths))
+        self.refresh()
+
     def remove_game(self) -> None:
         """Y on the details: the first press says what goes, a second one deletes it."""
         game = self.current
         if game is None:
             return
         engine = self.engines[game.system]
-        if self.job or self.playing is not None:
-            self.say(BUSY if self.job else f"{self.playing[0].title} is still running. Quit it first.")
-            return
-        if engine.running():
-            self.say(f"{engine.name} is open. Close it first.")
+        if not self._may_delete(engine):
             return
         paths, why = engine.removal(game, [entry.game for entry in self.shelf.of(game.system)])
         if not paths:
             self.say(private(why))
             return
         if self.asked != "game":
-            size = keep.human(sum(keep.size_of(path) for path in paths))
-            self.ask("game", f"Press Y again to delete {', '.join(path.name for path in paths)} ({size}). Your saves stay.")
+            self.ask("game", f"Press Y again to delete {_named(paths)}. Your saves stay.")
             return
         self.ask_over()
         self.job, self.job_game, self.message = "remove", game, ""
@@ -554,6 +623,7 @@ class MainWindow(PortableWindow):
         if self.current is None:
             return
         self.clear_message()
+        self.left = self.engines[self.current.system].leftovers(self.current)
         self.stack.setCurrentWidget(self.details)
         self.setFocus()
         self.refresh()
@@ -613,6 +683,8 @@ class MainWindow(PortableWindow):
         engine = self.chosen_engine()
         if page is self.games_page:
             self.show_details()
+        elif page is self.details:
+            self.delete_files()
         elif page is self.emulators_page and engine is not None:
             self.show_saves(engine)
 
@@ -658,9 +730,15 @@ class MainWindow(PortableWindow):
                 if version:
                     items.append(("Y", "Press again to remove" if self.asked == engine.key else "Remove"))
         elif self.current is not None:
-            items.append(("A", "Play" if self.engines[self.current.system].installed() else "Install and play"))
-            items.append(("X", "Details") if page is self.games_page else
-                         ("Y", "Press again to delete" if self.asked == "game" else "Remove game"))
+            engine = self.engines[self.current.system]
+            ready = engine.installed() and not engine.waits(self.current)
+            items.append(("A", "Play" if ready else "Install and play"))
+            if page is self.games_page:
+                items.append(("X", "Details"))
+            else:
+                if self.left:
+                    items.append(("X", "Press again to delete" if self.asked == "files" else "Delete install files"))
+                items.append(("Y", "Press again to delete" if self.asked == "game" else "Remove game"))
         if page is self.games_page:
             items.append(("Y", "Look for games"))
         if page is not self.emulators_page:

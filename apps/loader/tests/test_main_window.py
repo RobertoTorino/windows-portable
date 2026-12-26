@@ -13,9 +13,9 @@ import pytest
 from bc250_core import portable
 from bc250_core.gamepad import Gamepad
 from bc250_core.portable import BACK, EXIT
-from conftest import make_bios, make_disc, make_memstick, make_ps2_disc
+from conftest import make_bios, make_disc, make_firmware, make_memstick, make_ps2_disc, make_vita_game, make_vpk
 from game_loader import APP_ID, APP_NAME, EXE_NAME, INFO, LOGO_PATH, ROOT, __version__
-from game_loader.engines import EngineError, Pcsx2, Ppsspp, ps2_titles
+from game_loader.engines import EngineError, Pcsx2, Ppsspp, Vita3k, ps2_titles, runtime, vita3k_storage
 from game_loader.main_window import MainWindow
 
 
@@ -360,3 +360,59 @@ def test_a_ps2_game_from_no_bios_to_its_title(qapp, tmp_path):
     assert started[0][-1].endswith("disc.iso") and b.titles() == ["Lumines Plus"]
     assert (tmp_path / "ps2" / "bios" / "SCPH-70012.bin").is_file()
     b.window.close()
+
+
+class Vita(Vita3k):
+    """Vita3K without a download and without a program."""
+
+    there, fails = "4282", ""
+
+    def installed(self):
+        return self.there
+
+    def running(self):
+        return False
+
+    def add(self, game, say, key=""):
+        if self.fails:
+            raise EngineError(self.fails)
+        vita3k_storage.remember(self.home, game.file)
+        folder = make_vita_game(self.storage, game.title, game.code)
+        return next(own for own in self.games() if own.file == folder)
+
+
+def test_a_vita_game_is_installed_and_starts(qapp, tmp_path, monkeypatch):
+    """A new game says so; A installs it and starts it; its install file goes on a second press and the game stays."""
+    monkeypatch.setattr(runtime, "missing", lambda names: [])
+    started, me = [], tmp_path / "me"
+    path = make_vpk(me / "Games" / "Vita" / "a.vpk", "Lumines", "PCSB00001")
+    vita = Vita(tmp_path / "vita", user_home=me, drives=lambda: [])
+    make_firmware(vita.storage)
+    b = Bench.__new__(Bench)
+    b.qapp, b.process = qapp, Process()
+    b.window = w = MainWindow(gamepad=Gamepad(source_factory=FakePad), battery=lambda: None, engines=[vita],
+                              home=tmp_path / "app", start=lambda command, cwd: started.append(command) or b.process,
+                              beside=lambda system, pid: None, chip_parts=lambda: [], copied=lambda: "")
+    w.show()
+    w.start()
+    b.settle()
+    assert w.tiles[0].badge == "New" and w.legend.items[0] == ("A", "Install and play")
+    vita.fails = "it may be damaged"
+    b.press("accept")
+    assert started == [] and "could not be installed: it may be damaged." in w.strip.line.text() and not w.busy
+    vita.fails = ""
+    b.press("accept")
+    b.settle()
+    assert started == [[str(vita.program()), "-r", "PCSB00001"]] and w.tiles[0].badge == ""
+    b.end()
+    assert b.titles() == ["Lumines"] and w.current.file.name == "PCSB00001"
+    b.press("x")
+    assert ("X", "Delete install files") in w.legend.items
+    b.press("x")
+    assert path.is_file() and "Press X again to delete a.vpk" in w.details.status.text()
+    b.press("x")
+    assert not path.exists() and "Lumines stays" in w.details.status.text() and w.current.file.is_dir()
+    assert not any(button == "X" for button, _text in w.legend.items)
+    b.press("y", "y")
+    assert not w.shelf.entries and not (vita.storage / "ux0" / "app" / "PCSB00001").exists()
+    w.close()

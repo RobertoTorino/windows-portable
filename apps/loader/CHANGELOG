@@ -1,3 +1,11 @@
+Changelog: 26-12-2026 09:32:05
+
+Added. PS Vita games, with Vita3K. Put them in Games\Vita, and the two firmware files from Sony in Games\Vita\Firmware.
+Vita3K plays only what it has installed. So a game that it has not installed yet is marked New, and A installs it and then
+starts it. A .pkg takes its license key from the clipboard. It uses the Vita3K folder of Vita3K Manager, so your games and
+saves are in both apps.
+Added. X Delete install files, on the details of a PS Vita game: deletes the files the game was installed from. The game stays.
+
 Changelog: 26-12-2026 09:15:03
 
 Release 0.3.0.

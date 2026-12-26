@@ -11,6 +11,7 @@ import gc
 import os
 import struct
 import sys
+import zipfile
 import zlib
 from pathlib import Path
 
@@ -260,6 +261,53 @@ def make_package(folder: Path, name: str = "Halo 3", content_type: int = 0x00007
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(package_bytes(name, content_type, title_id))
     return path
+
+
+def vita_sfo(title: str, title_id: str, category: str = "gd") -> bytes:
+    return make_sfo({"APP_VER": "01.00", "CATEGORY": category, "STITLE": title[:10], "TITLE": title, "TITLE_ID": title_id})
+
+
+def make_vpk(path: Path, title: str, title_id: str, category: str = "gd", icon: bytes = b"") -> Path:
+    """A .vpk (or .zip: the same archive) of a dumped PS Vita game."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("eboot.bin", b"SCE\0")
+        archive.writestr("sce_sys/param.sfo", vita_sfo(title, title_id, category))
+        if icon:
+            archive.writestr("sce_sys/icon0.png", icon)
+    return path
+
+
+def make_dump(folder: Path, title: str, title_id: str) -> Path:
+    """A dumped PS Vita game's folder: eboot.bin and sce_sys\\param.sfo."""
+    (folder / "sce_sys").mkdir(parents=True)
+    (folder / "eboot.bin").write_bytes(b"SCE\0")
+    (folder / "sce_sys" / "param.sfo").write_bytes(vita_sfo(title, title_id))
+    return folder
+
+
+def make_pkg(path: Path, title_id: str, sfo: bytes = b"") -> Path:
+    """The head of a PS Vita .pkg: its magic, its table with where param.sfo is, its content ID, and param.sfo."""
+    head = bytearray(0x200)
+    head[0:4] = b"\x7fPKG"
+    struct.pack_into(">II", head, 8, 0x100, 2)
+    head[0x30:0x54] = f"UP0001-{title_id}_00-0000000000000000".encode()
+    struct.pack_into(">III", head, 0x100, 0x02, 4, 0x15)
+    struct.pack_into(">IIII", head, 0x10C, 0x0E if sfo else 0x03, 8, 0x200, len(sfo))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(bytes(head) + sfo)
+    return path
+
+
+def make_vita_game(storage: Path, title: str, title_id: str, kind: str = "app") -> Path:
+    """A game as Vita3K installs it, in ux0\\app\\<title ID> (or an update in ux0\\patch)."""
+    return make_dump(storage / "ux0" / kind / title_id, title, title_id)
+
+
+def make_firmware(storage: Path, *parts: str) -> None:
+    """What Vita3K leaves of the firmware: vs0 and sa0 with something in them."""
+    for part in parts or ("vs0", "sa0"):
+        (storage / part / "data").mkdir(parents=True, exist_ok=True)
 
 
 @pytest.fixture(scope="session")

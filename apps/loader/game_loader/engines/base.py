@@ -80,6 +80,34 @@ class Engine:
         """Installs the emulator, or updates it; its version. EngineError says why not."""
         raise NotImplementedError
 
+    # An emulator that plays only what it has installed itself (Vita3K)
+
+    def waits(self, game: Game) -> bool:
+        """Whether the emulator still has to install *game* before it can start it."""
+        return False
+
+    def to_add(self, game: Game) -> bool:
+        """Whether add() has something to do before *game* can start: the game itself, or the firmware."""
+        return False
+
+    def takes_key(self, game: Game) -> bool:
+        """Whether add() needs a license key for *game*."""
+        return False
+
+    def key_problem(self, game: Game, copied: Callable[[], str]) -> str:
+        """Why add() cannot install *game* with the license key the user copied; "" when it can, or when it
+        needs none."""
+        return ""
+
+    def add(self, game: Game, say: Callable[[str], None], key: str = "") -> Game | None:
+        """The emulator gets the firmware and *game*, off the window's thread. The game to start then; None for what is
+        no game (an update). EngineError says why not."""
+        raise NotImplementedError
+
+    def leftovers(self, game: Game) -> list[Path]:
+        """The files the emulator installed *game* from, which it does not need anymore."""
+        return []
+
     def remove(self) -> None:
         """Deletes the emulator's program files. The saves stay."""
         self.release.remove(self.home)

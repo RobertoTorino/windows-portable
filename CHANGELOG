@@ -1,3 +1,8 @@
+Changelog: 26-12-2026 09:32:05
+
+Added. Vita3K is the fourth engine in Game Loader (apps/loader). An engine can install a game in its emulator first
+(engines/base.py: waits, add, leftovers), which RPCS3 and shadPS4 can use too.
+
 Changelog: 26-12-2026 08:38:16
 
 Added. Xenia is the third engine in Game Loader (apps/loader), and PCSX2 there draws at 3x. engines/runtime.py says when
