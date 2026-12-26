@@ -1,3 +1,7 @@
+Changelog: 26-12-2026 01:54:00
+
+Release 6.1.1.
+
 Changelog: 11-11-2026 23:25:38
 
 Added. RB Remove game also works on a package row (PKG or PKG update): the keep page offers the .pkg file, X deletes it
