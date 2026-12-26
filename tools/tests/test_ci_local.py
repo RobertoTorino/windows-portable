@@ -20,6 +20,7 @@ SUITE = Path(__file__).resolve().parents[2]
 CI = SUITE / ".github" / "workflows" / "ci.yml"
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="ci_local.py runs the jobs' steps in its Linux container")
 def test_a_matrix_from_a_plan_job_is_read_by_running_it(tmp_path):
     """ci.yml's pytest matrix is the plan job's output (tools/ci_matrix.py, fromJSON): the plan job's steps run
     here and their $GITHUB_OUTPUT lines give the entries; the plan job itself is a job too."""
@@ -52,6 +53,7 @@ def test_a_matrix_from_a_plan_job_is_read_by_running_it(tmp_path):
     assert not list(tmp_path.glob(".ci-local*"))                   # nothing written into the checkout
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="ci_local.py runs the jobs' steps in its Linux container")
 def test_the_jobs_of_ci_yml():
     """ci.yml's jobs: the Linux ones (core, the tools, dev/, the repository's rules) run here, the Windows ones not."""
     jobs = {j.name: j for j in ci_local.load_jobs(CI)}
@@ -62,6 +64,7 @@ def test_the_jobs_of_ci_yml():
     assert names == list(jobs) and len(set(names)) == len(names)
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="ci_local.py runs the jobs' steps in its Linux container")
 def test_expressions_and_selection():
     jobs = ci_local.all_jobs(SUITE)
     tools = next(j for j in jobs if j.name == "nexus-tools/tools")

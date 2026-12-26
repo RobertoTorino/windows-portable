@@ -1,23 +1,22 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 
-[![CI](https://github.com/RobertoTorino/windows-portable/actions/workflows/ci.yml/badge.svg)](https://github.com/RobertoTorino/windows-portable/actions/workflows/ci.yml)
 ![Status: Beta](https://img.shields.io/badge/status-Beta-f5a524)
+[![CI](https://github.com/RobertoTorino/windows-portable/actions/workflows/ci.yml/badge.svg)](https://github.com/RobertoTorino/windows-portable/actions/workflows/ci.yml)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 
 # Windows Portable Suite
 
-Tools for Windows 10/11 on portable gaming devices, first the ASUS ROG XBOX Ally X, a suite of
-[Nexus](https://github.com/RobertoTorino/nexus). The apps are made for the device in your hands: full screen, a small screen, a controller and
-touch. The **[portal](portal)** installs, opens, updates and removes them: Windows Portable Test is always installed,
-every other app is optional.
+Tools for Windows 10/11 on portable gaming devices, first the ASUS ROG XBOX Ally X. The apps are made for the device in
+your hands: full screen, a small screen, a controller and touch. The **[portal](portal)** installs, opens, updates and
+removes them: Windows Portable Test is always installed, every other app is optional.
 
 ## Install
 
 **Install the portal, not the apps one by one.** It installs, updates and removes every app below for you, and
 checks each download against its checksum.
 
-1. Open the **[Nexus index](https://github.com/RobertoTorino/nexus/releases/latest)**, GitHub's latest release,
-   and under **Windows Portable Suite** download `wp-portal-v<version>.zip` and `SHA256SUMS`.
+1. Open **[the suite's releases](https://github.com/RobertoTorino/windows-portable/releases?q=wp-portal)** and from the newest
+   portal download `wp-portal-v<version>.zip` and `SHA256SUMS`.
 2. In PowerShell, in the folder you downloaded them to:
 
    ```powershell
@@ -52,7 +51,23 @@ By category, as the portal's tabs list them.
 - <img src="portal/images/apps/datstat.webp" width="20" height="20" alt=""/> **[DatStation](apps/datstat)**: PlayStation knowledge on your handheld: a quiz against the clock, the consoles' history, system software versions, region codes, user guides and PS news.
 - <img src="portal/images/apps/upscale.webp" width="20" height="20" alt=""/> **[Upscale Boost](apps/upscale)**: HelixSR, the DLSS-like upscaler for AMD graphics, in your games: its build, deployed per game and set.
 
-How to install and use them: **[the wiki](https://robertotorino.github.io/nexus/windows-portable-suite/)**.
+## Run it from the checkout
+
+Any Windows 10 or 11 PC will do, not only a handheld. With Python 3.12 (the version CI uses), in PowerShell at the root of
+the repository:
+
+```powershell
+py -3.12 -m venv .venv-windows
+.venv-windows\Scripts\python.exe -m pip install -r requirements-dev.txt
+portal\run.ps1 --windowed        # the portal in a window; without --windowed: full screen
+apps\test\run.ps1 --windowed     # an app, each the same way
+```
+
+`./test.sh` in Git Bash runs every test.
+
+## The wiki
+
+How to install and use them: **[the wiki](https://robertotorino.github.io/windows-portable/)**.
 
 ## License
 

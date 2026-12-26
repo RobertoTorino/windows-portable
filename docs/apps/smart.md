@@ -7,7 +7,7 @@
 Shows the handheld's live values on a **Turzx USB IPS screen**: the Turing Smart Screen 3.5" and the UsbMonitor
 3.5", 5" and 7" of the same family. CPU, GPU, temperatures, power, memory, battery, network and disk, with the time,
 the date and the weather if you want them, in six themes or your own colors. It is the BC250 Bazzite Suite's
-[USB IPS3.5](https://robertotorino.github.io/nexus/bc250-bazzite-suite/apps/ips35/) made for the handheld, and it
+[BC-250 Screen Manager](https://robertotorino.github.io/bc250-bazzite/apps/turing/) made for the handheld, and it
 takes the place of the screen maker's own app (UsbMonitor).
 
 Smart Screen is on the [portal](../portal.md)'s **Utilities** tab: **A** on its tile installs it, and once it

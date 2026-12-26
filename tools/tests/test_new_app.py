@@ -13,6 +13,8 @@ from pathlib import Path
 
 import pytest
 
+from git_bash import BASH
+
 ROOT = Path(__file__).resolve().parents[2]
 SUITE = "bc250-bazzite"                     # a suite with the template of the BC250 Bazzite Suite's portal
 
@@ -224,8 +226,8 @@ def test_writes_the_app_and_lists_it_everywhere(checkout, capsys):
         assert (app / "install.sh").stat().st_mode & 0o111 and test.stat().st_mode & 0o111
     assert "apps/fan2/install.sh" in test.read_text()
     assert "--suite bc250-bazzite fan2" in test.read_text()
-    if shutil.which("bash"):
-        subprocess.run(["bash", "-n", str(app / "install.sh"), str(test)], check=True)
+    if BASH:
+        subprocess.run([BASH, "-n", str(app / "install.sh"), str(test)], check=True)
     # The icons: copies of the category's, written by sync_icons.py; the tile too.
     icons = suite / "icons" / "utilities"
     assert (app / "images" / "bc250-fan2.webp").read_bytes() == (icons / "utilities-512.webp").read_bytes()
@@ -359,10 +361,7 @@ def windows_checkout(tmp_path) -> Path:
     """A repository with a Windows suite laid out as the Windows Portable Suite is: its portal package with the
     categories, TAG_PREFIX, the wiki's nav and home, the gaming category's icons, the suite's CI, and the real
     tools/make_icons.py, which copies the app's icons."""
-    if not (ROOT / WINDOWS / "icons" / "gaming").is_dir():
-        pytest.skip("the Windows Portable Suite, a repository of its own, is not in this checkout (its icons)")
-    root = tmp_path / "nexus"
-    suite = root / WINDOWS
+    root = suite = tmp_path / "checkout"                    # the suite is the repository, whatever its folder's name
     write(root / "core" / "bc250_core" / "__init__.py", "")
     write(suite / "portal" / "apps.toml", W_MANIFEST)
     write(suite / "portal" / "portable_portal" / "__init__.py",
@@ -376,9 +375,8 @@ def windows_checkout(tmp_path) -> Path:
     write(suite / "docs" / "index.md", W_HOME)
     (suite / "icons" / "gaming").mkdir(parents=True)
     for size in (1024, 512, 256, 128):
-        shutil.copy(ROOT / WINDOWS / "icons" / "gaming" / f"gaming-{size}.png", suite / "icons" / "gaming")
+        shutil.copy(ROOT / "icons" / "gaming" / f"gaming-{size}.png", suite / "icons" / "gaming")
     (suite / "tools" / "installer-tests").mkdir(parents=True)
-    (root / "tools").mkdir()
     shutil.copy(ROOT / "tools" / "make_icons.py", root / "tools" / "make_icons.py")
     write(root / ".github" / "workflows" / "ci-windows-portable.yml", W_CI)
     return root
@@ -389,8 +387,8 @@ def test_a_windows_suites_app(windows_checkout, capsys):
     assert na.main([WINDOWS, "emu", "Emu Manager", "--category", "gaming", "--summary", "An emulator.", "--no-check",
                     "--root", str(root)]) == 0
     assert capsys.readouterr().out.startswith(
-        "Emu Manager (windows-portable/apps/emu, package emu_manager, id windows-portable-emu, gaming):")
-    suite = root / WINDOWS
+        "Emu Manager (apps/emu, package emu_manager, id windows-portable-emu, gaming):")
+    suite = root
     app = suite / "apps" / "emu"
     for name in ("emu_manager/__init__.py", "emu_manager/__main__.py", "emu_manager/main_window.py",
                  "tests/conftest.py", "tests/test_main_window.py", "install.ps1", "run.ps1", "requirements.txt",
@@ -455,7 +453,7 @@ def test_a_windows_home_page_with_cards(windows_checkout):
     """The home page lists the apps in a card per category: a new app's paragraph goes in its category's card, and
     a category without one gets a card at the end of the grid."""
     root = windows_checkout
-    home = root / WINDOWS / "docs" / "index.md"
+    home = root / "docs" / "index.md"
     write(home, W_HOME_CARDS)
     assert na.main([WINDOWS, "emu", "Emu Manager", "--category", "gaming", "--summary", "An emulator.", "--no-check",
                     "--root", str(root)]) == 0

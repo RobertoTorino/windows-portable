@@ -65,6 +65,7 @@ class Suite:
     core: str                           # "bc250_core"
     template: str                       # "bazzite" or "windows"
     tag_prefix: str = ""                # the suite's TAG_PREFIX: "wp-" (the BC250 suite has none)
+    path: str = ""                      # from the root: "bc250-bazzite/", or "" for a suite that is the repository
 
     @property
     def prefix(self) -> str:
@@ -75,11 +76,23 @@ class Suite:
         return self.app_id.split("-")[0]
 
 
+def suite_folder(root: Path, name: str) -> Path:
+    """The suite's folder under *root*; *root* itself when it is the suite, named ".", by its folder or by its
+    portal's id without "-suite" (windows-portable)."""
+    suites = sorted(p.name for p in root.iterdir() if p.is_dir() and (p / "portal" / "apps.toml").is_file())
+    if name in suites:
+        return root / name
+    if not suites and (root / "portal" / "apps.toml").is_file():
+        ids = [found[1].removesuffix("-suite") for init in sorted((root / "portal").glob("*/__init__.py"))
+               if (found := re.search(r'^APP_ID\s*=\s*"([^"]+)"', init.read_text(encoding="utf-8"), re.M))]
+        if name in (".", root.name, *ids):
+            return root
+        suites = ids
+    raise SystemExit(f"{name} is not a suite of {root} (the suites: {', '.join(suites) or 'none'})")
+
+
 def read_suite(root: Path, name: str) -> Suite:
-    folder = root / name
-    if not (folder / "portal" / "apps.toml").is_file():
-        suites = sorted(p.name for p in root.iterdir() if p.is_dir() and (p / "portal" / "apps.toml").is_file())
-        raise SystemExit(f"{name} is not a suite of {root} (the suites: {', '.join(suites) or 'none'})")
+    folder = suite_folder(root, name)
     packages = [p for p in (folder / "portal").iterdir() if p.is_dir() and (p / "__init__.py").is_file()]
     if len(packages) != 1:
         raise SystemExit(f"{name}/portal has no portal package (one folder with __init__.py)")
@@ -101,7 +114,8 @@ def read_suite(root: Path, name: str) -> Suite:
         raise SystemExit(f"{root}/core has no core package (one folder with __init__.py)")
     tag_prefix = (folder / "TAG_PREFIX").read_text(encoding="utf-8").strip() if (folder / "TAG_PREFIX").is_file() else ""
     return Suite(folder, consts["APP_NAME"], consts["APP_ID"], site[1].rstrip("/") + "/" if site else "",
-                 categories, cores[0], TEMPLATES[packages[0].name], tag_prefix)
+                 categories, cores[0], TEMPLATES[packages[0].name], tag_prefix,
+                 "" if folder == root else f"{folder.name}/")
 
 
 @dataclass
@@ -626,7 +640,10 @@ def fill(template: str, app: NewApp, suite: Suite) -> str:
              "CATEGORY": app.category, "CATEGORY_TITLE": app.category_title, "SUMMARY": app.summary,
              "SUITE": suite.folder.name, "SUITE_NAME": suite.name, "VENV_ID": suite.app_id, "WIKI": suite.wiki,
              "CORE": suite.core, "DESKTOP_CATEGORIES": DESKTOP_CATEGORIES.get(app.category, "Utility;"),
-             "TAG": f"{suite.tag_prefix}{app.name}", "EXE": app.exe}
+             "TAG": f"{suite.tag_prefix}{app.name}", "EXE": app.exe,
+             # A Windows suite's paths: from the root, and from an app's folder up to it
+             "PATH": suite.path, "WPATH": suite.path.replace("/", "\\"),
+             "UP": "..\\..\\.." if suite.path else "..\\..", "TESTS_UP": "4" if suite.path else "3"}
     out = template
     for word, value in words.items():
         out = out.replace(f"@{word}@", value)
@@ -790,7 +807,7 @@ from pathlib import Path
 import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-CORE = Path(__file__).resolve().parents[4] / "core"
+CORE = Path(__file__).resolve().parents[@TESTS_UP@] / "core"
 if str(CORE) not in sys.path:
     sys.path.insert(0, str(CORE))           # @CORE@ from the checkout, as a release bundles it
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -901,7 +918,7 @@ W_INSTALL_PS1 = r'''# SPDX-License-Identifier: GPL-3.0-or-later
 #  * %APPDATA%\@VENV_ID@\@APP_ID@.ini: the settings.
 #  * A Start-menu entry in the @SUITE_NAME@ folder, and a Desktop shortcut.
 # WPS_DESKTOP_DIR and WPS_ELEVATED stand in for the Desktop folder and the administrator check in the installer
-# tests (@SUITE@/tools/installer-tests/@NAME@.ps1).
+# tests (@PATH@tools/installer-tests/@NAME@.ps1).
 $ErrorActionPreference = 'Stop'
 
 $AppId = '@APP_ID@'
@@ -1086,11 +1103,11 @@ Remove-Download
 W_RUN_PS1 = r'''# SPDX-License-Identifier: GPL-3.0-or-later
 # Starts @APP_NAME@ from the checkout, with the checkout's Windows venv and @CORE@ from core\.
 #
-#   @SUITE@\apps\@NAME@\run.ps1             # full screen
-#   @SUITE@\apps\@NAME@\run.ps1 --windowed  # in a window
+#   @WPATH@apps\@NAME@\run.ps1             # full screen
+#   @WPATH@apps\@NAME@\run.ps1 --windowed  # in a window
 $ErrorActionPreference = 'Stop'
 $app = $PSScriptRoot
-$repo = (Resolve-Path (Join-Path $app '..\..\..')).Path
+$repo = (Resolve-Path (Join-Path $app '@UP@')).Path
 $python = Join-Path $repo '.venv-windows\Scripts\python.exe'
 if (-not (Test-Path -LiteralPath $python)) {
     Write-Host "No Windows venv in $repo. Create it from the repository's root:" -ForegroundColor Red
@@ -1110,7 +1127,7 @@ W_INSTALLER_TEST_PS1 = r'''# SPDX-License-Identifier: GPL-3.0-or-later
 # program running from the folder, which is refused with nothing changed, and an install by hand from a download
 # (the download removed on a yes).
 #
-#   powershell -ExecutionPolicy Bypass -File @SUITE@\tools\installer-tests\@NAME@.ps1
+#   powershell -ExecutionPolicy Bypass -File @WPATH@tools\installer-tests\@NAME@.ps1
 #   ... @NAME@.ps1 -Release dist\@TAG@-v0.1.0.zip     # the built release instead of a stand-in program
 param([string]$Release = '')
 $ErrorActionPreference = 'Stop'
@@ -1298,8 +1315,8 @@ the app, and everything also works by touch. How to install and use it: [@APP_NA
 From the repository's root, with the Windows venv (`.venv-windows`, see the root CLAUDE.md):
 
 ```powershell
-@SUITE@\apps\@NAME@\run.ps1             # full screen
-@SUITE@\apps\@NAME@\run.ps1 --windowed  # in a window
+@WPATH@apps\@NAME@\run.ps1             # full screen
+@WPATH@apps\@NAME@\run.ps1 --windowed  # in a window
 ```
 
 The settings are in `%APPDATA%\@VENV_ID@\@APP_ID@.ini`, the log in `%LOCALAPPDATA%\@VENV_ID@\@APP_ID@\`.
@@ -1572,7 +1589,7 @@ def write_windows_app(root: Path, suite: Suite, app: NewApp) -> list[Path]:
     put(manifest, manifest.read_text(encoding="utf-8").rstrip("\n") + "\n\n" + fill(W_MANIFEST_ENTRY, app, suite))
     # The icons: its category's, copied as every app's of the suite is (tools/make_icons.py), and ICONS.md.
     if not (suite.folder / "icons" / app.category / f"{app.category}-512.png").is_file():
-        raise SystemExit(f"{suite.folder.name}/icons/{app.category}/ has no icons yet: put the category's "
+        raise SystemExit(f"{suite.path}icons/{app.category}/ has no icons yet: put the category's "
                          f"{app.category}-<size>.png there (1024, 512, 256 and 128 px) first")
     make_icons = _load("new_app_make_icons", root / "tools" / "make_icons.py")
     make_icons.windows_portable_icons(root)
@@ -1690,7 +1707,7 @@ def main(argv: list[str] | None = None) -> int:
     if not _NAME.match(app.app_id):
         raise SystemExit(f"{app.app_id!r} is not an app id: lowercase letters, digits and hyphens")
     written = write_app(root, suite, app)
-    print(f"{app.app_name} ({suite.folder.name}/apps/{app.name}, package {app.package}, id {app.app_id}, "
+    print(f"{app.app_name} ({suite.path}apps/{app.name}, package {app.package}, id {app.app_id}, "
           f"{app.category}):")
     for path in written:
         print(f"  {path.as_posix()}")

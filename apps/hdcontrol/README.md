@@ -12,7 +12,7 @@ sticks, motors and light bar, and shows the DualSense Edge's four profiles, crea
 them. Windows' own driver keeps driving the controller; the app talks to it through hidapi and needs no administrator.
 
 Made for the handheld in your hands: full screen, the controller moves the amber focus, B goes back, View (⧉) exits
-the app, and everything also works by touch. How to install and use it: [HD Controller in the wiki](https://robertotorino.github.io/nexus/windows-portable-suite/apps/hdcontrol/).
+the app, and everything also works by touch. How to install and use it: [HD Controller in the wiki](https://robertotorino.github.io/windows-portable/apps/hdcontrol/).
 
 ## Start it from the checkout
 
@@ -20,10 +20,10 @@ From the repository's root, with the Windows venv (`.venv-windows`, see the root
 requirements in it (`hidapi` among them):
 
 ```powershell
-.venv-windows\Scripts\python.exe -m pip install -r windows-portable\apps\hdcontrol\requirements.txt
-windows-portable\apps\hdcontrol\run.ps1             # full screen
-windows-portable\apps\hdcontrol\run.ps1 --windowed  # in a window
-windows-portable\apps\hdcontrol\run.ps1 --info      # each controller's battery, firmware and profiles, as text
+.venv-windows\Scripts\python.exe -m pip install -r apps\hdcontrol\requirements.txt
+apps\hdcontrol\run.ps1             # full screen
+apps\hdcontrol\run.ps1 --windowed  # in a window
+apps\hdcontrol\run.ps1 --info      # each controller's battery, firmware and profiles, as text
 ```
 
 The settings are in `%APPDATA%\windows-portable-suite\windows-portable-hdcontrol.ini`; the log, the firmware files and

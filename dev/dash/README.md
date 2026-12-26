@@ -23,8 +23,6 @@ From the repository's root, with the checkout's venv for the system (see the roo
 Both installers take `--no-desktop-shortcut`, `--uninstall` and `--uninstall --purge` (the settings too). Nothing is
 copied: the entry starts the app of the checkout you installed it from.
 
-How to use it: [Nexus Dashboard on the Nexus page](https://robertotorino.github.io/nexus/dashboard/).
-
 ## License
 
 GPL-3.0-or-later, see [LICENSE](LICENSE).

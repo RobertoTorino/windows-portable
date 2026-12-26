@@ -108,11 +108,11 @@ focused app, **Y** updates it, **X** shows its details. Every tile and button al
 <div class="home-section__inner" markdown>
 ## Get started
 
-Download the newest portal on your portable device (under Windows Portable Suite in the Nexus index), check it with
+Download the newest portal on your portable device (the newest `wp-portal-v<x.y.z>` on GitHub), check it with
 `Get-FileHash` and run its installer. It installs Windows Portable Test with it; every other app installs from the
 portal.
 
-[:material-download: Download](https://github.com/RobertoTorino/nexus/releases/latest){ .md-button .md-button--primary }
+[:material-download: Download](https://github.com/RobertoTorino/windows-portable/releases?q=wp-portal){ .md-button .md-button--primary }
 [Install steps](install.md){ .md-button }
 </div>
 </section>
@@ -161,7 +161,7 @@ what it downloads itself.
 
 ### Is it open source?
 
-Yes. The code of every app is on [GitHub](https://github.com/RobertoTorino/nexus), under the license below.
+Yes. The code of every app is on [GitHub](https://github.com/RobertoTorino/windows-portable), under the license below.
 
 ### What does the suite know about me?
 
@@ -171,7 +171,7 @@ the network's name and the access point's address are never read out.
 
 ### Where do I get help?
 
-Open an issue on [GitHub](https://github.com/RobertoTorino/nexus/issues).
+Open an issue on [GitHub](https://github.com/RobertoTorino/windows-portable/issues).
 
 ## License
 

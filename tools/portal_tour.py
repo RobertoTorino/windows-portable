@@ -44,7 +44,7 @@ MUSIC = tour_frames.MUSIC_DIR / "the_quiet_engine_remix.ogg"
 FADE = 2.0                                          # the music fades out over the video's last seconds
 WIKI_VIDEO = SUITE / "docs" / "videos" / "portal-tour.mp4"
 WIKI_POSTER = SUITE / "docs" / "images" / "portal" / "portal-tour-poster.webp"
-WIKI_URL = "robertotorino.github.io/nexus/windows-portable-suite"
+WIKI_URL = "robertotorino.github.io/windows-portable"
 SCALE = 1.5                                         # the handheld's 1280 x 720 fills the 1920 x 1080 video
 CATEGORY_HINTS = {
     "sustainable": "what the handheld is and how it runs: the test app, always installed.",

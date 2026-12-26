@@ -12,12 +12,14 @@ from pathlib import Path
 
 import pytest
 
+from git_bash import BASH
+
 TOOLS = Path(__file__).resolve().parent.parent
 ZERO = "0" * 40
 ENV = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")
 ENV.pop("BC250_PRE_PUSH", None)
 
-pytestmark = pytest.mark.skipif(shutil.which("bash") is None or shutil.which("git") is None, reason="needs bash, git")
+pytestmark = pytest.mark.skipif(BASH is None or shutil.which("git") is None, reason="needs bash, git")
 
 STUB = """import os, sys
 from pathlib import Path
@@ -52,7 +54,7 @@ def repo(tmp_path) -> Path:
 
 def hook(root: Path, lines: list[str], **env: str) -> subprocess.CompletedProcess:
     """The hook as git runs it: the remote's name and url as arguments, the refs on stdin."""
-    return subprocess.run(["bash", "tools/hooks/pre-push", "origin", "url"], cwd=root, input="\n".join(lines) + "\n",
+    return subprocess.run([BASH, "tools/hooks/pre-push", "origin", "url"], cwd=root, input="\n".join(lines) + "\n",
                           capture_output=True, text=True, env=dict(ENV, CALLS=str(root / "calls.txt"), **env))
 
 
@@ -198,7 +200,7 @@ def test_off_skips_every_check(repo):
 
 def test_by_hand_against_a_base(repo):
     base = git(repo, "rev-parse", "HEAD")
-    result = subprocess.run(["bash", "tools/pre-push.sh", base], cwd=repo, capture_output=True, text=True,
+    result = subprocess.run([BASH, "tools/pre-push.sh", base], cwd=repo, capture_output=True, text=True,
                             env=dict(ENV, CALLS=str(repo / "calls.txt")), stdin=subprocess.DEVNULL)
     assert result.returncode == 0, result.stderr
     assert calls(repo)[-1:] == [f"check_manifest.py --base {base}"]

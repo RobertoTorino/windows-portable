@@ -9,15 +9,15 @@
 Moves files to and from another computer over SFTP, and starts or stops its SSH server.
 
 Made for the handheld in your hands: full screen, the controller moves the amber focus, B goes back, View (⧉) exits
-the app, and everything also works by touch. How to install and use it: [sFTP Tools in the wiki](https://robertotorino.github.io/nexus/windows-portable-suite/apps/sftp/).
+the app, and everything also works by touch. How to install and use it: [sFTP Tools in the wiki](https://robertotorino.github.io/windows-portable/apps/sftp/).
 
 ## Start it from the checkout
 
 From the repository's root, with the Windows venv (`.venv-windows`, see the root CLAUDE.md):
 
 ```powershell
-windows-portable\apps\sftp\run.ps1             # full screen
-windows-portable\apps\sftp\run.ps1 --windowed  # in a window
+apps\sftp\run.ps1             # full screen
+apps\sftp\run.ps1 --windowed  # in a window
 ```
 
 The settings are in `%APPDATA%\windows-portable-suite\windows-portable-sftp.ini`, the log in `%LOCALAPPDATA%\windows-portable-suite\windows-portable-sftp\`.

@@ -42,8 +42,8 @@ is not signed, so Windows may ask once whether to run it.
 From the repository's root, with the Windows venv (`.venv-windows`, see the root CLAUDE.md):
 
 ```powershell
-windows-portable\apps\test\run.ps1             # full screen
-windows-portable\apps\test\run.ps1 --windowed  # in a window
+apps\test\run.ps1             # full screen
+apps\test\run.ps1 --windowed  # in a window
 ```
 
 The settings are in `%APPDATA%\windows-portable-suite\windows-portable-test.ini`, the log and the saved reports

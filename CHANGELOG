@@ -1,3 +1,29 @@
+Changelog: 26-12-2026 01:16:37
+
+Added. .github/workflows/docs.yml builds the wiki from main and publishes it on this repository's GitHub Pages, as the
+BC250 suites do. Its address is https://robertotorino.github.io/windows-portable/ (mkdocs.yml, the READMEs and
+tools/portal_tour.py). Pages has to be switched on once: Settings, Pages, Source: GitHub Actions.
+Fixed. The checksums in portal/apps.toml are empty (owner, 26-12-2026): they were those of the releases in Nexus's
+repository, which is gone. The first release here writes the new ones. The links to the Nexus page in the READMEs of
+core and dev/ are gone with it.
+
+Changelog: 26-12-2026 00:45:00
+
+Fixed. The repository runs on its own. Its scripts still counted on Nexus's checkout around it, a folder up, and on
+Nexus's GitHub repository, which is gone:
+- every run.ps1 (the apps', the portal's and the one tools/new_app.py writes) looked for core and the venv in the folder
+  above the repository, so nothing started from the checkout;
+- tools/stage_app.py looked for core there too, so no release could be built, here or in CI;
+- the pin step of release.yml ran in a windows-portable/ folder that does not exist;
+- tools/installer-tests/nrt.ps1 and dash.ps1 looked for dev/ in the folder above.
+The downloads, the update checks, the issues and the links to the code go to this repository (core, the portal,
+DatStation, tools/check-release.ps1, tools/ci_state.py, ci.yml, the READMEs and the wiki), and the links to the BC250
+Bazzite Suite's wiki to its new address. tools/new_app.py takes this repository as the suite (windows-portable, or .),
+and its tests for a Windows app run again. The tests of the shell scripts use Git's bash on Windows, never WSL's, which
+CI's runner starts for a bare "bash"; those of tools/ci_local.py that run a job's steps are skipped on Windows, as it
+works in a Linux container. tools/tests/test_standalone.py keeps all this so. requirements-dev.txt has what HD Controller,
+Windows Portable Test and tools/build_release.py need besides, and the README says how to run the suite from a checkout.
+
 Changelog: 06-12-2026 17:47:44
 
 Added. The repository stands on its own (owner, 28-11-2026: decoupled from Nexus). It has its own copy of what it

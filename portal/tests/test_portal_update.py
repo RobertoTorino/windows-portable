@@ -66,7 +66,7 @@ def test_check_reads_the_pins_at_the_release_tag():
         return text_of([newer(current[0])])
 
     update = pu.check("owner/repo", "wp-portal-v", current, "ua", release_of=lambda *a, **k: RELEASE, read=read)
-    assert urls == ["https://raw.githubusercontent.com/owner/repo/wp-portal-v99.0.0/windows-portable/portal/apps.toml",
+    assert urls == ["https://raw.githubusercontent.com/owner/repo/wp-portal-v99.0.0/portal/apps.toml",
                     "https://github.com/owner/repo/releases/download/wp-portal-v99.0.0/SHA256SUMS"]
     assert update.release is RELEASE and update.summary() == "updates Portable Test"
     assert update.sha256 == "a" * 64                    # the portal's zip, not another line of the file

@@ -18,7 +18,7 @@ from bc250_core.updates import ReleaseInfo, latest_release
 from .manifest import AppEntry, ManifestError, parse
 from .sources import expected_sha256
 
-RAW_URL = "https://raw.githubusercontent.com/{repo}/{tag}/windows-portable/portal/apps.toml"
+RAW_URL = "https://raw.githubusercontent.com/{repo}/{tag}/portal/apps.toml"
 SUMS_URL = "https://github.com/{repo}/releases/download/{tag}/SHA256SUMS"
 BUILD_FILE = "build.sha256"                 # beside the installed program: the sha256 of the zip it came from
 TIMEOUT = 15

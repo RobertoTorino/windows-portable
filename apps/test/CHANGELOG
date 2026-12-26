@@ -1,3 +1,8 @@
+Changelog: 26-12-2026 00:45:00
+
+Fixed. The Network card's download test takes its file from the suite's own repository,
+github.com/RobertoTorino/windows-portable. run.ps1 starts the app from the checkout again.
+
 Changelog: 09-11-2026 14:43:34
 
 Release 5.1.1.

@@ -89,7 +89,7 @@ def suite_dir(root: Path, suite: str | None = None) -> Path:
 # without a suite (the BC250 Bazzite Suite left Nexus for a repository of its own, 14-11-2026).
 check_manifest = None
 _manifest_tools: dict[Path, object] = {}
-REPO_URL = "https://github.com/RobertoTorino/nexus"      # this repository: its releases, runs and SHA256SUMS
+REPO_URL = "https://github.com/RobertoTorino/windows-portable"      # this repository: its releases, runs and SHA256SUMS
 _PIN_TAG = re.compile(r"^(?P<app>[a-z0-9-]+)-v\d+\.\d+\.\d+$")
 
 
@@ -1509,10 +1509,10 @@ def elapsed(seconds: float) -> str:
 
 
 def suite_workflows(root: Path, suite: str | None = None) -> set[str]:
-    """The workflow files that are the suite's own: ci.yml and release.yml for the suite without a tag prefix,
-    ci-<suite>.yml and release-<suite>.yml for one with (each suite's CI and releases stand apart, owner
-    27-10-2026)."""
-    if not tag_prefix(root, suite):
+    """The workflow files that are the suite's own: ci.yml and release.yml for the suite that is the repository itself
+    or has no tag prefix, ci-<suite>.yml and release-<suite>.yml for another (each suite's CI and releases stand
+    apart, owner 27-10-2026)."""
+    if suite_dir(root, suite) == root or not tag_prefix(root, suite):
         return {"ci.yml", "release.yml"}
     name = suite_dir(root, suite).name
     return {f"ci-{name}.yml", f"release-{name}.yml"}

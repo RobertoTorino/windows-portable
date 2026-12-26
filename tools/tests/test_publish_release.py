@@ -11,8 +11,9 @@ from pathlib import Path
 
 import pytest
 
+from git_bash import BASH
+
 SCRIPT = Path(__file__).resolve().parents[1] / "publish_release.sh"
-BASH = shutil.which("bash")
 TAG = "wp-portal-v4.1.0"
 GH = """#!/usr/bin/env bash
 echo "$*" >> "$CALLS"

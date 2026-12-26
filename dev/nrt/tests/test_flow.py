@@ -49,7 +49,7 @@ def nexus(tmp_path) -> Path:
     for path in ("tools/check_manifest.py", "portal/portable_portal/manifest.py"):
         write(wp / path, (real / path).read_text(encoding="utf-8"))
     write(wp / "portal/apps.toml", APPS_TOML)
-    write(root / ".github/workflows/release-wp.yml", "on:\n  workflow_call:\n")
+    write(root / ".github/workflows/release.yml", "on:\n  workflow_dispatch:\n")
     sh(root, "init", "-q", "-b", "main")
     sh(root, "-c", "user.name=t", "-c", "user.email=t@t", "add", "-A")
     sh(root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "start")
@@ -64,7 +64,7 @@ def nexus(tmp_path) -> Path:
 
 def test_only_the_suites_on_the_nexus_release(nexus):
     assert flow.release_suites(nexus) == ["wp"]
-    (nexus / ".github/workflows/release-wp.yml").write_text("on:\n  push:\n", encoding="utf-8")
+    (nexus / ".github/workflows/release.yml").write_text("on:\n  push:\n", encoding="utf-8")
     assert flow.release_suites(nexus) == []
 
 
@@ -136,16 +136,19 @@ def test_start_needs_a_clean_tree_at_the_last_push(nexus):
 def test_the_one_command_commits_pushes_and_starts_the_workflow():
     command = flow.start_command(flow.commit_message(["wp-test-v0.2.0", "wp-portal-v1.1.0", "nexus-v0.6.0"]))
     assert command.startswith("git commit -a -q -m 'Release wp-test-v0.2.0, wp-portal-v1.1.0, nexus-v0.6.0' && ")
-    assert "git push origin HEAD:main && gh workflow run release-nexus.yml --ref main" in command
-    assert '-f commit="$(git rev-parse HEAD)"' in command
+    assert "git push origin HEAD:main && gh workflow run release.yml --ref main" in command
+    assert '-f commit="$(git rev-parse HEAD)"' in command and "suites" not in command     # release.yml's one input
 
 
 def test_the_run_is_followed_stopped_and_resumed():
     other = rp.BuildRun("CI Nexus", "main", "completed", "success", "https://github.com/o/r/actions/runs/1", "abc", "t",
                         file="ci-nexus.yml")
-    run = rp.BuildRun("Release Nexus", "main", "in_progress", "", "https://github.com/o/r/actions/runs/42", "abc", "t",
-                      file="release-nexus.yml")
-    assert flow.release_run([other, run]) is run and flow.release_run([other, run], "def") is None
+    run = rp.BuildRun("Release", "main", "in_progress", "", "https://github.com/o/r/actions/runs/42", "abc", "t",
+                      file="release.yml")
+    tag = rp.BuildRun("Release", "wp-portal-v1.1.0", "completed", "success", "https://github.com/o/r/actions/runs/43",
+                      "abc", "t", file="release.yml")
+    assert flow.release_run([tag, other, run]) is run          # the run on the tag Publish made is not the release
+    assert flow.release_run([other, run], "def") is None
     assert flow.stop_command(run) == "gh run cancel 42"
     assert flow.resume_command(run) == "gh run rerun 42 --failed"
 
@@ -165,7 +168,7 @@ def test_a_release_commit_whose_push_stopped_is_pushed_and_started(nexus):
     assert flow.unpushed_release(nexus, base="HEAD~1") == "Release wp-test-v0.2.0, wp-portal-v1.1.0"
     sh(nexus, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "other")
     assert flow.unpushed_release(nexus, base="HEAD~2") == ""             # not right on top of the last push
-    assert flow.push_and_start_command().startswith("git push origin HEAD:main && gh workflow run release-nexus.yml")
+    assert flow.push_and_start_command().startswith("git push origin HEAD:main && gh workflow run release.yml")
 
 
 @pytest.fixture
@@ -208,8 +211,7 @@ def test_start_writes_the_release_and_runs_the_one_command(release_window, monke
     monkeypatch.setattr(w, "run_git", ran.append)
     page.rows[0][2].setText("A greeting")
     page.start()
-    assert ran == [flow.start_command("Release wp-test-v0.2.0, wp-portal-v1.1.0, nexus-v0.6.0", ["wp"])]
-    assert " -f suites=wp && " in ran[0]         # only the suite released (owner, 05-11-2026)
+    assert ran == [flow.start_command("Release wp-test-v0.2.0, wp-portal-v1.1.0, nexus-v0.6.0")]
     assert "Release 0.2.0. A greeting" in (w.root / "wp/apps/test/CHANGELOG").read_text()
     assert "wp · test: 0.2.0" in page.output.toPlainText()
 
@@ -359,7 +361,7 @@ def test_changes_not_committed_make_commit_the_step_to_do(release_window, monkey
     assert warned and "working tree has changes" in warned[0]
 
 
-def _run(sha="abc1234", file="release-nexus.yml", workflow="Release Nexus", status="completed",
+def _run(sha="abc1234", file="release.yml", workflow="Release", status="completed",
          conclusion="success", ref="main", title="title"):
     return rp.BuildRun(workflow, ref, status, conclusion, f"https://github.com/o/r/actions/runs/{abs(hash(sha+file))}",
                        sha, title, file=file)
@@ -400,7 +402,7 @@ def test_a_failed_release_gets_its_fix_then_starts_again_on_it():
     assert flow.current_step(flow.Facts(run=failed, restart=True, ci="building")) == "ci"
     assert flow.current_step(flow.Facts(run=failed, restart=True, ci="passed", something=True)) == "run"
     assert flow.current_step(flow.Facts(run=failed, ci="passed")) == "run"             # no fix: Resume run
-    assert flow.restart_command().startswith('gh workflow run release-nexus.yml --ref main -f commit="$(git rev-parse '
+    assert flow.restart_command().startswith('gh workflow run release.yml --ref main -f commit="$(git rev-parse '
                                              'HEAD)"')
 
 
@@ -433,28 +435,31 @@ def test_failed_ci_runs_again(release_window, monkeypatch):
     assert ran and ran[0].startswith("gh run rerun ") and ran[0].endswith(" --failed")
 
 
-def test_a_suite_is_on_the_nexus_release_through_its_own_workflow(tmp_path):
-    """release-<suite>.yml for a suite with a tag prefix, release.yml for the one without (the BC250 Bazzite Suite,
-    on the Nexus release since 04-11-2026), each when it can be called."""
-    for name, prefix in (("bc", ""), ("wp", "wp-")):
-        (tmp_path / name / "portal").mkdir(parents=True)
-        (tmp_path / name / "portal" / "apps.toml").write_text("", encoding="utf-8")
-        if prefix:
-            (tmp_path / name / "TAG_PREFIX").write_text(prefix, encoding="utf-8")
-    workflows = tmp_path / ".github" / "workflows"
-    workflows.mkdir(parents=True)
+def test_a_suite_is_released_by_the_repositorys_release_workflow(tmp_path):
+    """release.yml, when it can be started by hand; the checkout that is a suite itself is ".", as the dashboard
+    names it (26-12-2026: NRT found no suite in this repository, so it never had anything to release)."""
     assert flow.release_suites(tmp_path) == []
-    (workflows / "release.yml").write_text("on:\n  push:\n", encoding="utf-8")
-    (workflows / "release-wp.yml").write_text("on:\n  push:\n  workflow_call:\n", encoding="utf-8")
-    assert flow.release_suites(tmp_path) == ["wp"]
-    (workflows / "release.yml").write_text("on:\n  push:\n  workflow_call:\n", encoding="utf-8")
-    (workflows / "release-bc.yml").write_text("on:\n  push:\n", encoding="utf-8")     # not the plain suite's
-    assert flow.release_suites(tmp_path) == ["bc", "wp"]
+    write(tmp_path / "portal/apps.toml", "")
+    write(tmp_path / "TAG_PREFIX", "wp-\n")
+    assert flow.release_suites(tmp_path) == []
+    write(tmp_path / ".github/workflows/release.yml", "on:\n  push:\n")
+    assert flow.release_suites(tmp_path) == []
+    write(tmp_path / ".github/workflows/release.yml", "on:\n  push:\n  workflow_dispatch:\n")
+    assert flow.release_suites(tmp_path) == ["."] == flow.chosen_suites(tmp_path, None)
+    assert rp.suite_workflows(tmp_path) == rp.suite_workflows(tmp_path, ".") == {"ci.yml", "release.yml"}
+    assert flow.part_name(".", "portal") == "portal" and flow.part_name("wp", "portal") == "wp · portal"
+
+
+def test_this_checkout_can_be_released():
+    """This repository's own release.yml is the one NRT starts, with the one input NRT gives it."""
+    assert flow.release_suites(rp.CHECKOUT) == ["."]
+    text = (rp.CHECKOUT / ".github/workflows" / flow.RELEASE_WORKFLOW).read_text(encoding="utf-8")
+    assert f"\nname: {flow.WORKFLOW_NAME}\n" in text and "\n      commit:\n" in text
 
 
 def test_ci_state_reads_the_ci_runs_of_the_commit():
     runs = [_run("aaa", "ci.yml", "CI"), _run("aaa", "ci-nexus.yml", "CI Nexus", "in_progress", ""),
-            _run("aaa", "release-nexus.yml"), _run("bbb", "ci.yml", "CI", conclusion="failure")]
+            _run("aaa", "release.yml"), _run("bbb", "ci.yml", "CI", conclusion="failure")]
     assert flow.ci_state(runs, "aaa") == "building" and flow.ci_state(runs, "bbb") == "failed"
     assert flow.ci_state(runs[:1], "aaa") == "passed" and flow.ci_state(runs, "ccc") == "none"
     # Another suite's CI, which every push starts too, never holds the step or Run CI again (owner, 27-10-2026).
@@ -574,12 +579,11 @@ def test_the_portal_choice_holds_only_the_drafts(release_window, monkeypatch):
 
 def test_each_suite_stands_apart(nexus):
     """Two suites on the Nexus release (owner, 05-11-2026: the Windows draft, waiting for the handheld, held up the
-    board's next release): each release is of one suite, its run says which, and only its own draft keeps it."""
+    board's next release): each release is of one suite, and only its own draft keeps it."""
     bc = nexus / "bc"
     write(bc / "SYSTEM", "bazzite\n")
     write(bc / "portal/VERSION", "2.0.0\n")
     write(bc / "portal/apps.toml", "")
-    write(nexus / ".github/workflows/release.yml", "on:\n  workflow_call:\n")
     write(nexus / "wp/portal/VERSION", "1.1.0\n")                 # the wp release wrote wp-portal-v1.1.0: a draft
     sh(nexus, "-c", "user.name=t", "-c", "user.email=t@t", "add", "-A")
     sh(nexus, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "Release wp-portal-v1.1.0")
@@ -590,20 +594,10 @@ def test_each_suite_stands_apart(nexus):
     assert flow.waiting_portals(nexus) == ["portal-v2.0.0", "wp-portal-v1.1.0"]
     assert flow.waiting_portals(nexus, "bc") == ["portal-v2.0.0"]
     assert {p.suite for p in flow.picks(nexus, "wp")} == {"wp", ""}           # its apps and portal, core and Nexus
-    # A run of before 05-11-2026 carried every suite: the wp draft keeps the wp release, not the board's
+    # The wp draft keeps the wp release, not the board's
     old = _run(head)
-    assert flow.run_suites(old) is None
     assert flow.cycle_run(nexus, [old], suite="wp") is old
     assert flow.cycle_run(nexus, [old], suite="bc") is None          # Start new release for the board
-    # A run started for the board says so in its title, and is not the wp release's
-    board = _run("f" * 40, title="Release Nexus: bc")
-    assert flow.run_suites(board) == ["bc"]
-    assert flow.release_run([board, old], suite="bc") is board
-    assert flow.release_run([board, old], suite="wp") is old
-    assert flow.tag_suites(nexus, ["test-v1.0.0", "portal-v2.1.0", "nexus-v0.6.0"]) == ["bc"]
-    assert flow.tag_suites(nexus, ["wp-portal-v1.1.0"]) == ["wp"] and flow.tag_suites(nexus, ["nexus-v0.6.0"]) == []
-    assert ' -f suites=bc && ' in flow.start_command("Release portal-v2.1.0", ["bc"])
-    assert ' -f suites=bc && ' in flow.restart_command(["bc"]) and "suites" not in flow.restart_command()
 
 
 def test_not_ok_is_the_runs_and_a_fix_goes_on_from_commit():

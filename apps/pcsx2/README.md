@@ -18,15 +18,15 @@ yours is deleted before you decide what to keep: removing a game or the BIOS sho
 
 Made for the handheld in your hands: full screen, the controller moves the amber focus, B goes back, View (⧉) exits
 the app, and everything also works by touch. How to install and use it:
-[PCSX2 Manager in the wiki](https://robertotorino.github.io/nexus/windows-portable-suite/apps/pcsx2/).
+[PCSX2 Manager in the wiki](https://robertotorino.github.io/windows-portable/apps/pcsx2/).
 
 ## Start it from the checkout
 
 From the repository's root, with the Windows venv (`.venv-windows`, see the root CLAUDE.md):
 
 ```powershell
-windows-portable\apps\pcsx2\run.ps1             # full screen
-windows-portable\apps\pcsx2\run.ps1 --windowed  # in a window
+apps\pcsx2\run.ps1             # full screen
+apps\pcsx2\run.ps1 --windowed  # in a window
 ```
 
 The settings are in `%APPDATA%\windows-portable-suite\windows-portable-pcsx2.ini`, the log in

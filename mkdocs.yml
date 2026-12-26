@@ -2,11 +2,11 @@
 # The Windows Portable Suite's wiki. It stands on its own: no INHERIT and no file of another wiki, so its design
 # (tools/mkdocs/overrides/, docs/stylesheets/portable.css: the portable window's near-black, cards and amber) changes
 # nothing elsewhere. Built from this repository's root (the hooks are the Nexus tools, in tools/mkdocs/), and
-# published under the Nexus page by Nexus's docs.yml. An app's chapter, docs/apps/<key>.md, ships with its release as MANUAL.md.
+# published on GitHub Pages by .github/workflows/docs.yml. An app's chapter, docs/apps/<key>.md, ships with its release as MANUAL.md.
 
 site_name: Windows Portable Suite
 site_description: Tools for Windows 10/11 running on portable gaming devices
-site_url: https://robertotorino.github.io/nexus/windows-portable-suite/
+site_url: https://robertotorino.github.io/windows-portable/
 repo_url: https://github.com/RobertoTorino/windows-portable
 repo_name: RobertoTorino/windows-portable
 edit_uri: edit/main/docs/

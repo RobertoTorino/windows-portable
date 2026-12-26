@@ -232,7 +232,7 @@ class ReleasePage(QWidget):
         runs = window.build.runs
         head = (rp.git(root, "rev-parse", "HEAD") or "").strip()
         suite = window.suite                   # the release of the suite ticked in the Portals column, and only it
-        run = flow.cycle_run(root, runs, self.rejected(flow.release_run(runs, suite=suite)), suite)
+        run = flow.cycle_run(root, runs, self.rejected(flow.release_run(runs)), suite)
         unstaged, staged, ahead = rp.git_state(root, base)
         return flow.Facts(
             behind=rp.behind(root, base) or int(flow.pushed_elsewhere(root, runs) is not None), dirty=unstaged or staged, ahead=ahead,
@@ -273,7 +273,7 @@ class ReleasePage(QWidget):
                                            "font-weight:600;" if states[key] == "done" else f"color:{GREY};")
             self.details[key].setText(self.detail(key, states[key], facts) or what)
         reasons = flow.ready(window.root, window.base()) if self.picks and not facts.unpushed else []
-        self.why_not.setText("Nothing to release: no app of a suite on the Nexus release changed since its last "
+        self.why_not.setText("Nothing to release: no app changed since its last "
                              "release." if not self.picks and not now else "")
         self.why_not.setVisible(bool(self.why_not.text()))
         self.pull_button.setEnabled(idle and now == "pull")
@@ -296,7 +296,7 @@ class ReleasePage(QWidget):
         self.publish_button.setEnabled(idle and now == "test")
         self.reject_button.setEnabled(now == "test")
         self.finish_button.setEnabled(idle and now == "finish")
-        last = flow.release_run(window.build.runs, suite=window.suite)
+        last = flow.release_run(window.build.runs)
         self.state.setText(f'Last {flow.WORKFLOW_NAME}: {last.outcome} on {last.sha[:7]}. <a href="{last.url}">Open '
                            "the run</a>" if last is not None else "")
         self.state.setStyleSheet(f"color:{GREY};")
@@ -431,7 +431,7 @@ class ReleasePage(QWidget):
         window = self.release_window
         pending = flow.unpushed_release(window.root, window.base())
         if pending:                             # the release commit is made; its push stopped: push and start
-            command = flow.push_and_start_command(self.release_of(pending.removeprefix("Release ").split(", ")))
+            command = flow.push_and_start_command()
             if window.confirm_git("Push and start", f"Push the release commit and start it on GitHub:\n\n{pending}",
                                   command):
                 window.run_git(command)
@@ -458,22 +458,16 @@ class ReleasePage(QWidget):
             return
         rows = "\n".join(f"{p.label}: {p.unit.version} -> {p.version or p.choices[0]}" for p in chosen)
         if not window.confirm_git("Start new release", "Write this release, commit it, push it to main and start "
-                                  f"it on GitHub:\n\n{rows}", flow.start_command("Release ...", self.release_of([]))):
+                                  f"it on GitHub:\n\n{rows}", flow.start_command("Release ...")):
             return
         log, tags = flow.write(window.root, chosen, window.base())
         message = flow.commit_message(tags)
-        log += ["", f"Commit \"{message}\", push, and {flow.NEXUS_WORKFLOW} on GitHub: see Commands."]
+        log += ["", f"Commit \"{message}\", push, and {flow.RELEASE_WORKFLOW} on GitHub: see Commands."]
         self.output.set_text("\n".join(log))
-        window.run_git(flow.start_command(message, self.release_of(tags)))
-
-    def release_of(self, tags: list[str]) -> list[str]:
-        """The suites release-nexus.yml carries for a release of *tags*: those whose portal is among them, else the
-        suite ticked (a release of Nexus's own, whose run makes the index), never every suite (owner, 05-11-2026)."""
-        window = self.release_window
-        return flow.tag_suites(window.root, tags) or flow.chosen_suites(window.root, window.suite)[:1]
+        window.run_git(flow.start_command(message))
 
     def run(self) -> rp.BuildRun | None:
-        return flow.release_run(self.release_window.build.runs, suite=self.release_window.suite)
+        return flow.release_run(self.release_window.build.runs)
 
     def stop_run(self) -> None:
         run = self.run()
@@ -492,8 +486,8 @@ class ReleasePage(QWidget):
             window = self.release_window
             if window.confirm_git("Start again on this commit", f"Start {flow.WORKFLOW_NAME} again on HEAD, the fix on "
                                   f"top of {run.sha[:7]}: the release as it is written, nothing new is written.",
-                                  flow.restart_command(flow.run_suites(run) or ())):
-                window.run_git(flow.restart_command(flow.run_suites(run) or ()))
+                                  flow.restart_command()):
+                window.run_git(flow.restart_command())
             return
         self.release_window.run_git(flow.resume_command(run))
 
@@ -514,7 +508,7 @@ class ReleasePage(QWidget):
         tag = self.portal_choice.currentText()
         if tag and self.release_window.confirm_git(
                 "Publish", f"The device test of {tag} passed: publish it. Its tag is made, the portals offer it from "
-                           "now on and the Nexus index follows.", flow.publish_command(tag)):
+                           "now on.", flow.publish_command(tag)):
             self.release_window.run_git(flow.publish_command(tag))
 
     def reject(self) -> None:

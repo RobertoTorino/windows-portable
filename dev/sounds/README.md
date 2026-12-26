@@ -19,8 +19,6 @@ its own. Start it from [Nexus Dashboard](../dash), or:
 
 Nothing is copied: the entry starts the app of the checkout you installed it from.
 
-How to use it: [Nexus Dashboard on the Nexus page](https://robertotorino.github.io/nexus/dashboard/#sound-lab).
-
 ## License
 
 GPL-3.0-or-later, see [LICENSE](LICENSE).

@@ -9,6 +9,15 @@
 -r portal/requirements-dev.txt
 -r apps/sftp/requirements-dev.txt   # paramiko: its tests import it
 -r apps/rplay/requirements-dev.txt  # cryptography: its tests import it
+hidapi>=0.14,<1                 # HD Controller's, to start it from the checkout (apps/hdcontrol/requirements.txt)
+# Windows Portable Test's stick lights, to start it from the checkout (apps/test/requirements.txt)
+winrt-runtime>=3.2,<5; sys_platform == "win32"
+winrt-Windows.Devices.Enumeration>=3.2,<5!0; sys_platform == "win32"
+winrt-Windows.Devices.Lights>=3.2,<5!0; sys_platform == "win32"
+winrt-Windows.Foundation>=3.2,<5!0; sys_platform == "win32"
+winrt-Windows.Foundation.Collections>=3.2,<5!0; sys_platform == "win32"
+winrt-Windows.UI>=3.2,<5!0; sys_platform == "win32"
+pyinstaller; sys_platform == "win32"   # tools/build_release.py
 mkdocs-material
 mkdocs>=1.6,<2                  # MkDocs 2.0 drops the plugin and theme system Material needs
 tzdata; sys_platform == "win32" # Windows has no time zone data: the CHANGELOG time (CLAUDE.md), tools/new_app.py

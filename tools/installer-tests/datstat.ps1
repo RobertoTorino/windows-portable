@@ -6,7 +6,7 @@
 # program running from the folder, which is refused with nothing changed, and an install by hand from a download
 # (the download removed on a yes).
 #
-#   powershell -ExecutionPolicy Bypass -File windows-portable\tools\installer-tests\datstat.ps1
+#   powershell -ExecutionPolicy Bypass -File tools\installer-tests\datstat.ps1
 #   ... datstat.ps1 -Release dist\wp-datstat-v0.1.0.zip     # the built release instead of a stand-in program
 param([string]$Release = '')
 $ErrorActionPreference = 'Stop'

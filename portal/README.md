@@ -21,8 +21,9 @@ each in the row at the bottom too. Every tile and entry also works by touch.
 
 ## Install it
 
-Download `wp-portal-v<x.y.z>.zip` and `SHA256SUMS` from the portal's release (the Nexus index on GitHub's Releases
-page points at the newest). Then, in PowerShell, in that folder:
+Download `wp-portal-v<x.y.z>.zip` and `SHA256SUMS` from the newest
+[portal release](https://github.com/RobertoTorino/windows-portable/releases?q=wp-portal). Then, in PowerShell, in that
+folder:
 
 ```powershell
 (Get-FileHash wp-portal-v<x.y.z>.zip).Hash -eq (-split (Get-Content SHA256SUMS))[0]   # True: the download is intact
@@ -57,8 +58,8 @@ The apps the portal installs go through their own installers, each from the rele
 From the repository's root, with the Windows venv (`.venv-windows`, see the root CLAUDE.md):
 
 ```powershell
-windows-portable\portal\run.ps1             # full screen
-windows-portable\portal\run.ps1 --windowed  # in a window
+portal\run.ps1             # full screen
+portal\run.ps1 --windowed  # in a window
 ```
 
 From the checkout the portal installs the apps its `apps.toml` pins from their GitHub releases, as the installed

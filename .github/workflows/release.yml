@@ -193,7 +193,6 @@ jobs:
           fetch-depth: 0
       - name: Pin the new app releases
         id: pin
-        working-directory: windows-portable     # this repository: its main, its commit, its push
         run: |
           mapfile -t tags < <(python3 -c 'import json, os; print("\n".join(json.loads(os.environ["APPS"])))')
           if [ "$DRAFT" != true ] || [ ${#tags[@]} -eq 0 ] || [ -z "${tags[0]}" ]; then

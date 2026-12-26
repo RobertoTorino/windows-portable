@@ -73,8 +73,11 @@ def manual_chapter(name: str, suite: Path | None = SUITE) -> Path | None:
 
 
 def core_dir(suite: Path | None = SUITE) -> Path:
-    """core/bc250_core: at the root of the checkout, beside the suites."""
-    return (suite.parent if suite is not None else ROOT) / "core" / "bc250_core"
+    """core/bc250_core: in the suite when it is the repository itself, else at the checkout's root, beside the suites."""
+    if suite is None:
+        return ROOT / "core" / "bc250_core"
+    inside = suite / "core" / "bc250_core"
+    return inside if inside.is_dir() else suite.parent / "core" / "bc250_core"
 
 
 def stage(name: str, dest: Path, suite: Path | None = SUITE) -> Path:

@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Starts Smart Screen from the checkout, with the checkout's Windows venv and bc250_core from core\.
 #
-#   windows-portable\apps\smart\run.ps1             # full screen
-#   windows-portable\apps\smart\run.ps1 --windowed  # in a window
+#   apps\smart\run.ps1             # full screen
+#   apps\smart\run.ps1 --windowed  # in a window
 $ErrorActionPreference = 'Stop'
 $app = $PSScriptRoot
-$repo = (Resolve-Path (Join-Path $app '..\..\..')).Path
+$repo = (Resolve-Path (Join-Path $app '..\..')).Path
 $python = Join-Path $repo '.venv-windows\Scripts\python.exe'
 if (-not (Test-Path -LiteralPath $python)) {
     Write-Host "No Windows venv in $repo. Create it from the repository's root:" -ForegroundColor Red

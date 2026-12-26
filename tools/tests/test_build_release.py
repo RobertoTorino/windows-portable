@@ -98,6 +98,7 @@ def test_the_portal_bundles_the_pinned_test_release(tmp_path, fake_pyinstaller, 
     monkeypatch.setattr(br, "pinned_test", lambda: (tag, hashlib.sha256(b"another").hexdigest()))
     assert br.bundled_test(bundle) == (bundle / f"{tag}.zip", hashlib.sha256(b"another").hexdigest())
     monkeypatch.setattr(br, "build", lambda tag, out, bundle=None: (tmp_path / "out" / f"{tag}.zip"))
+    monkeypatch.setattr(br.sys, "platform", "win32")                 # main() refuses to build anywhere else
     assert br.main([PORTAL_TAG, "out", "--bundle", str(bundle)]) == 0            # --bundle parsed
     assert br.main([PORTAL_TAG, "out", "--other", str(bundle)]) == 2
 

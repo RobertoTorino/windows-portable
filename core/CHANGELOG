@@ -1,3 +1,12 @@
+Changelog: 26-12-2026 01:16:37
+
+Fixed. SUITE_MANUAL_URL is the wiki's new address, https://robertotorino.github.io/windows-portable/.
+
+Changelog: 26-12-2026 00:45:00
+
+Fixed. The suite's repository is github.com/RobertoTorino/windows-portable (SUITE_REPO_URL), where the apps look for their
+releases; Nexus's, which it named, is gone. SUITE_MANUAL_URL is the Windows Portable Suite's wiki.
+
 Changelog: 09-11-2026 14:43:34
 
 Version 3.1.1.

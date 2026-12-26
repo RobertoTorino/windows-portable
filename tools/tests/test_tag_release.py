@@ -11,11 +11,13 @@ from pathlib import Path
 
 import pytest
 
+from git_bash import BASH
+
 SCRIPT = Path(__file__).resolve().parent.parent / "tag-release.sh"
 ENV = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t",
            BC250_CI_STATE="passed")
 
-pytestmark = pytest.mark.skipif(shutil.which("bash") is None or shutil.which("git") is None, reason="needs bash, git")
+pytestmark = pytest.mark.skipif(BASH is None or shutil.which("git") is None, reason="needs bash, git")
 
 
 def git(root: Path, *args: str) -> str:
@@ -43,7 +45,7 @@ def repo(tmp_path) -> Path:
 
 
 def tag(root: Path, *tags: str, ci: str = "passed") -> subprocess.CompletedProcess:
-    return subprocess.run(["bash", str(root / "tools" / "tag-release.sh"), *tags], cwd=root, capture_output=True,
+    return subprocess.run([BASH, str(root / "tools" / "tag-release.sh"), *tags], cwd=root, capture_output=True,
                           text=True, env=dict(ENV, BC250_CI_STATE=ci))
 
 

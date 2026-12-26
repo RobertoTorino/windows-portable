@@ -22,6 +22,7 @@ from PyQt6.QtNetwork import QLocalSocket
 from PyQt6.QtWidgets import (QCheckBox, QComboBox, QDialog, QHBoxLayout, QLabel, QListView, QListWidget,
                              QListWidgetItem, QMainWindow, QMessageBox, QVBoxLayout, QWidget)
 
+from bc250_core.appinfo import SUITE_MANUAL_URL
 from bc250_core.instance import server_name
 from bc250_core.theme import ORANGE
 from bc250_core.widgets import AppHeader, InfoButton, Terminal, hint_label
@@ -38,7 +39,6 @@ SUITE_KEY = "suite"                     # the chosen suite, in the settings
 ICON_PX = 64
 DEPS_CATALOGS = Path("nexus_deps") / "catalogs"   # Nexus Deps checks a suite with a catalog here (<suite>.toml)
 BADGE_PX = 26                           # the warning in the corner of an app's icon that changes the board
-NEXUS_PAGE = "https://robertotorino.github.io/nexus/"     # the Nexus page, opened by a click on the header's icon
 # Each local app's output, a log per app (the Nexus apps' logs are in checkout.LOG_DIR)
 LOCAL_LOG_DIR = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / APP_ID / "local"
 ABOUT = ("One door to the tools for working on the suites. The first tiles are the Nexus apps of this checkout, "
@@ -167,8 +167,8 @@ class MainWindow(QMainWindow):
         layout = QVBoxLayout(central)
         header = AppHeader(LOGO_ICON, APP_NAME, __version__)
         header.logo.setCursor(Qt.CursorShape.PointingHandCursor)
-        header.logo.setToolTip("Open the Nexus page")
-        header.logo.clicked.connect(lambda: open_url(NEXUS_PAGE))
+        header.logo.setToolTip("Open the suite's wiki")
+        header.logo.clicked.connect(lambda: open_url(SUITE_MANUAL_URL))
         self.header = header
         header.add_action(InfoButton(ABOUT, "What this app does"))
         self.suite_box = QComboBox()

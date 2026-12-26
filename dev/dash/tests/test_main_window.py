@@ -173,7 +173,7 @@ def test_a_second_launch_opens_no_window(qapp, monkeypatch):
     assert entry.main() == 0 and asked == [entry.APP_ID]
 
 
-def test_a_click_on_the_nexus_icon_opens_the_nexus_page(qapp, monkeypatch):
+def test_a_click_on_the_nexus_icon_opens_the_suites_wiki(qapp, monkeypatch):
     opened = []
     monkeypatch.setattr(main_window, "open_url", opened.append)
     window = MainWindow(settings=None)
@@ -181,5 +181,5 @@ def test_a_click_on_the_nexus_icon_opens_the_nexus_page(qapp, monkeypatch):
     assert window.header.logo.cursor().shape() == Qt.CursorShape.PointingHandCursor
     window.header.logo.clicked.emit()
 
-    assert opened == ["https://robertotorino.github.io/nexus/"]
+    assert opened == ["https://robertotorino.github.io/windows-portable/"]
     window.close()

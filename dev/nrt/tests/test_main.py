@@ -17,7 +17,7 @@ def test_an_uncaught_error_is_shown_without_the_user_name(monkeypatch, capsys):
     error = RuntimeError(f"no {Path.home()}/Projects/x")
     entry.show_error(RuntimeError, error, None)
     assert shown == [("Nexus Release Tool", "Something went wrong in Nexus Release Tool:\n\n"
-                                            "RuntimeError: no ~/Projects/x\n\n"
+                                            f"RuntimeError: no {private(str(Path.home()))}/Projects/x\n\n"
                                             f"The log has the details:\n{private(applog.log_file(APP_ID))}")]
     assert str(Path.home()) not in shown[0][1]
     assert "RuntimeError" in capsys.readouterr().err                # the terminal that started it has it too

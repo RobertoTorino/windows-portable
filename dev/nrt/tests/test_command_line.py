@@ -15,7 +15,7 @@ from PyQt6.QtGui import QKeyEvent
 from PyQt6.QtWidgets import QApplication
 
 from nexus_release_tool import plan as rp
-from nexus_release_tool.command_line import HISTORY_KEY, CommandLine, command_lines, plain
+from nexus_release_tool.command_line import HISTORY_KEY, CommandLine, command_lines, find_bash, plain
 
 needs_bash = pytest.mark.skipif(not shutil.which("bash") or not sys.platform.startswith("linux"),
                                 reason="runs bash as on the board")
@@ -236,3 +236,29 @@ def test_every_command_and_its_output_are_logged(app, tmp_path):
     assert log.index("echo first") < log.index("echo second")
     pane.shutdown()
     assert CommandLine(tmp_path, bash="").log_file() is None             # no log_dir: nothing written
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Git Bash is Windows'")
+def test_windows_runs_git_bash_whatever_bash_is_on_path(app, tmp_path, monkeypatch):
+    """WSL's bash.exe is often the one on PATH (owner, 26-12-2026: Commit ended in "cd: null directory"): the commands
+    run in Git Bash, in the checkout, and a cd carries over to the next one."""
+    monkeypatch.setattr(shutil, "which", lambda *a, **k: r"C:\Users\x\AppData\Local\Microsoft\WindowsApps\bash.exe")
+    bash = find_bash()
+    assert bash is not None and (Path(bash).parents[1] / "usr").is_dir()          # Git's folder, not Windows' launcher
+    folder = tmp_path / "a folder" / "sub"
+    folder.mkdir(parents=True)
+    pane = CommandLine(tmp_path, bash=bash)
+    type_and_run(pane, f"echo here > note && '{sys.executable}' -c 'print(6 * 7)'")
+    assert pane.last_code == 0 and "42" in pane.output.toPlainText() and (tmp_path / "note").is_file()
+    type_and_run(pane, "cd 'a folder/sub'")
+    assert pane.cwd == folder
+    type_and_run(pane, "echo there > note; exit 3")
+    assert pane.last_code == 3 and (folder / "note").is_file()
+    pane.shutdown()
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Git Bash is Windows'")
+def test_windows_without_git_has_no_bash():
+    def no_git(*_args, **_kwargs):
+        raise FileNotFoundError("git")
+    assert find_bash(no_git) is None

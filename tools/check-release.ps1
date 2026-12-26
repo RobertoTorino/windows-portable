@@ -18,8 +18,8 @@
 # address (tests).
 $ErrorActionPreference = 'Stop'
 $Suite = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path        # the suite's folder: portal\VERSION, portal\run.ps1
-$Url = if ($env:WPS_RELEASE_URL) { $env:WPS_RELEASE_URL } else { 'https://github.com/RobertoTorino/nexus/releases/download' }
-$Repo = 'RobertoTorino/nexus'
+$Url = if ($env:WPS_RELEASE_URL) { $env:WPS_RELEASE_URL } else { 'https://github.com/RobertoTorino/windows-portable/releases/download' }
+$Repo = 'RobertoTorino/windows-portable'
 $Cache = Join-Path $env:TEMP 'wps-release-check'
 $Program = Join-Path $env:LOCALAPPDATA 'windows-portable-suite\portal\app\Windows-Portable-Suite.exe'
 

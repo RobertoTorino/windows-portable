@@ -57,9 +57,6 @@ def test_the_pin():
     assert emulator.TAG == "v0.0.43" and emulator.REPO == "RPCS3/rpcs3" and len(emulator.SHA256) == 64
     assert emulator.SIZE == 36_964_258 and emulator.EXE == "rpcs3.exe"
     assert emulator.GAME_ARGS == ("--no-gui", "--fullscreen")
-    bc250 = Path(__file__).resolve().parents[4] / "bc250-bazzite" / "apps" / "rpcs3" / "rpcs3_manager" / "emulator.py"
-    if bc250.is_file():                                             # the same commit as the BC250 suite's pin
-        assert f'COMMIT = "{emulator.COMMIT}"' in bc250.read_text(encoding="utf-8")
 
 
 def test_install_and_its_record(tmp_path):

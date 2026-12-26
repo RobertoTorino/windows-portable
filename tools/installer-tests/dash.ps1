@@ -3,9 +3,9 @@
 # run.ps1 in the checkout (nothing copied), the icon, again without the Desktop shortcut, the refusals, uninstall
 # (the settings kept) and --purge. The user's folders are a temp folder's, as in test.ps1.
 #
-#   powershell -ExecutionPolicy Bypass -File windows-portable\tools\installer-tests\dash.ps1
+#   powershell -ExecutionPolicy Bypass -File tools\installer-tests\dash.ps1
 $ErrorActionPreference = 'Stop'
-$Repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
+$Repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $App = Join-Path $Repo 'dev\dash'
 $T = Join-Path ([IO.Path]::GetTempPath()) 'nexus-dashboard-installer'
 if (Test-Path -LiteralPath $T) { Remove-Item -LiteralPath $T -Recurse -Force }

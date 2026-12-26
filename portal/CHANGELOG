@@ -1,3 +1,10 @@
+Changelog: 26-12-2026 00:45:00
+
+Fixed. The portal gets its apps and its own updates from the suite's own repository,
+github.com/RobertoTorino/windows-portable, and reads a newer portal's apps.toml at its place there (portal/apps.toml).
+An installed portal of an earlier release still asks Nexus's repository, which is gone: install this one by hand once.
+run.ps1 starts it from the checkout again.
+
 Changelog: 14-11-2026 17:16:48
 
 Added. The portal plays background music (owner, 14-11-2026): a track that plays quietly, over and over, while the

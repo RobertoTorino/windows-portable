@@ -6,7 +6,7 @@
 
 Moves files between the handheld and another computer over **SFTP**, the file transfer of SSH, and starts or stops
 that computer's SSH server. It is the BC250 Bazzite Suite's
-[SFTP Tools](https://robertotorino.github.io/nexus/bc250-bazzite-suite/apps/sftp/) made for the handheld: a BC-250
+[SFTP Tools](https://robertotorino.github.io/bc250-bazzite/apps/sftp/) made for the handheld: a BC-250
 on Bazzite is the obvious other side, but any computer with an SSH server will do (a NAS, a Linux PC, a Raspberry
 Pi). Uploads and downloads wait their turn in a queue, while you go on browsing.
 
@@ -18,7 +18,7 @@ screen; **B** goes back and **⧉** (View) exits it.
 
 - **The other computer's SSH server** (`sshd`) running, and its firewall open for it. On a Bazzite host, once, in a
   terminal: `sudo systemctl enable --now sshd`, and `hostname -I` prints the address to connect to. The BC250
-  suite's wiki has the [whole setup](https://robertotorino.github.io/nexus/bc250-bazzite-suite/apps/sftp/#set-up-the-host),
+  suite's wiki has the [whole setup](https://robertotorino.github.io/bc250-bazzite/apps/sftp/#set-up-the-host),
   password logins included.
 - **Your account on it**: its user name, and its password or a key.
 - **An SSH server that signs with SHA-2**: OpenSSH 7.2 (2016) or newer, as every current system has. An older one

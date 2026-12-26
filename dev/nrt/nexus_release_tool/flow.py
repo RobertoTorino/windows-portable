@@ -2,19 +2,16 @@
 """A Nexus release (owner, 30-10-2026): the one action of the Nexus Release Tool, Start new release, and what follows
 it. No Qt here; the page is release_page.py.
 
-The release holds the suite ticked in the Portals column, when it is on the Nexus release (its release workflow can
-be called by release-nexus.yml), with its apps that need a release, and core and Nexus's own version. Each suite
-stands apart (owner, 05-11-2026: a Windows draft waiting for the handheld held up the board's next release): Start
-names the suite to release-nexus.yml, which carries only it and says so in the run's title, and a draft waits for
-its own suite's device test only. The owner sees each version first and may type
-another (owner: "keep the override"); a portal's and Nexus's version are worked out when Start writes them (at least
+The release holds the suite of this checkout, the repository itself since each suite has its own, with its apps that
+need a release, its portal and core. Start starts the repository's release.yml. The owner sees each version first and
+may type another (owner: "keep the override"); a portal's and Nexus's version are worked out when Start writes them (at least
 what the app releases need, check_manifest.py's rule), unless one is typed. Start writes the release, as steps 1
 and 2 would (the versions and their copies, the "Release x.y.z." entries, the new tags in apps.toml with their
 sha256 left for the workflow, the portal's version and its entry, Nexus's), then one command commits it, pushes it
-(the pre-push hook checks it) and starts release-nexus.yml on that commit. The workflow builds, publishes and pins;
+(the pre-push hook checks it) and starts release.yml on that commit. The workflow builds, publishes and pins;
 each suite's portal ends as a draft. The device test installs that draft on the suite's device (check-release.sh
-draft on a board, check-release.ps1 draft on the handheld); Publish makes it a release, which makes the portal tag and the Nexus index. A run that failed is started again from
-where it stopped (gh run rerun --failed); one that should not go on is stopped (gh run cancel)."""
+draft on a board, check-release.ps1 draft on the handheld); Publish makes it a release, which makes the portal tag. A
+run that failed is started again from where it stopped (gh run rerun --failed); one that should not go on is stopped (gh run cancel)."""
 
 from __future__ import annotations
 
@@ -27,22 +24,24 @@ from pathlib import Path
 from . import plan as rp
 
 AUTO = "auto"                           # a portal's or Nexus's version, worked out when Start writes the release
-NEXUS_WORKFLOW = "release-nexus.yml"
-WORKFLOW_NAME = "Release Nexus"         # its name on GitHub, as the runs list it
+RELEASE_WORKFLOW = "release.yml"
+WORKFLOW_NAME = "Release"               # its name on GitHub, as the runs list it
+HERE = "."                              # the suite that is the repository itself, as the dashboard's --suite names it
 _RUN_ID = re.compile(r"/actions/runs/(\d+)")
 
 
-def on_nexus_release(root: Path, suite: str) -> bool:
-    """Whether release-nexus.yml carries the suite: its release workflow can be called (workflow_call):
-    release-<suite>.yml, or release.yml for the suite whose tags have no prefix (rp.suite_workflows; the BC250
-    Bazzite Suite, on the Nexus release since 04-11-2026)."""
-    name = next(f for f in rp.suite_workflows(root, suite) if f.startswith("release"))
-    workflow = root / ".github" / "workflows" / name
-    return workflow.is_file() and "workflow_call:" in workflow.read_text(encoding="utf-8")
-
-
 def release_suites(root: Path) -> list[str]:
-    return [suite for suite in rp.suites(root) if on_nexus_release(root, suite)]
+    """The suites Start can release: those in the checkout, or HERE for a checkout that is a suite itself; none
+    without a release.yml that can be started by hand (workflow_dispatch)."""
+    workflow = root / ".github" / "workflows" / RELEASE_WORKFLOW
+    if not (workflow.is_file() and "workflow_dispatch:" in workflow.read_text(encoding="utf-8")):
+        return []
+    return rp.suites(root) or ([HERE] if rp.manifest_path(root).is_file() else [])
+
+
+def part_name(suite: str, key: str) -> str:
+    """A part of the release as the window and the log name it: "portal", or "wp · portal" for a suite in a folder."""
+    return key if suite in ("", HERE) else f"{suite} · {key}"
 
 
 @dataclass
@@ -58,7 +57,7 @@ class Pick:
 
     @property
     def label(self) -> str:
-        return self.unit.key if not self.suite else f"{self.suite} · {self.unit.key}"
+        return part_name(self.suite, self.unit.key)
 
 
 def chosen_suites(root: Path, suite: str | None) -> list[str]:
@@ -132,7 +131,7 @@ def write(root: Path, chosen: list[Pick], base: str = "origin/main") -> tuple[li
             rp.add_changelog_entry(root, unit, text, base=base)
             rp.pin(root, unit, "", suite)               # the new tag; its sha256 is the workflow's
             tags.append(unit.tag)
-            log.append(f"{suite} · {unit.key}: {new}, \"{text}\", apps.toml pins {unit.tag}")
+            log.append(f"{part_name(suite, unit.key)}: {new}, \"{text}\", apps.toml pins {unit.tag}")
         portal_pick = next((p for p in chosen if p.suite == suite and p.unit.kind == "portal"), None)
         if portal_pick is None:
             continue
@@ -142,7 +141,7 @@ def write(root: Path, chosen: list[Pick], base: str = "origin/main") -> tuple[li
         minimum, need = rp.portal_minimum(root, base, portal.version, suite)
         new = typed if typed and typed != AUTO else suggested
         if minimum and rp.version_tuple(minimum) > rp.version_tuple(new):
-            log.append(f"{suite} · portal: {new} is less than CI asks ({need}): {minimum}")
+            log.append(f"{part_name(suite, 'portal')}: {new} is less than CI asks ({need}): {minimum}")
             new = minimum
         if new != portal.version:
             rp.set_version(root, portal, new)
@@ -150,7 +149,7 @@ def write(root: Path, chosen: list[Pick], base: str = "origin/main") -> tuple[li
                               rp.changed_withdrawals(root, base, suite))
         rp.add_changelog_entry(root, portal, text, base=base)
         tags.append(portal.tag)
-        log.append(f"{suite} · portal: {new} ({why}), \"{text}\"")
+        log.append(f"{part_name(suite, 'portal')}: {new} ({why}), \"{text}\"")
     for pick in (p for p in chosen if p.unit.kind == "core"):
         new = pick.version.strip() or pick.choices[0]
         if new != pick.unit.version:
@@ -260,44 +259,23 @@ def commit_message(tags: list[str]) -> str:
     return f"Release {', '.join(tags)}"
 
 
-def tag_suites(root: Path, tags: Iterable[str]) -> list[str]:
-    """The suites whose portal is among *tags* (a release's, as its commit's subject lists them)."""
-    tags = list(tags)
-    return [s for s in release_suites(root) if any(t.startswith(f"{rp.tag_prefix(root, s)}portal-v") for t in tags)]
+def push_and_start_command() -> str:
+    """The release commit pushed (the pre-push hook checks it) and release.yml started on it."""
+    return (f'git push origin HEAD:main && gh workflow run {RELEASE_WORKFLOW} --ref main -f commit="$(git rev-parse '
+            f'HEAD)" && echo \'Started {RELEASE_WORKFLOW} on \'"$(git rev-parse --short HEAD)"')
 
 
-def suites_input(suites: Iterable[str]) -> str:
-    """release-nexus.yml's suites input: the suites it carries, and only those; none given, every suite whose portal
-    is not out (a run started by hand, as before 05-11-2026)."""
-    names = " ".join(suites)
-    return f" -f suites={shlex.quote(names)}" if names else ""
-
-
-def run_suites(run: rp.BuildRun) -> list[str] | None:
-    """The suites a release-nexus.yml run carries, from its title ("Release Nexus: bc250-bazzite"); None for one
-    started without them, which carried every suite whose portal was not out."""
-    head, sep, names = run.title.partition(": ")
-    return names.split() if sep and head == WORKFLOW_NAME else None
-
-
-def push_and_start_command(suites: Iterable[str] = ()) -> str:
-    """The release commit pushed (the pre-push hook checks it) and release-nexus.yml started on it for *suites*."""
-    return (f'git push origin HEAD:main && gh workflow run {NEXUS_WORKFLOW} --ref main -f commit="$(git rev-parse '
-            f'HEAD)"{suites_input(suites)} && echo \'Started {NEXUS_WORKFLOW} on \'"$(git rev-parse --short HEAD)"')
-
-
-def start_command(message: str, suites: Iterable[str] = ()) -> str:
+def start_command(message: str) -> str:
     """The one command Start runs in the command line (bash, on Windows too): the release commit, its push, and
-    release-nexus.yml started on it for *suites*."""
-    return f"git commit -a -q -m {shlex.quote(message)} && {push_and_start_command(suites)}"
+    release.yml started on it."""
+    return f"git commit -a -q -m {shlex.quote(message)} && {push_and_start_command()}"
 
 
-def release_run(runs: list[rp.BuildRun], sha: str = "", suite: str | None = None) -> rp.BuildRun | None:
-    """The newest run of release-nexus.yml (on *sha* when given; carrying *suite* when given, which a run without
-    suites in its title may): GitHub lists the newest first."""
-    return next((r for r in runs if (r.file == NEXUS_WORKFLOW or r.workflow == WORKFLOW_NAME)
-                 and (not sha or r.sha == sha)
-                 and (suite is None or (names := run_suites(r)) is None or suite in names)), None)
+def release_run(runs: list[rp.BuildRun], sha: str = "") -> rp.BuildRun | None:
+    """The newest run of release.yml on main (on *sha* when given): GitHub lists the newest first. A run on a tag is
+    not one: the portal tag Publish makes starts release.yml too, on the pin commit, and that run ends at once."""
+    return next((r for r in runs if (r.file == RELEASE_WORKFLOW or r.workflow == WORKFLOW_NAME) and r.ref == "main"
+                 and (not sha or r.sha == sha)), None)
 
 
 def run_id(run: rp.BuildRun) -> str:
@@ -305,11 +283,11 @@ def run_id(run: rp.BuildRun) -> str:
     return found[1] if found else ""
 
 
-def restart_command(suites: Iterable[str] = ()) -> str:
-    """A release whose run failed, started again on HEAD (its fix, pushed and passed CI): release-nexus.yml on that
-    commit for the run's *suites*, nothing written anew; what is out already is skipped."""
-    return (f'gh workflow run {NEXUS_WORKFLOW} --ref main -f commit="$(git rev-parse HEAD)"{suites_input(suites)} && '
-            f'echo \'Started {NEXUS_WORKFLOW} on \'"$(git rev-parse --short HEAD)"')
+def restart_command() -> str:
+    """A release whose run failed, started again on HEAD (its fix, pushed and passed CI): release.yml on that commit,
+    nothing written anew; what is out already is skipped."""
+    return (f'gh workflow run {RELEASE_WORKFLOW} --ref main -f commit="$(git rev-parse HEAD)" && '
+            f'echo \'Started {RELEASE_WORKFLOW} on \'"$(git rev-parse --short HEAD)"')
 
 
 def stop_command(run: rp.BuildRun) -> str:
@@ -331,7 +309,7 @@ STEPS = (
                           "(git pull --rebase), then the pre-push hook checks them."),
     ("ci", "CI passes", "GitHub's CI on that commit. Nothing to press: wait until it passed."),
     ("start", "Start new release", "Check the versions on the Contents tab, then start: it writes the release, commits and pushes "
-                                   "it and starts Release Nexus."),
+                                   "it and starts release.yml."),
     ("run", "The release on GitHub", "Builds and publishes the apps, pins them and makes each portal a draft."),
     ("test", "Device test", "Installs the draft portal on this device and starts it: test it as a user would."),
     ("publish", "Publish", "The test passed: publish the portal. Not OK leaves it a draft."),
@@ -399,8 +377,8 @@ def cycle_run(root: Path, runs: list[rp.BuildRun], rejected: Iterable[str] = (),
     Pin ... commits on top (after git pull). Once other work is committed on top, it lasts while a portal draft of
     it is neither published nor *rejected* (Not OK): the device test and Publish stay to do (owner, 04-11-2026: a fix
     pushed before the Windows portal's device test, and NRT offered a new release instead). None after that. With
-    *suite*, the release of that suite: its newest run, and only its draft keeps it (owner, 05-11-2026)."""
-    run = release_run(runs, suite=suite)
+    *suite*, only that suite's draft keeps it (owner, 05-11-2026)."""
+    run = release_run(runs)
     if run is None or not run.sha:
         return None
     if rp.git(root, "merge-base", "--is-ancestor", run.sha, "HEAD") is None:
@@ -416,8 +394,8 @@ def cycle_run(root: Path, runs: list[rp.BuildRun], rejected: Iterable[str] = (),
 
 
 def published(root: Path, runs: list[rp.BuildRun], tag: str) -> bool:
-    """Whether a portal draft is published: its tag is here, or GitHub ran something on it (the Nexus index follows
-    a publish)."""
+    """Whether a portal draft is published: its tag is here, or GitHub ran something on it (publishing makes
+    the tag, which starts release.yml)."""
     return bool((rp.git(root, "tag", "-l", tag) or "").strip()) or any(r.ref == tag for r in runs)
 
 
@@ -524,8 +502,8 @@ def portal_suite(root: Path, tag: str) -> str | None:
 
 
 def publish_command(tag: str) -> str:
-    """The owner's yes after the device test: the draft becomes a release, which makes its tag (on the pin commit)
-    and starts the Nexus index. Never GitHub's Latest: that is the index. The new tag is fetched at once, so the step
+    """The owner's yes after the device test: the draft becomes a release, which makes its tag (on the pin
+    commit). Never GitHub's Latest, as release.yml publishes the apps. The new tag is fetched at once, so the step
     sees the release published when the command ends (owner, 06-11-2026: Publish stayed lit until GitHub's runs were
     read again, and was pressed twice)."""
     return f"gh release edit {tag} --draft=false --latest=false && git fetch origin tag {tag}"

@@ -17,6 +17,8 @@ import shlex
 import shutil
 import signal
 import datetime
+import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -70,8 +72,20 @@ def command_lines(text: str) -> list[str]:
     return [line for line in lines if line]
 
 
-def find_bash() -> str | None:
-    return shutil.which("bash")
+def find_bash(run=subprocess.run) -> str | None:
+    """bash for the command line. On Windows Git Bash, found through git's own install (<Git>\\mingw64\\libexec\\git-core
+    is git's exec path), never the bash on PATH: that is often WSL's launcher (WindowsApps\\bash.exe), which runs a
+    command in a Linux system of its own and loses its arguments ("cd: null directory", owner, 26-12-2026)."""
+    if sys.platform != "win32":
+        return shutil.which("bash")
+    try:
+        exec_path = run(["git", "--exec-path"], capture_output=True, text=True, check=True,
+                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    folders = Path(exec_path).parents if exec_path else ()
+    bash = folders[2] / "bin" / "bash.exe" if len(folders) > 2 else None
+    return str(bash) if bash is not None and bash.is_file() else None
 
 
 def needs_terminal(command: str) -> str:
@@ -155,7 +169,7 @@ class CommandLine(QWidget):
         if not self.bash:
             self.line.setEnabled(False)
             self.run_button.setEnabled(False)
-            self.output.setPlainText("No bash found: the command line needs it (on Windows, Git Bash's bash on PATH).")
+            self.output.setPlainText("No bash found: the command line needs it (on Windows Git Bash, which comes with Git for Windows).")
 
     # --- what the steps offer ----------------------------------------------------------------------------------
 
@@ -259,7 +273,10 @@ class CommandLine(QWidget):
         self._log(f"\n=== {datetime.datetime.now():%Y-%m-%d %H:%M:%S} in {self.cwd}\n$ {command}\n")
         self._append(f"{self._prompt_text()} {command}\n")
         self.running = command
-        script = 'cd -- "$1" || exit; eval "$2"; rc=$?; printf %s "$PWD" > "$3"; exit $rc'
+        # The folder the command left, for the next one. Git Bash's $PWD is /c/..., which Windows does not take as a
+        # folder; its pwd -W gives C:/...
+        here = "$(pwd -W)" if sys.platform == "win32" else "$PWD"
+        script = f'cd -- "$1" || exit; eval "$2"; rc=$?; printf %s "{here}" > "$3"; exit $rc'
         args = ["-lc", script, "bash", str(self.cwd), command, str(self.cwd_file)]
         program = self.bash
         setsid = shutil.which("setsid")

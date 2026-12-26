@@ -19,15 +19,15 @@ you made.
 
 Made for the handheld in your hands: full screen, the controller moves the amber focus, B goes back, View (⧉) exits
 the app, and everything also works by touch. How to install and use it:
-[RPCS3 Manager in the wiki](https://robertotorino.github.io/nexus/windows-portable-suite/apps/rpcs3/).
+[RPCS3 Manager in the wiki](https://robertotorino.github.io/windows-portable/apps/rpcs3/).
 
 ## Start it from the checkout
 
 From the repository's root, with the Windows venv (`.venv-windows`, see the root CLAUDE.md):
 
 ```powershell
-windows-portable\apps\rpcs3\run.ps1             # full screen
-windows-portable\apps\rpcs3\run.ps1 --windowed  # in a window
+apps\rpcs3\run.ps1             # full screen
+apps\rpcs3\run.ps1 --windowed  # in a window
 ```
 
 The settings are in `%APPDATA%\windows-portable-suite\windows-portable-rpcs3.ini`, the log in

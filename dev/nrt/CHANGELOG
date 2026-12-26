@@ -1,3 +1,20 @@
+Changelog: 26-12-2026 01:35:31
+
+Fixed. The commands run in Git Bash on Windows, found through git. The bash on PATH is often WSL's, which lost the folder,
+so Commit ended in "cd: null directory". A cd on the Commands line carries over to the next command there too.
+
+Changelog: 26-12-2026 01:16:37
+
+Fixed. The Nexus release tab works in this repository. It found no suite here, so it never had anything to release, and
+it started release-nexus.yml, which only Nexus had. It now takes the repository itself as the suite and starts
+release.yml with the release commit. The run that release.yml makes on the portal's tag after Publish is not taken for
+the release.
+
+Changelog: 26-12-2026 00:45:00
+
+Fixed. The releases, runs and checksums are read from this repository, github.com/RobertoTorino/windows-portable, not from
+Nexus's, which is gone. tests/test_main.py passes on Windows, where the home folder is written as %USERPROFILE%.
+
 Changelog: 06-12-2026 17:47:44
 
 Fixed. tests/test_main_window.py checks the app's icons by their size, as the Nexus drawing they were copied from is

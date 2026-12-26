@@ -214,13 +214,8 @@ jobs:
         run: |
           bt=$(python -c 'import tomllib; print(tomllib.load(open("portal/apps.toml", "rb"))["apps"]["test"]["tag"])')
           mkdir -p bundle
-          # this repository's release, or Nexus's: the releases made before the suite had a repository of its own
-          repo=""
-          for candidate in "$GITHUB_REPOSITORY" RobertoTorino/nexus; do
-            if gh release view "$bt" --repo "$candidate" > /dev/null 2>&1; then repo=$candidate; break; fi
-          done
-          if [ -n "$repo" ]; then
-            gh release download "$bt" --repo "$repo" --pattern "$bt.zip" --pattern SHA256SUMS --dir bundle
+          if gh release view "$bt" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release download "$bt" --repo "$GITHUB_REPOSITORY" --pattern "$bt.zip" --pattern SHA256SUMS --dir bundle
           elif [ "$bt" = "wp-test-v$(tr -d '[:space:]' < apps/test/VERSION)" ]; then
             echo "$bt is not released yet (a release commit): built from this commit for the bundle"
             python -m pip install -q -r apps/test/requirements.txt pyinstaller pillow

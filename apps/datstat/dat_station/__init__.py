@@ -18,7 +18,7 @@ ROOT = PACKAGE_DIR.parent
 LOGO_PATH = ROOT / "images" / f"{APP_ID}.webp"
 DATA_DIR = PACKAGE_DIR / "data"                 # the questions and the system software versions, as JSON
 SOUNDS_DIR = PACKAGE_DIR / "sounds"             # the quiz music
-REPO_URL = "https://github.com/RobertoTorino/nexus"
+REPO_URL = "https://github.com/RobertoTorino/windows-portable"
 ANDROID_URL = "https://github.com/RobertoTorino/DatStation"
 
 # Settings in %APPDATA%\windows-portable-suite\windows-portable-datstat.ini, the log in %LOCALAPPDATA%\windows-portable-suite\windows-portable-datstat\ (bc250_core.applog)

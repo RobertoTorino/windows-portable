@@ -10,7 +10,7 @@
 # which is refused with nothing changed, and an install by hand from a download (the download removed on a yes).
 # build.sha256 beside the program: the sha256 of the zip from .complete or the zip beside the release folder.
 #
-#   powershell -ExecutionPolicy Bypass -File windows-portable\tools\installer-tests\portal.ps1
+#   powershell -ExecutionPolicy Bypass -File tools\installer-tests\portal.ps1
 #   ... portal.ps1 -Release dist\wp-portal-v0.1.0.zip   # the built release (with the real bundle) instead of a stand-in
 param([string]$Release = '')
 $ErrorActionPreference = 'Stop'

@@ -7,8 +7,8 @@ tiles. It needs Windows 10 or 11 (x64). Python and Qt come with each program, so
 
 ## Download and install
 
-1. Open the suite's releases on GitHub: the [Nexus index](https://github.com/RobertoTorino/nexus/releases/latest)
-   names the newest portal, `wp-portal-v<x.y.z>`.
+1. Open the suite's releases on GitHub: the
+   [portal's releases](https://github.com/RobertoTorino/windows-portable/releases?q=wp-portal), the newest `wp-portal-v<x.y.z>` first.
 2. Download `wp-portal-v<x.y.z>.zip` and `SHA256SUMS` from that release.
 3. Open PowerShell in the folder you downloaded them to, and run:
 

@@ -40,7 +40,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-REPO = "RobertoTorino/nexus"
+REPO = "RobertoTorino/windows-portable"
 RUNS_URL = "https://api.github.com/repos/{repo}/actions/workflows/{workflow}/runs?head_sha={sha}&per_page=50"
 WORKFLOW = "ci.yml"                     # the BC250 Bazzite Suite's; another suite: ci-<suite>.yml; Nexus: ci-nexus.yml
 OK = ("success", "skipped", "neutral")

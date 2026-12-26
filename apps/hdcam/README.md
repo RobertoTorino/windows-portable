@@ -9,15 +9,15 @@
 Makes the PS5 HD Camera a webcam: its driver once, then its firmware with the A button.
 
 Made for the handheld in your hands: full screen, the controller moves the amber focus, B goes back, View (⧉) exits
-the app, and everything also works by touch. How to install and use it: [USB HD Cam in the wiki](https://robertotorino.github.io/nexus/windows-portable-suite/apps/hdcam/).
+the app, and everything also works by touch. How to install and use it: [USB HD Cam in the wiki](https://robertotorino.github.io/windows-portable/apps/hdcam/).
 
 ## Start it from the checkout
 
 From the repository's root, with the Windows venv (`.venv-windows`, see the root CLAUDE.md):
 
 ```powershell
-windows-portable\apps\hdcam\run.ps1             # full screen
-windows-portable\apps\hdcam\run.ps1 --windowed  # in a window
+apps\hdcam\run.ps1             # full screen
+apps\hdcam\run.ps1 --windowed  # in a window
 ```
 
 The settings are in `%APPDATA%\windows-portable-suite\windows-portable-hdcam.ini`, the log in `%LOCALAPPDATA%\windows-portable-suite\windows-portable-hdcam\`.

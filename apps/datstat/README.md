@@ -14,15 +14,15 @@ clock, the history of every PlayStation console, every system software release, 
 user guides and the latest PlayStation news, and keeps your quiz scores and trophies.
 
 Made for the handheld in your hands: full screen, the controller moves the amber focus, B goes back, View (⧉) exits
-the app, and everything also works by touch. How to install and use it: [DatStation in the wiki](https://robertotorino.github.io/nexus/windows-portable-suite/apps/datstat/).
+the app, and everything also works by touch. How to install and use it: [DatStation in the wiki](https://robertotorino.github.io/windows-portable/apps/datstat/).
 
 ## Start it from the checkout
 
 From the repository's root, with the Windows venv (`.venv-windows`, see the root CLAUDE.md):
 
 ```powershell
-windows-portable\apps\datstat\run.ps1             # full screen
-windows-portable\apps\datstat\run.ps1 --windowed  # in a window
+apps\datstat\run.ps1             # full screen
+apps\datstat\run.ps1 --windowed  # in a window
 ```
 
 The settings are in `%APPDATA%\windows-portable-suite\windows-portable-datstat.ini`, the quiz scores and the log in

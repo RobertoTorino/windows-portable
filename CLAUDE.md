@@ -8,6 +8,9 @@ handheld, first the owner's ASUS ROG XBOX Ally X. Its `SYSTEM` is `windows` and 
 in its manifest. **test** (Windows Portable Test) is always installed and always listed first; every other listed
 app is an optional tile. The wiki is at robertotorino.github.io/nexus/windows-portable-suite/.
 
+## Rules
+
+For a first look start with a knowledge learning analysis of this projects logic, structure and design.
 
 ## How an app is built
 
@@ -50,8 +53,20 @@ at 1280 x 720 offscreen (its minimum height at most 720), and looked at on the A
 
 ## Releases
 
-Everything about releases is the owner's (Nexus's CLAUDE.md): the version bumps, the tags (`wp-` first), the
-release zips and the pins in `portal/apps.toml`. When finished work needs a release, the handover says which app
-and why.
+Before a release, check each of these and say in the handover what is done and what is left:
+- the wiki: the app's chapter and every other chapter that names what changed
+- the website: the app's line in Nexus Website's copy.md, and the article written into bc250-bazzite-suite
+- the CHANGELOGs: an entry with its kind for each part that changed, the website's included
+- Nexus Improvements (dev/improvements/issues.json): under To copy, what the other suites need to copy
+- portal/apps.toml: the app's entry, and its board_change matching the wiki box
+- the READMEs, the home page and the apps lists
+- the Privacy page and the disclaimer: every app that goes over the network, and every name that belongs to someone else
+- the Deps catalog, DESIGN.md and ALL-TESTS.md
+- the default designs, one for the apps and one for the portal: every color, font and size a change adds
+- the tests of what changed, the installer test and the text check
+
+Everything about releases is the owner's the version bumps, the tags (`wp-` first), the
+release zips and the pins in `portal/apps.toml`. 
+When finished work needs a release, the handover says which appand why.
 
 The manual (`docs/`, built with MkDocs) is called **the wiki** in user-facing text.

@@ -7,7 +7,7 @@
 Plays your **PS4** and **PS5** on the handheld over your home network: it finds the consoles, registers the handheld
 with them, wakes them from rest mode and streams them full screen, with the handheld's controls as the console's
 controller. It is the BC250 Bazzite Suite's
-[Console Link](https://robertotorino.github.io/nexus/bc250-bazzite-suite/apps/consoles/) made for the handheld, with
+[Console Link](https://robertotorino.github.io/bc250-bazzite/apps/consoles/) made for the handheld, with
 the same protocol code. The picture is decoded by the handheld's graphics chip where it has a video decoder (the
 ROG XBOX Ally X's has).
 

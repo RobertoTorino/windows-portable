@@ -17,15 +17,15 @@ folder you add, sets HelixSR's `helixsr.ini`, and puts HelixSR and OptiScaler in
 runs as your own user; nothing needs an administrator.
 
 Made for the handheld in your hands: full screen, the controller moves the amber focus, B goes back, View (⧉) exits
-the app, and everything also works by touch. How to install and use it: [Upscale Boost in the wiki](https://robertotorino.github.io/nexus/windows-portable-suite/apps/upscale/).
+the app, and everything also works by touch. How to install and use it: [Upscale Boost in the wiki](https://robertotorino.github.io/windows-portable/apps/upscale/).
 
 ## Start it from the checkout
 
 From the repository's root, with the Windows venv (`.venv-windows`, see the root CLAUDE.md):
 
 ```powershell
-windows-portable\apps\upscale\run.ps1             # full screen
-windows-portable\apps\upscale\run.ps1 --windowed  # in a window
+apps\upscale\run.ps1             # full screen
+apps\upscale\run.ps1 --windowed  # in a window
 ```
 
 The settings are in `%APPDATA%\windows-portable-suite\windows-portable-upscale.ini`, the log in
