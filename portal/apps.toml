@@ -95,8 +95,8 @@ launch = [["Open", "%LOCALAPPDATA%\\windows-portable-suite\\windows-portable-sma
 [apps.support]
 name = "Support Checker"
 summary = "What the suite's apps need on this handheld: Windows' updates, the tools and runtimes, the apps' versions."
-tag = "wp-support-v1.1.1"
-sha256 = "bcdefb829e4c2f2f0bb22622963a41fb5cbb18fd18eac43f360525ccf02ad033"
+tag = "wp-support-v1.1.2"
+sha256 = ""
 category = "utilities"
 install = ["powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 --no-desktop-shortcut"]
 uninstall = ["powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 --uninstall"]
@@ -150,8 +150,8 @@ launch = [["Open", "%LOCALAPPDATA%\\windows-portable-suite\\windows-portable-ssd
 [apps.loader]
 name = "Game Loader"
 summary = "Plays your PS2, PSP, PS3, PS4, PS Vita and XBOX 360 games from one place."
-tag = "wp-loader-v0.6.0"
-sha256 = "e53e7f70723889d5c816abd00eb17cf26862b9b73e8462b45e7fb034b08014d4"
+tag = "wp-loader-v0.6.1"
+sha256 = ""
 category = "gaming"
 install = ["powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 --no-desktop-shortcut"]
 uninstall = ["powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 --uninstall"]
