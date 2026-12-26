@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""PS Vita, with Vita3K: Vita3K Manager's own parts behind the calls of base.Engine. PS Vita games are put in Games\\Vita, and
+"""PS Vita, with Vita3K, behind the calls of base.Engine. PS Vita games are put in Games\\Vita, and
 Vita3K plays only what it has installed in its own storage. So a game that waits in Games\\Vita is in the list too, and A
 installs it before it starts (add). The firmware comes from Sony: the user puts its two files in Games\\Vita\\Firmware,
 and Vita3K gets them with the first game.

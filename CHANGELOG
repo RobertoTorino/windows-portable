@@ -1,3 +1,23 @@
+Changelog: 26-12-2026 12:21:27
+
+Added. ALL-TESTS.md lists every test of the suite (tools/all_tests.py writes it). tools/check_wiki.py lists the wiki's
+sections to read again after a change. tools/wiki_names.py finds names in the wiki that are gone. All three are the BC250
+Windows Suite's.
+Fixed. Nexus Release Tool (dev/nrt) works as the BC250 Windows Suite's again. See its CHANGELOG.
+
+Changelog: 26-12-2026 11:55:52
+
+Fixed. Nexus Release Tool says again when the wiki's Portal Tour is older than the portal, and the release waits for a new
+video. tools/portal_tour.py writes a stamp of what the video shows (tools/portal-tour.stamp), and --check compares it.
+Fixed. Record in Nexus Release Tool works. It runs tools/record-tour.sh --wiki-only, which this suite did not have.
+Fixed. The Portal Tour shows the signs of the Menu and View buttons. They were empty boxes.
+
+Changelog: 26-12-2026 11:43:16
+
+Breaking. The six emulator managers are gone (apps/pcsx2, ppsspp, rpcs3, shadps4, vita3k and xenia), with their Steam and
+SteamGridDB parts, their wiki chapters and their installer tests. Game Loader replaces them.
+Fixed. The weekly upstream check reads the emulators' pins from Game Loader's engines (engines/*_install.py).
+
 Changelog: 26-12-2026 11:06:17
 
 Added. shadPS4 is the sixth and last engine in Game Loader (apps/loader). Its package unpacker (engines/pkgxtractor) is

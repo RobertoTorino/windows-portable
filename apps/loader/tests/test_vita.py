@@ -251,12 +251,3 @@ def test_the_library_window_is_minimized_once_the_game_shows():
         assert Vita3k.windows(process.pid) == ""
     finally:
         process.kill()
-
-
-def test_the_same_vita3k_as_the_manager():
-    """Both use one Vita3K folder while Vita3K Manager is still there: another build in one would undo the other's."""
-    manager = Path(__file__).resolve().parents[2] / "vita3k" / "vita3k_manager" / "emulator.py"
-    if not manager.is_file():
-        pytest.skip("Vita3K Manager is gone")
-    text = manager.read_text(encoding="utf-8")
-    assert f'VERSION = "{vita3k_install.VERSION}"' in text and vita3k_install.SHA256 in text

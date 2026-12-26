@@ -79,7 +79,7 @@ def test_the_games_and_the_packages_that_wait(tmp_path, ps3):
 
 
 def test_real_packages(tmp_path):
-    """The heads of three real packages (RPCS3 Manager's): a game, its update and an add-on."""
+    """The heads of three real packages: a game, its update and an add-on."""
     read = [ps3_packages.read_package(HEADS / f"{name}.pkg.head") for name in ("game", "update", "dlc")]
     assert [(package.title_id, package.extra) for package in read] == [
         ("NPUB30048", ""), ("NPUB30048", "update"), ("NPUB30048", "add-on")]
@@ -231,12 +231,3 @@ def test_what_the_user_set_stays(tmp_path):
                                 b"infoBoxEnabledWelcome=false\r\n\r\n[Meta]\r\nuseRichPresence=false\r\n"
                                 b"checkUpdateStart=false\r\n")
     assert "DualSense" in pads.read_text()
-
-
-def test_the_same_rpcs3_as_the_manager():
-    """Both use one RPCS3 folder while RPCS3 Manager is still there: another build in one would undo the other's."""
-    manager = Path(__file__).resolve().parents[2] / "rpcs3" / "rpcs3_manager" / "emulator.py"
-    if not manager.is_file():
-        pytest.skip("RPCS3 Manager is gone")
-    text = manager.read_text(encoding="utf-8")
-    assert f"BUILD = {rpcs3_install.BUILD} " in text and rpcs3_install.SHA256 in text

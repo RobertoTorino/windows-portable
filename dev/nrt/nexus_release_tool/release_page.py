@@ -622,11 +622,10 @@ class ReleasePage(QWidget):
             QTimer.singleShot(0, self.auto_start)
 
     def autostart_on(self) -> bool:
-        """Start new release follows CI by itself only when NRT's settings say release/autostart=true
-        (every release starts with a press here)."""
+        """Start new release follows CI by itself unless NRT's settings say release/autostart=false."""
         settings = self.release_window.settings
-        kept = str(settings.value(flow.AUTOSTART_KEY, "false")) if settings is not None else "false"
-        return kept.strip().lower() in ("true", "1", "yes", "on")
+        kept = str(settings.value(flow.AUTOSTART_KEY, "true")) if settings is not None else "true"
+        return kept.strip().lower() not in ("false", "0", "no", "off")
 
     def auto_start(self) -> None:
         """Start new release without its pill and its question, when it is still the step to do."""
@@ -889,7 +888,7 @@ class ReleasePage(QWidget):
         tag = self.portal_choice.currentText()
         if tag and self.release_window.confirm_git(
                 "Publish", f"The device test of {tag} passed. Publish it. Its tag is made. The portals offer it "
-                           "from now on.", flow.publish_command(tag)):
+                           "from now on. It becomes GitHub's Latest release.", flow.publish_command(tag)):
             self.release_window.run_git(flow.publish_command(tag))
 
     def reject(self) -> None:

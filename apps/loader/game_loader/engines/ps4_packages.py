@@ -6,7 +6,7 @@ the game's with -UPDATE. An update without its game is a game with its update in
 
 Everything is unpacked in a folder that starts with a dot first, which gets its name when every file is there. So a game
 that is not complete is never in the list, and a newer update takes the place of an older one only when it is whole.
-shadPS4 keeps add-ons elsewhere, and the app does not unpack them. The rules are shadPS4 Manager's (its extract.py)."""
+shadPS4 keeps add-ons elsewhere, and the app does not unpack them."""
 
 from __future__ import annotations
 

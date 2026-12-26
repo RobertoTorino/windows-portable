@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The game scan (engines/psp_games.py): PARAM.SFO, the ISO 9660 and CSO readers, EBOOT.PBPs, the memory stick, updates left
-out, a game found twice, depth, and the pictures from inside the images: PPSSPP Manager's tests,
+out, a game found twice, depth, and the pictures from inside the images,
 with the memory stick in the app's PPSSPP folder."""
 
 from __future__ import annotations

@@ -8,9 +8,7 @@ or .zip, a dumped game's folder (with sce_sys\\param.sfo) or a .pkg. A .pkg inst
 param.sfo is the PSF format of the PlayStation consoles: a 20-byte header, then 16 bytes per entry (key offset u16, format
 u16, length u32, room u32, data offset u32), little-endian. Format 0x0204 (and 0x0004) is UTF-8 text, 0x0404 a u32. Its
 CATEGORY is "gd" for a game, "gp" for an update and "ac" for an add-on. A .pkg starts "\\x7fPKG", with its param.sfo in the
-open: the entry of type 0x0E in its table of information (at the u32 at 8, as many as the u32 at 12) says where.
-
-The reading is Vita3K Manager's (its games.py and library.py)."""
+open: the entry of type 0x0E in its table of information (at the u32 at 8, as many as the u32 at 12) says where."""
 
 from __future__ import annotations
 

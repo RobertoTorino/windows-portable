@@ -173,12 +173,3 @@ def test_the_saves_are_counted(x360):
     for name in ("4D5307E6/00000001/save1", "4D5307E6/00000001/save2", "58410954/00000001/a", "58410999/00000002/b"):
         (own / name).mkdir(parents=True)
     assert x360.saves() == [("Profile", "Player"), ("Games with saves", "2")]
-
-
-def test_the_same_xenia_as_the_manager():
-    """Both use one Xenia folder while Xenia Manager is still there: another build in one would undo the other's."""
-    manager = Path(__file__).resolve().parents[2] / "xenia" / "xenia_manager" / "emulator.py"
-    if not manager.is_file():
-        pytest.skip("Xenia Manager is gone")
-    text = manager.read_text(encoding="utf-8")
-    assert f'VERSION = "{xenia_install.VERSION}"' in text and xenia_install.SHA256 in text

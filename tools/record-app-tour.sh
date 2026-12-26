@@ -7,7 +7,7 @@
 #   tools/record-app-tour.sh APP [OUT.mp4] [--package PACKAGE] [--seconds 40] [--music FILE | --no-music]
 #                                           [--size 1080p|1440p|2160p]
 #
-# APP: its key in portal/apps.toml (test, pcsx2, ...). --package names the program of an app with two (none yet).
+# APP: its key in portal/apps.toml (test, loader, ...). --package names the program of an app with two (none yet).
 # Music: tools/sounds/the_quiet_engine.mp3 (the Nexus tools', every suite's; made with generative AI tools), faded out over the last two seconds.
 # Default output: ~/Videos/wp-<app>-tour-v<its version>.mp4 (an earlier file of that name is replaced;
 # -2160p or -1440p before .mp4 with --size, which renders the tour at that size for YouTube).

@@ -172,27 +172,6 @@ There are no emulator settings here. Game Loader sets what matters itself, and t
 
 A newer emulator comes with a newer Game Loader.
 
-## The managers
-
-Game Loader uses the same PCSX2 as [PCSX2 Manager](pcsx2.md) and the same PPSSPP as [PPSSPP Manager](ppsspp.md).
-It also uses the same RPCS3 as [RPCS3 Manager](rpcs3.md), the same shadPS4 as [shadPS4 Manager](shadps4.md),
-the same Vita3K as [Vita3K Manager](vita3k.md) and the same
-Xenia as [Xenia Manager](xenia.md). So your saves are in both apps, and a setting you changed in a manager stays. Removing an
-emulator in one app removes it for the other too.
-
-The resolution of PS2 and PS Vita games is an exception. Game Loader changes the emulator's default to 3x for the PS2 and
-2x for the PS Vita. It leaves any other value.
-
-RPCS3 Manager also shows disc games that RPCS3 knows from another folder. Game Loader shows those in `Games\PS3`.
-
-shadPS4 Manager also signs in to shadNet, for playing online. Game Loader does not do that. An account you set up in the
-manager stays.
-
-PCSX2 Manager also changes what is on your memory cards. Game Loader does not do that.
-
-Game Loader does not use Steam. Games that a manager put in Steam stay there, and still work while that manager is
-installed.
-
 ## When a game does not start
 
 The strip under the games says why. The log has more, see [Files](#files).

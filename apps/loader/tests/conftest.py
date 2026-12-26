@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Shared fixtures: an offscreen QApplication with bc250_core from the checkout, and the settings and the suite's folders
-in a temp folder (never Windows' registry); and, as PPSSPP Manager's tests make them, PSP games made
+in a temp folder (never Windows' registry); and PSP games made
 here: a PARAM.SFO written in the PSP's layout, disc images (a small ISO 9660 with /PSP_GAME, and the same ISO as a
 CSO), EBOOT.PBPs and PPSSPP's memory stick, PS2 discs (an ISO with a SYSTEM.CNF), and XBOX 360
-games as Xenia Manager's tests make them (a disc image, an XEX, a package)."""
+games (a disc image, an XEX, a package)."""
 
 from __future__ import annotations
 

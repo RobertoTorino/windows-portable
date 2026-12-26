@@ -1,3 +1,13 @@
+Changelog: 26-12-2026 12:10:38
+
+Added. Start new release starts by itself when CI passes while the window is open, as in the BC250 Windows Suite. It waits
+while the portal video is old. release/autostart=false in nexus-release-tool.ini turns it off.
+Added. Commit writes ALL-TESTS.md first, and lists the wiki's sections that name a changed file. The list never stops it.
+Added. The window's header says for which suite it is: Nexus Release Tool for Windows Portable.
+Fixed. Publish makes the portal GitHub's Latest release, so the releases page opens on the portal and not on an app.
+Fixed. The orange banner Record new video is there again. Without tools/portal-tour.stamp the check said nothing.
+Fixed. The tool reads an earlier portal release whose category is gone now.
+
 Changelog: 26-12-2026 02:40:00
 
 Added. The Release tab shows a release as steps, each a pill, with what is there to do now lit. It times the release

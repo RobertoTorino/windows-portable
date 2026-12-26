@@ -40,9 +40,9 @@ What the installed apps need besides themselves, and which of them uses each:
 | Tool | Used by |
 |---|---|
 | **Windows PowerShell** | The portal: it runs every app's installer. |
-| **Microsoft Visual C++ runtime** | RPCS3, shadPS4, Vita3K and Xenia: the emulators do not start without it. |
-| **Windows' tar (with 7z)** | The managers of PCSX2, RPCS3, Vita3K and Xenia: it unpacks the emulator's archive; a `.7z` needs Windows 11's. |
-| **Steam** | The game managers, Remote Play and the portal's RT; without it a game manager starts a game itself. |
+| **Microsoft Visual C++ runtime** | Game Loader, for PS3, PS4, PS Vita and XBOX 360 games. Their emulators do not start without it. |
+| **Windows' tar (with 7z)** | Game Loader. It unpacks an emulator's archive. A `.7z` needs Windows 11's. |
+| **Steam** | Remote Play and the portal's RT. |
 | **XBOX app** | The XBOX menu, which the portal's installer adds the suite to. |
 
 | Status | Meaning |

@@ -4,7 +4,7 @@ version. It is the format of the PS Vita's param.sfo (vita_games.read_sfo).
 
 An update or a mod is no game: shadPS4 lays it over the game from a folder beside it, named like the game's with -UPDATE,
 -patch or -mods. An update says category "gp", and so does a game dumped with its update in it. So a "gp" folder is left
-out only when its game is there too. The reading is shadPS4 Manager's (its games.py)."""
+out only when its game is there too."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """What the app sets in RPCS3's settings before a game starts. Every other setting is RPCS3's own choice, and what the user
-set in RPCS3 Manager stays.
+set in RPCS3 stays.
 
 * GuiConfigs\\CurrentSettings.ini (a Qt INI): no welcome window, no updates of its own, no question before a game closes
   (View, LB and RB close it), and nothing to Discord.

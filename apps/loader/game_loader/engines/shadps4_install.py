@@ -3,8 +3,7 @@
 alone in a zip. It needs Microsoft's Visual C++ runtime (runtime.py).
 
 A folder user\\ beside shadPS4.exe is its portable mode, when it starts in its own folder: its settings (config.json), the
-saves (home\\), the system modules (sys_modules\\), the hotkeys (input_config\\) and its log are in there. The parts are
-shadPS4 Manager's (its emulator.py)."""
+saves (home\\), the system modules (sys_modules\\), the hotkeys (input_config\\) and its log are in there."""
 
 from __future__ import annotations
 

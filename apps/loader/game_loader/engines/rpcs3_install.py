@@ -5,8 +5,7 @@ version (v0.0.43, in RPCS3/rpcs3). The archive is a .7z, which Windows' own tar.
 C++ runtime (runtime.py), and does not run from a temporary folder.
 
 RPCS3 keeps everything beside rpcs3.exe: its settings (config\\, GuiConfigs\\), the PS3's drives with the installed games and
-the saves (dev_hdd0\\) and with the firmware (dev_flash\\), and its log (log\\RPCS3.log). The parts are RPCS3 Manager's (its
-emulator.py)."""
+the saves (dev_hdd0\\) and with the firmware (dev_flash\\), and its log (log\\RPCS3.log)."""
 
 from __future__ import annotations
 

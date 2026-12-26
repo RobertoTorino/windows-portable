@@ -185,7 +185,7 @@ def test_the_run_is_followed_stopped_and_resumed():
 
 def test_the_device_test_and_publish_work_on_the_portals_draft(suite):
     assert flow.waiting_portals(suite) == ["wp-portal-v1.0.0"]
-    assert flow.publish_command("wp-portal-v1.1.0") == ("gh release edit wp-portal-v1.1.0 --draft=false --latest=false"
+    assert flow.publish_command("wp-portal-v1.1.0") == ("gh release edit wp-portal-v1.1.0 --draft=false --latest"
                                                         " && git fetch origin main tag wp-portal-v1.1.0"    # seen at once
                                                         " && git pull --rebase --autostash")  # the pin commit too
     line = flow.device_test_line(suite, "wp-portal-v1.1.0")
@@ -378,7 +378,7 @@ def test_changes_not_committed_make_commit_the_step_to_do(release_window, monkey
     monkeypatch.setattr(w, "run_git", ran.append)
     page.commit()
     assert "see changelog" in ran[0]
-    assert ran[0].startswith("git add -A && tools/fix-modes.sh")
+    assert " tools/all_tests.py && git add -A && tools/fix-modes.sh" in ran[0]
     assert ran[0].endswith("git commit -m 'see changelog'")
     assert "check_manifest.py" in ran[0]
     warned = []
@@ -758,8 +758,6 @@ def test_the_portal_video_check(tmp_path):
     script = tmp_path / "tools" / "portal_tour.py"
     script.parent.mkdir()
     script.write_text("import sys\nsys.exit(1)\n")
-    assert flow.video_reason(tmp_path) == ""                                   # a tour, and no stamp to compare with
-    (tmp_path / flow.VIDEO_STAMP).write_text("x")
     assert flow.video_reason(tmp_path, sys.executable) == flow.VIDEO_STALE
     script.write_text("import sys\nsys.exit(0)\n")
     assert flow.video_reason(tmp_path, sys.executable) == ""
@@ -1195,7 +1193,6 @@ def test_start_follows_by_itself_when_this_window_saw_ci_pass(release_window, mo
     from PyQt6.QtWidgets import QApplication
     w = release_window
     page = w.release_page
-    monkeypatch.setattr(page, "autostart_on", lambda: True)     # off until the settings say so
     head = sh(w.root, "rev-parse", "HEAD").strip()
     started = []
     monkeypatch.setattr(w, "confirm_git", lambda *a: started.append("asked") or False)

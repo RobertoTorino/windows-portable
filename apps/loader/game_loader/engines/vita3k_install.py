@@ -7,7 +7,7 @@ A folder portable\\ beside Vita3K.exe is its portable mode: its settings, its lo
 are in there. Vita3K plays only what it has installed in that storage. It installs a firmware file (--firmware) and a .pkg
 with its license key (--pkg, --zrif) without a window, and quits. It installs a .vpk, a .zip or a dumped game's folder only
 when it is started with it, and then it starts the game. So the app closes it as soon as its window opens (owner,
-29-10-2026). The parts are Vita3K Manager's (its emulator.py)."""
+29-10-2026)."""
 
 from __future__ import annotations
 
@@ -29,6 +29,7 @@ ASSET = "vita3k-4282-4b3addb3-windows-x86_64.7z"
 SHA256 = "b97632bd186579a7f4bf7b1dda06c45f4bb968d49cb792c0ced4ea74c8488dbc"
 SIZE = 24_580_241                       # bytes
 REPO = "Vita3K/Vita3K-builds"           # a release per build
+CADENCE = "daily"                       # a build for every change (tools/check_upstream.py)
 RELEASE = Release("Vita3K", "windows-portable-vita3k", VERSION,
                   f"https://github.com/{REPO}/releases/download/{TAG}/{ASSET}", SHA256, SIZE, "Vita3K.exe", tar_extract)
 RUNTIME_DLLS = ("vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll", "msvcp140_atomic_wait.dll")   # its imports

@@ -65,7 +65,7 @@ HINT_CHARS = 160                        # two short lines under a control (writi
 LEAD_WORDS = 4                          # a colon after fewer words ends a name: "Turn on…: ..."
 STRING_WORDS = 4                        # a shorter string in the code is text only when a window shows it as a label
 SKIP_NAMES = {"CHANGELOG", "LICENSE", "CLAUDE.md",
-              "DESIGN.md"}                      # written from the code, a fix there is lost
+              "DESIGN.md", "ALL-TESTS.md"}      # written from the code, a fix there is lost
 SKIP_PARTS = {"tests", "node_modules", "site", "__pycache__", "styles"}
 WORDS = {
     "colour": "color", "colours": "colors", "coloured": "colored", "grey": "gray", "centre": "center",

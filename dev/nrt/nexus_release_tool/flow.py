@@ -9,7 +9,7 @@ writes the release, as steps 1 and 2 would (the versions and their copies, the "
 in apps.toml with their sha256 left for the workflow, the portal's version and its entry), then one command commits
 it, pushes it and starts release.yml on that commit. The workflow builds, publishes and pins; the portal ends as a
 draft. The device test installs that draft on this device (check-release.ps1 draft on a device); Publish makes it a
-release, which makes the portal tag (never GitHub's Latest, as release.yml). A run that failed is started again from
+release, which makes the portal tag and GitHub's Latest release. A run that failed is started again from
 where it stopped (gh run rerun --failed); one that should not go on is stopped (gh run cancel)."""
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ CI_WORKFLOW = "ci.yml"
 _RUN_ID = re.compile(r"/actions/runs/(\d+)")
 DEVIATION_LIMIT = 120                   # seconds a release may take longer than the one before it without a banner
 DEVIATION_KEY = "release/deviation_limit"       # another limit, in seconds, in NRT's settings
-AUTOSTART_KEY = "release/autostart"     # true in NRT's settings: Start new release follows CI by itself
+AUTOSTART_KEY = "release/autostart"     # false in NRT's settings: Start new release waits for its pill
 
 
 def releases_on_github(root: Path) -> bool:
@@ -143,17 +143,16 @@ def write(root: Path, chosen: list[Pick], base: str = "origin/main") -> tuple[li
 
 # The wiki's Portal Tour keeps up with the portal (owner, 15-11-2026): while the portal's window or tiles changed since
 # it was recorded, an orange banner offers to record it, and the release waits. The owner records it.
-VIDEO_STAMP = "tools/portal-tour.stamp"               # what the wiki's video was recorded of; without one, no check
 RECORD_VIDEO = "tools/record-tour.sh --wiki-only"     # the release makes one video, the wiki's (owner, 14-12-2026)
 VIDEO_STALE = ("The portal's window or its tiles changed since the wiki's Portal Tour was recorded. Record a new "
                "video before the release.")
 
 
 def video_reason(root: Path, python: str = sys.executable) -> str:
-    """Why the portal video must be recorded first ("" when it is current, or the suite keeps no stamp of it): what
+    """Why the portal video must be recorded first ("" when it is current, or the suite has no tour): what
     tools/portal_tour.py --check says. A check that cannot run holds the release too."""
     script = root / "tools" / "portal_tour.py"
-    if not script.is_file() or not (root / VIDEO_STAMP).is_file():
+    if not script.is_file():
         return ""
     try:
         done = subprocess.run([python, str(script), "--check"], cwd=root, capture_output=True, text=True,
@@ -442,8 +441,9 @@ STEPS = (
     ("push", "Push them", "Sends your commits to GitHub. First, what GitHub has that this checkout lacks comes in "
                           "under them (git pull --rebase)."),
     ("ci", "CI passes", "GitHub's CI on that commit. Nothing to press. Wait until it passes."),
-    ("start", "Start new release", "Check the versions on the Contents tab, then start. It writes the release, "
-                                   "commits it, pushes it and starts the release on GitHub."),
+    ("start", "Start new release", "Starts by itself when CI passes while this window is open. Otherwise, check "
+                                   "the versions on the Contents tab, then start. It writes the release, commits it, "
+                                   "pushes it and starts the release on GitHub."),
     ("run", "The release on GitHub", "Builds and publishes the apps, pins them and makes the portal a draft."),
     ("test", "Device test", "Installs the draft portal on this device and starts it. Test it as a user would."),
     ("publish", "Publish", "The test passed: publish the portal. Not OK leaves it a draft."),
@@ -652,7 +652,7 @@ def dirty_paths(root: Path) -> list[str]:
 def commit_work_command(root: Path, message: str, base: str, python: str) -> str:
     """The Commit step: everything staged (with the exec bits CI checks), then the commit after the version and
     manifest checks, as the git commit button runs them."""
-    return f"{rp.add_command()} && " + rp.commit_command(message, base, False, python)
+    return f"{rp.add_command(python)} && " + rp.commit_command(message, base, False, python)
 
 
 def waiting_portals(root: Path, at: str = "") -> list[str]:
@@ -674,12 +674,12 @@ def portal_version(root: Path, at: str = "") -> str:
 
 def publish_command(tag: str) -> str:
     """The owner's yes after the device test: the draft becomes a release, which makes its tag (on the pin commit),
-    but never GitHub's Latest, as release.yml's own releases. The new tag is fetched at once,
+    and GitHub's Latest, so the releases page opens on the portal and not on an app. The new tag is fetched at once,
     so the step sees the release published when the command ends (owner, 06-11-2026: Publish stayed lit until
     GitHub's runs were read again, and was pressed twice), and main with it: the pin commit, which the workflow
     pushed with its token and so has no run of its own on main, is pulled in at once: Bring in the pin commit has
     nothing left to do then (owner, 15-12-2026: its Pull waited eight minutes for a press)."""
-    return f"gh release edit {tag} --draft=false --latest=false && git fetch origin main tag {tag} && {rp.pull_command()}"
+    return f"gh release edit {tag} --draft=false --latest && git fetch origin main tag {tag} && {rp.pull_command()}"
 
 
 def device_test_line(root: Path, tag: str) -> str:

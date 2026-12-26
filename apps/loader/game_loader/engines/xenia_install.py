@@ -15,6 +15,8 @@ ASSET = "xenia_canary_windows.7z"       # the same name in every build's release
 SHA256 = "3e4d1cb73e0e74b20651822c0c75e88852da9909c4294d12447161f2a804ade8"
 SIZE = 3_726_879                        # bytes
 REPO = "xenia-canary/xenia-canary"
+CADENCE = "daily"                       # a build for almost every change (tools/check_upstream.py)
+PUBLISHED = "2026-11-09T00:16:59Z"      # when GitHub published it: a later release is a newer build
 RELEASE = Release("Xenia", "windows-portable-xenia", VERSION,
                   f"https://github.com/{REPO}/releases/download/{TAG}/{ASSET}", SHA256, SIZE, "xenia_canary.exe",
                   tar_extract)

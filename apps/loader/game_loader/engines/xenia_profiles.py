@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Xenia's profiles. A game saves only to a profile, and Xenia itself makes one only in its own window. So the app makes one
-and signs it in, the way build cf206a3 does it (src/xenia/kernel/xam/profile_manager.cc). The reading and writing are
-Xenia Manager's (its profiles.py), unchanged.
+and signs it in, the way build cf206a3 does it (src/xenia/kernel/xam/profile_manager.cc).
 
 A profile is a folder in Xenia's content folder (content\\, or [Storage] content_root in its settings), named after its XUID
 in 16 capital hex digits: X\\FFFE07D1\\00010000\\X\\Account, the account with its gamertag, encrypted, and its header,

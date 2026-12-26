@@ -4,6 +4,7 @@ the repository, and the board checks of a portal release. It works on the checko
 suites in the first column when the checkout holds several), so it is not part of a portal's releases and has none of its own."""
 
 APP_NAME = "Nexus Release Tool"
+HEADER_NAME = f"{APP_NAME} for Windows Portable"     # in the window's header: which suite's checkout it releases
 APP_ID = "nexus-release-tool"
 __version__ = "2.0.0"
 
@@ -18,4 +19,4 @@ LOGO_PATH = ROOT / "images" / f"{APP_ID}.webp"
 # Settings in ~/.config/nexus-release-tool/nexus-release-tool.ini
 INFO = AppInfo(app_id=APP_ID, name=APP_NAME, version=__version__, logo=LOGO_PATH, settings_ini=True)
 
-__all__ = ["APP_ID", "APP_NAME", "CHECKOUT", "INFO", "LOGO_PATH", "ROOT", "__version__"]
+__all__ = ["APP_ID", "APP_NAME", "CHECKOUT", "HEADER_NAME", "INFO", "LOGO_PATH", "ROOT", "__version__"]

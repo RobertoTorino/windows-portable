@@ -1,22 +1,20 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Upstream check: is every emulator an app of the Windows Portable Suite installs still the newest stable release?
+"""Upstream check: is every emulator that Game Loader installs still the newest stable release?
 
-    python3 tools/check_upstream.py [--report FILE] [app ...]      # every app when none is named
+    python3 tools/check_upstream.py [--report FILE] [emulator ...]      # every emulator when none is named
 
-Each app that installs an emulator pins one release in its emulator.py (PCSX2 Manager's, PPSSPP Manager's, RPCS3
-Manager's, shadPS4 Manager's): REPO, its GitHub repository; VERSION (or TAG), the release; ASSET, the file it
-downloads; SHA256, the checksum it was tried with; and, where the file is published in another repository than the releases (RPCS3's builds,
-RPCS3/rpcs3-binaries-win, one release per build, its landmarks tagged in RPCS3/rpcs3), BUILDS, that repository, and
+Game Loader pins one release of each emulator in its engines/<emulator>_install.py: REPO, its GitHub repository;
+VERSION (or TAG), the release; ASSET, the file it downloads; SHA256, the checksum it was tried with; and, where the
+file is published in another repository than the releases (RPCS3's builds, RPCS3/rpcs3-binaries-win, one release per build, its landmarks tagged in RPCS3/rpcs3), BUILDS, that repository, and
 BUILD_TAG, the file's release there. They are read here without importing the app, from every
-apps/<name>/<package>/emulator.py of the suite. For each:
+apps/<name>/<package>/engines/<emulator>_install.py of the suite. For each:
  * the latest stable release: newer than the pin means a new version of the app, which brings it once tried on the
    device (owner, 29-10-2026: a new emulator can break things, so it never reaches the device without a release of
    the app); the report names the release and the constant to move. An emulator that publishes a build for every
-   change (CADENCE = "daily" in its emulator.py: Vita3K Manager's, Xenia Manager's) is compared as a build (owner,
+   change (CADENCE = "daily": Vita3K, Xenia) is compared as a build (owner,
    04-11-2026: they come in): a higher build number (Vita3K), or a release published after PUBLISHED (Xenia, whose
-   tags are commits) is a newer build, which a new version of the app could bring once tried on the device; the
-   app's own pane already shows its users the newest build;
+   tags are commits) is a newer build, which a new version of the app could bring once tried on the device;
  * the pinned release's asset: GitHub's published SHA-256 for it must still be the pinned one (a replaced file would
    fail every install).
 
@@ -41,6 +39,7 @@ from pathlib import Path
 SUITE = Path(__file__).resolve().parent.parent
 API = "https://api.github.com/repos/{repo}"
 TIMEOUT = 30
+SUFFIX = "_install.py"
 TITLE = "Upstream review (Windows Portable Suite)"
 
 Fetch = Callable[[str], bytes]
@@ -66,15 +65,16 @@ def fetch(url: str) -> bytes:
 
 @dataclass(frozen=True)
 class Pin:
-    """What an app pins, from its emulator.py."""
-    app: str                                    # the app's folder: "ppsspp"
-    name: str                                   # its APP_NAME: "PPSSPP Manager"
+    """What an engine pins, from its _install.py."""
+    key: str                                    # the engine: "ppsspp"
+    name: str                                   # the emulator, as its RELEASE names it: "PPSSPP"
+    app: str                                    # the app that installs it, its APP_NAME: "Game Loader"
     repo: str                                   # "hrydgard/ppsspp"
     version: str                                # "1.20.4"
     tag: str                                    # "v1.20.4"
     asset: str                                  # "PPSSPP-v1.20.4-Windows-x64.zip"
     sha256: str
-    where: str                                  # "VERSION in apps/ppsspp/ppsspp_manager/emulator.py"
+    where: str                                  # "VERSION in apps/loader/game_loader/engines/ppsspp_install.py"
     asset_repo: str = ""                        # where the file is, when not *repo*: "RPCS3/rpcs3-binaries-win"
     asset_tag: str = ""                         # its release there: "build-<commit>"
     daily: bool = False                         # a build for every change (CADENCE = "daily"): compared as a build
@@ -116,17 +116,29 @@ def _constants(path: Path) -> dict[str, str]:
     return found
 
 
+def _release_name(path: Path) -> str:
+    """The emulator's name: the first argument of RELEASE = Release("PPSSPP", ...); "" without one."""
+    for node in ast.parse(path.read_text(encoding="utf-8")).body:
+        if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name) and node.targets[0].id == "RELEASE" \
+                and isinstance(node.value, ast.Call) and node.value.args \
+                and isinstance(node.value.args[0], ast.Constant):
+            return str(node.value.args[0].value)
+    return ""
+
+
 def pins(suite: Path = SUITE) -> list[Pin]:
-    """Every app of the suite whose emulator.py pins a release (REPO, VERSION or TAG, ASSET, SHA256), by folder."""
+    """Every engine whose _install.py pins a release (REPO, VERSION or TAG, ASSET, SHA256), by name."""
     found = []
-    for path in sorted(suite.glob("apps/*/*/emulator.py")):
+    for path in sorted(suite.glob(f"apps/*/*/engines/*{SUFFIX}")):
         values = _constants(path)
         if not {"REPO", "ASSET", "SHA256"} <= set(values) or not ({"VERSION", "TAG"} & set(values)):
             continue
-        init = _constants(path.parent / "__init__.py") if (path.parent / "__init__.py").is_file() else {}
+        package = path.parent.parent
+        init = _constants(package / "__init__.py") if (package / "__init__.py").is_file() else {}
+        key = path.name.removesuffix(SUFFIX)
         version = values.get("VERSION") or values["TAG"].lstrip("v")
         constant = "VERSION" if "VERSION" in values else "TAG"
-        found.append(Pin(path.parent.parent.name, init.get("APP_NAME", path.parent.parent.name), values["REPO"],
+        found.append(Pin(key, _release_name(path) or key, init.get("APP_NAME", package.name), values["REPO"],
                          version, values.get("TAG", f"v{version}"), values["ASSET"], values["SHA256"].lower(),
                          f"{constant} in {path.relative_to(suite).as_posix()}",
                          values.get("BUILDS", ""), values.get("BUILD_TAG", ""), values.get("CADENCE") == "daily",
@@ -168,8 +180,8 @@ def check(pin: Pin, get: Fetch = fetch) -> Report:
         report.latest = tag
         if _newer_build(pin, tag, published):
             later = f", {int(tag) - int(pin.version)} builds later" if not pin.published else ""
-            report.drift.append(f"build {tag} is out ({published[:10]}{later}): a new version of {pin.name} could "
-                                f"bring it, once tried on the device ({pin.where}); the app's pane already shows it. "
+            report.drift.append(f"build {tag} is out ({published[:10]}{later}): a new version of {pin.app} could "
+                                f"bring it, once tried on the device ({pin.where}). "
                                 f"{latest.get('html_url', '')}")
         else:
             report.fine.append(f"no build newer than {pin.version}")
@@ -179,7 +191,7 @@ def check(pin: Pin, get: Fetch = fetch) -> Report:
         report.latest = tag.lstrip("v.")            # v1.20.4, and shadPS4's v.0.20.0
         if tag and _version(tag) > _version(pin.version):
             report.drift.append(f"{tag} is out ({str(latest.get('published_at', ''))[:10]}): a new version of "
-                                f"{pin.name} brings it, once tried on the device ({pin.where}). "
+                                f"{pin.app} brings it, once tried on the device ({pin.where}). "
                                 f"{latest.get('html_url', '')}")
         else:
             report.fine.append(f"no stable release newer than {pin.version}")
@@ -222,7 +234,7 @@ def main(argv: list[str] | None = None, get: Fetch = fetch, suite: Path = SUITE)
             return 2
         report_file = Path(argv[at + 1])
         del argv[at:at + 2]
-    found = {pin.app: pin for pin in pins(suite)}
+    found = {pin.key: pin for pin in pins(suite)}
     unknown = [name for name in argv if name not in found]
     if unknown:
         print(f"Unknown: {', '.join(unknown)}; known: {', '.join(found)}", file=sys.stderr)

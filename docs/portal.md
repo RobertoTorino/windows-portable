@@ -101,12 +101,10 @@ Until then, the icon presses the keys and nothing opens. The line under the app 
 
 ### RT Steam
 
-**RT Steam** is in the row at the bottom of every page. It opens Steam's library in Big Picture mode. There you play
-the games that the game managers put in Steam. When Steam is not running, the portal starts it first. The library then
-opens once Steam has signed in.
+**RT Steam** is in the row at the bottom of every page. It opens Steam's library in Big Picture mode. When Steam is
+not running, the portal starts it first. The library then opens once Steam has signed in.
 
-Pull RT past halfway, or tap the entry. Without Steam on the device the entry is not there. The game managers then
-start a game in its emulator themselves.
+Pull RT past halfway, or tap the entry. Without Steam on the device the entry is not there.
 
 ## Installing and updating an app
 

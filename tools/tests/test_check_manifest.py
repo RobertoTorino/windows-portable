@@ -133,3 +133,10 @@ def test_the_reference_reads_the_suites_files_at_the_base(monkeypatch):
         assert (ref, version) == ("origin/main", "0.1.0")
         shown = [args[1] for args in calls if args[0] == "show"]
         assert shown == [f"origin/main:{prefix}portal/VERSION", f"origin/main:{prefix}portal/apps.toml"]
+
+
+def test_an_earlier_portals_category_may_be_gone():
+    """The last portal's apps.toml may name a category this portal no longer has: it still compares."""
+    text = (cm.SUITE / cm.MANIFEST).read_text(encoding="utf-8")
+    old = re.sub(r'(?m)^category = "[^"]*"', 'category = "gone"', text)
+    assert [entry.tag for entry in cm.earlier_entries(old)] == [entry.tag for entry in cm.manifest.parse(text)]

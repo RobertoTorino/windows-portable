@@ -39,7 +39,6 @@ LEFT_OUT = {
     "*.asc": "another project's signing keys",
     "*/tests/fixtures/*": "recorded data, kept as it was read",
     "tools/text_check/styles/*": "Vale's style packages, another project's files",
-    "*/mymc/*": "the ported mymc++ code, with its authors' own header",
     "apps/quickfix/quickfix/vrm/bc250_vrm_core.c": "bc250-vrm-dkms's file, checked by its checksum",
     "*/pcsx2_defaults.ini": "PCSX2's own file, as PCSX2 writes it",
     "*/native/ffmpeg/*": "FFmpeg's files",

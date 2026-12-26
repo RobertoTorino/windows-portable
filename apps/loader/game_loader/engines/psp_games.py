@@ -13,8 +13,7 @@ PARAM.SFO inside them. There are two kinds, as PPSSPP lists them:
 
 PPSSPP's memory stick is memstick\\ in the app's PPSSPP folder (portable mode, emulator.py), with the PSP's own
 layout in PSP\\: GAME with the memory stick games, SAVEDATA, and the settings in SYSTEM\\ppsspp.ini. The scan reads
-it and never writes it. UMD video discs have no /PSP_GAME, so they are no games here either. The reading is PPSSPP
-Manager's (its games.py), unchanged.
+it and never writes it. UMD video discs have no /PSP_GAME, so they are no games here either.
 
 PARAM.SFO is the PSF format of the PSP (and the PS3 and PS4): a 20-byte header ("\\0PSF", version, start of the key
 table, start of the data table, number of entries), then 16 bytes per entry (key offset u16, format u16, length u32,

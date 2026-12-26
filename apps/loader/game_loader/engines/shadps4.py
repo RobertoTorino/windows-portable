@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""PS4, with shadPS4: shadPS4 Manager's own parts behind the calls of base.Engine. PS4 games are in Games\\PS4: a dumped game's
+"""PS4, with shadPS4, behind the calls of base.Engine. PS4 games are in Games\\PS4: a dumped game's
 folder with eboot.bin, or a package (.pkg). The app unpacks a package itself, beside it, before the game starts (add).
 
 The system modules of the user's own PS4 go in Games\\PS4\\Modules. shadPS4 gets the new ones with the next game. Many games

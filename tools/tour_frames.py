@@ -106,6 +106,27 @@ def place(window) -> None:
     window.resize(round(WIDTH / SCALE), round(HEIGHT / SCALE))
 
 
+# Windows' font with the portal's signs, such as ☰. Qt's Windows platform falls back to it by itself. The offscreen
+# platform the tours run on has no fallback, so it drew "NO GLYPH" where the portal shows ☰.
+SYMBOL_FONT = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts" / "seguisym.ttf"
+
+
+def symbol_fallback(font: Path = SYMBOL_FONT) -> list[str]:
+    """The symbol font as the fallback of every family the app uses, as Windows gives it. Returns the families it
+    added; none off Windows or without the file."""
+    from PyQt6.QtGui import QFont, QFontDatabase
+
+    if not font.is_file():
+        return []
+    families = QFontDatabase.applicationFontFamilies(QFontDatabase.addApplicationFont(str(font)))
+    # Real families only: the offscreen default "Sans Serif" is an alias, which would draw every letter in the symbol
+    # font.
+    for family in QFontDatabase.families():
+        if family not in families:
+            QFont.insertSubstitutions(family, families)
+    return families
+
+
 class Recorder:
     """Renders *window* into *out*. *logo* is the picture on the title cards."""
 
@@ -123,6 +144,7 @@ class Recorder:
         self.overlay = None                         # a whole frame drawn instead of the window (title cards)
         self.frames = 0                             # written so far: the video's length is frames / fps
         self.width, self.height = size()            # the video's pixels; the layout below is in WIDTH x HEIGHT
+        symbol_fallback()
         self.ffmpeg = subprocess.Popen(
             ["ffmpeg", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s",
              f"{self.width}x{self.height}",

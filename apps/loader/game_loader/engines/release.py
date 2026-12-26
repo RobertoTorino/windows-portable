@@ -3,7 +3,7 @@
 version of the app was tried with, unpacked into one folder and recorded there. A newer emulator comes with a new version
 of the app.
 
-The folder is the one the emulator's manager used, so the saves stay where they are (owner, 26-12-2026). The emulator keeps
+The folder is the one the suite always had for the emulator, so the saves stay where they are (owner, 26-12-2026). The emulator keeps
 its settings and saves in it too (its portable mode), so a newer release is unpacked over the older one. installed.json
 records the version, the program's size and the files the archive brought. Remove deletes only those files."""
 

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""PS3, with RPCS3: RPCS3 Manager's own parts behind the calls of base.Engine. PS3 games are in Games\\PS3: a disc game as the
+"""PS3, with RPCS3, behind the calls of base.Engine. PS3 games are in Games\\PS3: a disc game as the
 folder that was copied from its disc, or a package (.pkg) with its license (.rap). A disc game plays from its folder. RPCS3
 installs a package in its own storage first, so A does that before the game starts (add).
 

@@ -6,11 +6,19 @@ the last two seconds (the Nexus tools' sounds/the_quiet_engine_remix.ogg, every 
 tools). The same tour as the BC250 Bazzite Suite's (bc250-bazzite/tools/portal_tour.py), on this suite's portal: the
 window at the handheld's 1280 x 720, drawn at 150 % (owner, 02-11-2026: the Windows Portable Suite had no tour).
 
-    python tools/portal_tour.py [OUT.mp4] [--music FILE | --no-music] [--wiki] [--fps 30] [--size 1080p|1440p|2160p]
+    python tools/portal_tour.py [OUT.mp4] [--music FILE | --no-music] [--wiki | --wiki-only] [--fps 30]
+                                [--size 1080p|1440p|2160p]
+    python tools/portal_tour.py --check | --stamp
 
 --wiki also writes the copy on the wiki's Portal Tour page: docs/videos/portal-tour.mp4 (1280 x 720, smaller) and its
 poster, docs/images/portal/portal-tour-poster.webp (the title card). --size 2160p renders the same tour at
 3840 x 2160 for YouTube, which shows a 4K upload far sharper than a 1080p one (about four times the time).
+
+--wiki-only writes only those two, for the release: Record in Nexus Release Tool runs it.
+
+The wiki's video keeps up with the portal. --wiki and --wiki-only also write tools/portal-tour.stamp, a fingerprint of
+what the video shows. --check says whether the portal changed since, and Nexus Release Tool then holds the release until
+a new video is there. For a change that does not show in the video, --stamp writes the stamp without a recording.
 
 It runs offscreen in a temporary home folder (the suite's folders under it, on Windows too: nothing of the handheld
 it runs on is read, no user name, no Steam, no XBOX app, no operating mode): a few apps "installed" (their records),
@@ -23,12 +31,14 @@ stood in for."""
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
 from pathlib import Path
 
 SUITE = Path(__file__).resolve().parents[1]         # the suite: the repository
@@ -38,18 +48,22 @@ sys.path.insert(0, str(ROOT / "tools"))             # tour_frames.py, the Nexus 
 import tour_frames  # noqa: E402
 from tour_frames import Recorder  # noqa: E402
 
-INSTALLED = ("test", "pcsx2", "rpcs3", "shadps4", "bios")
-BEHIND = "shadps4"                                  # installed from an older release: the dot and Update
+INSTALLED = ("test", "loader", "rplay", "datstat", "bios")
+BEHIND = "datstat"                                  # installed from an older release: the dot and Update
 MUSIC = tour_frames.MUSIC_DIR / "the_quiet_engine_remix.ogg"
 FADE = 2.0                                          # the music fades out over the video's last seconds
 WIKI_VIDEO = SUITE / "docs" / "videos" / "portal-tour.mp4"
 WIKI_POSTER = SUITE / "docs" / "images" / "portal" / "portal-tour-poster.webp"
+STAMP = SUITE / "tools" / "portal-tour.stamp"       # the fingerprint of the portal the wiki's video was recorded from
+MANIFEST = SUITE / "portal" / "apps.toml"
+SHOWN = (SUITE / "portal" / "portable_portal", SUITE / "portal" / "images", SUITE / "core" / "bc250_core" / "theme.py",
+         SUITE / "core" / "bc250_core" / "portable.py", SUITE / "tools" / "tour_frames.py")
 WIKI_URL = "robertotorino.github.io/windows-portable"
 SCALE = 1.5                                         # the handheld's 1280 x 720 fills the 1920 x 1080 video
 CATEGORY_HINTS = {
     "sustainable": "what the handheld is and how it runs: the test app, always installed.",
     "graphics": "the picture: the screen, the GPU, a TV on the dock.",
-    "gaming": "the emulators, each with its manager: the games go into Steam.",
+    "gaming": "your games: Game Loader for the emulators, and Remote Play for your PS4 and PS5.",
     "utilities": "the rest: the camera, the BIOS, files over the network.",
 }
 
@@ -174,7 +188,7 @@ class Tour(Recorder):
                  "does the same.")
         self.move(self.at(w.legend, 0.5, 0.5), 0.7)
         self.hold(4)
-        self.say("RT opens Steam's library: the games the managers put there are played from Steam.")
+        self.say("RT opens Steam's library in Big Picture.")
         self.hold(3)
 
         self.say("Menu opens the Settings page: the wallpaper, its transparency, the sound; on the handheld also the "
@@ -256,6 +270,46 @@ class Tour(Recorder):
         self.pointer = pointer
 
 
+def tiles() -> list:
+    """What the video shows of portal/apps.toml: each app's tile in its order, with its name and category. Its tag and
+    checksum are left out: a release changes them, and the video does not show them."""
+    try:
+        apps = tomllib.loads(MANIFEST.read_text(encoding="utf-8")).get("apps", {})
+    except (OSError, tomllib.TOMLDecodeError):
+        return []
+    shown = ("name", "short", "summary", "category", "required", "withdrawn")
+    return [[key, {field: app.get(field) for field in shown}] for key, app in apps.items() if isinstance(app, dict)]
+
+
+def fingerprint() -> str:
+    """A hash of what the video shows: the portal's code and pictures and core's look (SHOWN), its tiles (tiles()) and
+    this script. The portal's version is left out: a release changes only that line. Text counts the same with either
+    line ending, so a checkout on Windows and the one of the CI agree."""
+    digest = hashlib.sha256()
+    files = [path for shown in SHOWN for path in ([shown] if shown.is_file() else shown.rglob("*"))
+             if path.is_file() and "__pycache__" not in path.parts]
+    for path in sorted([*files, Path(__file__).resolve()], key=lambda path: path.relative_to(SUITE).as_posix()):
+        data = path.read_bytes()
+        if path.suffix == ".py":
+            data = b"\n".join(line for line in data.replace(b"\r\n", b"\n").split(b"\n")
+                              if not line.startswith(b"__version__ = "))
+        digest.update(path.relative_to(SUITE).as_posix().encode() + b"\0" + hashlib.sha256(data).digest())
+    digest.update(b"tiles\0" + hashlib.sha256(json.dumps(tiles(), sort_keys=True).encode()).digest())
+    return digest.hexdigest()
+
+
+def stale() -> bool:
+    """Whether the portal changed since the wiki's video was recorded (or no stamp says when it was)."""
+    try:
+        return STAMP.read_text(encoding="utf-8").strip() != fingerprint()
+    except OSError:
+        return True
+
+
+def write_stamp() -> None:
+    STAMP.write_text(fingerprint() + "\n", encoding="utf-8", newline="\n")
+
+
 def wiki_copy(video: Path) -> int:
     """The wiki's copy of *video*: 1280 x 720 (the handheld's own size) and about a third of the size, so the
     repository stays small, and the title card as its poster. ffmpeg's exit code."""
@@ -276,10 +330,29 @@ def main() -> int:
     parser.add_argument("--music", type=Path, default=MUSIC, help="the track under the video (default: the Nexus tools')")
     parser.add_argument("--no-music", action="store_true", help="a video without sound")
     parser.add_argument("--wiki", action="store_true", help="also write the copy on the wiki's Portal Tour page")
+    parser.add_argument("--wiki-only", action="store_true",
+                        help="write only the wiki's copy and its poster, not OUT: the release's one video")
+    parser.add_argument("--check", action="store_true",
+                        help="only say whether the portal changed since the wiki's video was recorded (exit 1)")
+    parser.add_argument("--stamp", action="store_true",
+                        help="mark the wiki's video as current without recording: the change does not show in it")
     parser.add_argument("--fps", type=int, default=30)
     parser.add_argument("--size", choices=tuple(tour_frames.SIZES), default="1080p",
                         help="the video's size: 1080p (the default), 1440p or 2160p (4K, for YouTube)")
     args = parser.parse_args()
+    if args.stamp:
+        write_stamp()
+        print(f"{STAMP.relative_to(SUITE).as_posix()}: the wiki's video is marked as current")
+        return 0
+    if args.check:
+        if stale():
+            print("The portal changed since the wiki's Portal Tour was recorded. Record it again with\n"
+                  "  tools/record-tour.sh --wiki-only\n"
+                  "or, when the change does not show in the video, run python tools/portal_tour.py --stamp",
+                  file=sys.stderr)
+            return 1
+        print("The wiki's Portal Tour is current.")
+        return 0
     tour_frames.set_size(args.size)
     if not shutil.which("ffmpeg"):
         print("ffmpeg is needed", file=sys.stderr)
@@ -288,9 +361,9 @@ def main() -> int:
     if music is not None and not music.is_file():
         print(f"No music at {music} (--no-music for a video without sound)", file=sys.stderr)
         return 1
-    out = Path(args.out).resolve()
     with tempfile.TemporaryDirectory(prefix="portal-tour-") as folder:
         home = Path(folder)
+        out = home / "portal-tour.mp4" if args.wiki_only else Path(args.out).resolve()
         prepare_home(home)
         silent = out if music is None else home / "silent.mp4"
         tour = Tour(silent, args.fps, home)
@@ -300,11 +373,16 @@ def main() -> int:
             code = tour.finish()
         if code == 0 and music is not None:
             code = tour_frames.add_music(silent, music, out, tour.frames / tour.fps, FADE)
-    if code == 0 and args.wiki:
-        code = wiki_copy(out)
-        if code == 0:
-            print(WIKI_VIDEO.relative_to(SUITE).as_posix(), WIKI_POSTER.relative_to(SUITE).as_posix())
-    print(out if code == 0 else f"ffmpeg failed ({code})")
+        if code == 0 and (args.wiki or args.wiki_only):     # before the temporary folder goes
+            code = wiki_copy(out)
+            if code == 0:
+                write_stamp()
+                print("Written:", WIKI_VIDEO.relative_to(SUITE).as_posix(), "and",
+                      WIKI_POSTER.relative_to(SUITE).as_posix())
+    if code:
+        print(f"ffmpeg failed ({code})")
+    elif not args.wiki_only:
+        print(out)
     return code
 
 

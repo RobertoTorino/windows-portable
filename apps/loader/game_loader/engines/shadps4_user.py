@@ -1,15 +1,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """shadPS4's own folder (user\\ beside shadPS4.exe): the hotkeys and the system modules that the app puts there, and the
 saves. shadPS4 0.21.0's own settings suit the app: it has no updates of its own and tells Discord nothing. What the user
-set in shadPS4 Manager stays, the shadNet account too.
+set in shadPS4 stays, the shadNet account too.
 
 * The save folder of player 1, so that shadPS4 does not ask about older saves on its first start.
 * The quit hotkeys (input_config\\global.ini): shadPS4 opens its quit window on Ctrl+Shift+End only. View and Menu together
   open it too. Its own default goes in as well, because shadPS4 adds that only to a file without a quit hotkey.
 * The system modules (.sprx) are libraries of the PS4's firmware, from the user's own console. shadPS4 has its own version
-  of some. A game that needs another one does not run without it (sysmodule_internal.cpp).
-
-The parts are shadPS4 Manager's (its userdata.py)."""
+  of some. A game that needs another one does not run without it (sysmodule_internal.cpp)."""
 
 from __future__ import annotations
 

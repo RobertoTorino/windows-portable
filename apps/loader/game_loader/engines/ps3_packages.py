@@ -7,7 +7,7 @@
 * A license (.rap or .edat) of a game bought digitally. RPCS3 copies it into dev_hdd0\\home\\<user>\\exdata.
 * The PS3's firmware (PS3UPDAT.PUP), which comes from Sony and goes into dev_flash.
 
-RPCS3 writes what it did in its log, as "GUI:" lines (main_window.cpp). The reading is RPCS3 Manager's (its userdata.py)."""
+RPCS3 writes what it did in its log, as "GUI:" lines (main_window.cpp)."""
 
 from __future__ import annotations
 

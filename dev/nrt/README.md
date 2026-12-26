@@ -7,8 +7,8 @@
 # Nexus Release Tool
 
 The release front end of the suite. It writes the versions, the CHANGELOG entries, the pins and the portal's bump of a
-release, and takes you through its steps: commit, push, CI, the release on GitHub, the device test and Publish. It commits,
-pushes and starts the release only when you press the step. It edits the checkout it lives in and has no releases of its
+release, and takes you through its steps: commit, push, CI, the release on GitHub, the device test and Publish. It commits
+and pushes when you press the step. The release starts by itself when CI passes while the window is open. It edits the checkout it lives in and has no releases of its
 own.
 
 ## Start it

@@ -4,9 +4,10 @@
 # portal's window: on the handheld, from Git Bash (the .venv-windows venv; ffmpeg from winget). Takes about a minute;
 # nothing is shown on screen and nothing outside the output file is touched.
 #
-#   tools/record-tour.sh [OUT.mp4] [--music FILE | --no-music] [--wiki] [--size 1080p|1440p|2160p]
+#   tools/record-tour.sh [OUT.mp4] [--music FILE | --no-music] [--wiki | --wiki-only] [--size 1080p|1440p|2160p]
 #
 # --wiki also writes the copy on the wiki's Portal Tour page (docs/videos/portal-tour.mp4 and its poster).
+# --wiki-only writes only that copy and its poster, nothing in Videos: the release's one video (Nexus Release Tool).
 # --size 2160p renders the tour at 3840 x 2160 for YouTube (about four times the time); the file is then named
 # ...-2160p.mp4 unless OUT says otherwise.
 #
@@ -39,19 +40,29 @@ if ! command -v ffmpeg >/dev/null; then
 fi
 
 size=""                                          # the --size in the arguments, when not the default
+wiki_only=false
 for ((i = 1; i <= $#; i++)); do
     if [[ "${!i}" == --size && $i -lt $# ]]; then
         j=$((i + 1))
         [[ "${!j}" == 1080p ]] || size=-${!j}
     fi
+    [[ "${!i}" == --wiki-only ]] && wiki_only=true
 done
 out=$HOME/Videos/wp-portal-tour-v$(tr -d '[:space:]' < "$SUITE/portal/VERSION")$size.mp4
 if [[ $# -gt 0 && "$1" != -* ]]; then
     out=$1
     shift
 fi
-mkdir -p "$(dirname "$out")"
-echo "Recording the portal tour into $out (about a minute)..."
+if $wiki_only; then
+    echo "Recording the portal tour for the wiki's Portal Tour page (about a minute)..."
+else
+    mkdir -p "$(dirname "$out")"
+    echo "Recording the portal tour into $out (about a minute)..."
+fi
 # Qt's notes about the offscreen platform (no raise, no keyboard grab) are left out.
 "$PY" "$SUITE/tools/portal_tour.py" "$out" "$@" 2> >(grep -v -e "does not support" -e "propagateSizeHints" >&2)
-echo "Done: $out"
+if $wiki_only; then
+    echo "Done: docs/videos/portal-tour.mp4, the wiki's copy in this checkout."
+else
+    echo "Done: $out"
+fi

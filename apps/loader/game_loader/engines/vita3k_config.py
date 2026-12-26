@@ -9,7 +9,7 @@ gui-configs\\CurrentSettings.ini has its windows' settings. Its question "Do you
 and RB would not close a game (owner, 05-11-2026).
 
 The resolution is 2x the PS Vita's own, about the handheld's 1080p. Another value than Vita3K's default is one that the user
-chose in Vita3K Manager, and stays. The reading and writing are Vita3K Manager's (its userdata.py)."""
+chose in Vita3K, and stays."""
 
 from __future__ import annotations
 

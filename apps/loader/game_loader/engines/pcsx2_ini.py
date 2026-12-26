@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""What the app sets in PCSX2's settings, inis\\PCSX2.ini in PCSX2's folder: what PCSX2 Manager sets by itself. The user has
+"""What the app sets in PCSX2's settings, inis\\PCSX2.ini in PCSX2's folder: what a game needs to play well. The user has
 no page for them (owner, 26-12-2026). Every other key keeps the value it has. Never while PCSX2 runs: it writes the whole
 file back when it closes.
 
@@ -9,9 +9,9 @@ file back when it closes.
 * PCSX2 maps only the keyboard. Player 1 goes on the first controller, by position (Cross is the bottom button), while no
   controller is mapped there.
 * Select and Start together end the game. The line is set only when it is missing: an empty one means that the user
-  turned it off in PCSX2 Manager.
+  turned it off in PCSX2.
 * The resolution is 3x the PS2's own, about the handheld's 1080p (owner, 26-12-2026). Another value than PCSX2's default
-  is one that the user chose in PCSX2 Manager, and stays.
+  is one that the user chose in PCSX2, and stays.
 * The BIOS: the first dump, when the file names none that is there."""
 
 from __future__ import annotations

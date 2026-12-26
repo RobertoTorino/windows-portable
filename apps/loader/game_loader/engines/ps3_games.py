@@ -9,7 +9,7 @@ USRDIR\\EBOOT.BIN. There are two kinds:
 The games are those in dev_hdd0\\game and the disc games in Games\\PS3. The update of a disc game is no game: it is in
 dev_hdd0\\game too, in a folder named by the game's ID, with the category "GD" (game data). RPCS3 uses it by itself.
 
-PARAM.SFO is the format of the PS Vita's param.sfo (vita_games.read_sfo). The reading is RPCS3 Manager's (its games.py)."""
+PARAM.SFO is the format of the PS Vita's param.sfo (vita_games.read_sfo)."""
 
 from __future__ import annotations
 

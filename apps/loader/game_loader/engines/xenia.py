@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""XBOX 360, with Xenia (Xenia Canary): Xenia Manager's own parts behind the calls of base.Engine. XBOX 360 games are in
+"""XBOX 360, with Xenia (Xenia Canary), behind the calls of base.Engine. XBOX 360 games are in
 Games\\XBOX360. A tile shows the title and the system (owner, 26-12-2026). They need no BIOS. Xenia for Windows needs
 Microsoft's Visual C++ runtime.
 
 Before a game starts there is a profile that Xenia signs in (xenia_profiles.py): without one a game cannot save. Xenia
-tells Discord nothing (xenia_config.py). Every other setting is Xenia's own choice, and what the user set in Xenia Manager
+tells Discord nothing (xenia_config.py). Every other setting is Xenia's own choice, and what the user set in Xenia
 stays."""
 
 from __future__ import annotations

@@ -71,12 +71,3 @@ def test_the_saves_are_counted(tmp_path):
     for name in ("a_0.ppst", "a_0.jpg"):                        # a state has a picture beside it
         (stick / "PPSSPP_STATE" / name).write_bytes(b"x")
     assert psp.saves() == [("Saves", "1"), ("Save states", "1")]
-
-
-def test_the_same_ppsspp_as_the_manager():
-    """Both use one PPSSPP folder while PPSSPP Manager is still there: another release in one would undo the other's."""
-    manager = Path(__file__).resolve().parents[2] / "ppsspp" / "ppsspp_manager" / "emulator.py"
-    if not manager.is_file():
-        pytest.skip("PPSSPP Manager is gone")
-    text = manager.read_text(encoding="utf-8")
-    assert f'VERSION = "{ppsspp_install.VERSION}"' in text and ppsspp_install.SHA256 in text

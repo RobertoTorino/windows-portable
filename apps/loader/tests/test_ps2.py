@@ -157,12 +157,3 @@ def test_the_command_and_the_saves(tmp_path, ps2):
         (ps2.home / name).parent.mkdir(parents=True, exist_ok=True)
         (ps2.home / name).write_bytes(b"x")
     assert ps2.saves() == [("Memory cards", "1"), ("Save states", "1")]
-
-
-def test_the_same_pcsx2_as_the_manager():
-    """Both use one PCSX2 folder while PCSX2 Manager is still there: another release in one would undo the other's."""
-    manager = Path(__file__).resolve().parents[2] / "pcsx2" / "pcsx2_manager" / "emulator.py"
-    if not manager.is_file():
-        pytest.skip("PCSX2 Manager is gone")
-    text = manager.read_text(encoding="utf-8")
-    assert f'VERSION = "{pcsx2_install.VERSION}"' in text and pcsx2_install.SHA256 in text

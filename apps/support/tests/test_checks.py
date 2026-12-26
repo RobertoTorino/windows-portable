@@ -25,21 +25,21 @@ name = "Windows Portable Test"
 tag = "wp-test-v0.2.0"
 detect = ["%TEMP%\\\\none\\\\test.exe"]
 
-[apps.xenia]
-name = "Xenia Manager"
-tag = "wp-xenia-v0.4.0"
-detect = ["%TEMP%\\\\none\\\\xenia.exe"]
+[apps.loader]
+name = "Game Loader"
+tag = "wp-loader-v0.4.0"
+detect = ["%TEMP%\\\\none\\\\loader.exe"]
 """
 
 
 def test_the_portals_apps_and_records(tmp_path):
     folder = tmp_path / "portal"
-    write_portal(folder, MANIFEST, {"xenia": "wp-xenia-v0.3.1"})
+    write_portal(folder, MANIFEST, {"loader": "wp-loader-v0.3.1"})
     assert checks.manifest_path(folder) == folder / "app" / "_internal" / "apps.toml"
     apps = checks.load_apps(checks.manifest_path(folder))
     assert [(a.key, a.name, a.version) for a in apps] == [("test", "Windows Portable Test", "0.2.0"),
-                                                          ("xenia", "Xenia Manager", "0.4.0")]
-    assert checks.records(folder) == {"xenia": "wp-xenia-v0.3.1"}
+                                                          ("loader", "Game Loader", "0.4.0")]
+    assert checks.records(folder) == {"loader": "wp-loader-v0.3.1"}
     assert checks.records(tmp_path / "none") == {} and checks.load_apps(None) == []
 
 
@@ -59,13 +59,13 @@ def test_the_tools_for_the_installed_apps():
              "tar": Found(True, "tar", "built without liblzma"), "steam": Found(False, "none"),
              "xbox": Found(True, "installed")}
     finders = {key: (lambda value=value: value) for key, value in found.items()}
-    states = {s.tool.key: s for s in checks.tool_states({"portal", "xenia"}, {"xenia": "Xenia Manager",
+    states = {s.tool.key: s for s in checks.tool_states({"portal", "loader"}, {"loader": "Game Loader",
                                                                               "portal": "the portal"}, finders)}
     assert {k: s.status for k, s in states.items()} == {
         "powershell": "Available", "vcruntime": "Missing", "tar": "Unsupported build", "steam": "Not installed",
         "xbox": "Available"}
-    assert states["vcruntime"].needed_by == ("Xenia Manager",) and states["vcruntime"].required
-    assert not states["steam"].required and set(states["steam"].needed_by) == {"Xenia Manager", "the portal"}
+    assert states["vcruntime"].needed_by == ("Game Loader",) and states["vcruntime"].required
+    assert not states["steam"].required and set(states["steam"].needed_by) == {"the portal"}
     alone = {s.tool.key: s.status for s in checks.tool_states({"portal"}, {}, finders)}
     assert alone["vcruntime"] == "Not needed" and alone["tar"] == "Not needed"
 

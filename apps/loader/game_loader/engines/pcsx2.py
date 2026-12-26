@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""PS2, with PCSX2: PCSX2 Manager's own parts behind the calls of base.Engine. PS2 games are in Games\\PS2. They bring no
+"""PS2, with PCSX2, behind the calls of base.Engine. PS2 games are in Games\\PS2. They bring no
 picture, so a tile shows the title and the system (owner, 26-12-2026). PCSX2 needs the console's BIOS."""
 
 from __future__ import annotations

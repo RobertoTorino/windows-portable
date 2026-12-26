@@ -215,12 +215,3 @@ def test_the_runtime(ps4, monkeypatch):
     assert ps4.needs() == ""
     monkeypatch.setattr(runtime, "missing", lambda names: ["msvcp140.dll"])
     assert ps4.needs() == runtime.NAME and ps4.needs_help == runtime.HELP
-
-
-def test_the_same_shadps4_as_the_manager():
-    """Both use one shadPS4 folder while shadPS4 Manager is still there: another version in one would undo the other's."""
-    manager = Path(__file__).resolve().parents[2] / "shadps4" / "shadps4_manager" / "emulator.py"
-    if not manager.is_file():
-        pytest.skip("shadPS4 Manager is gone")
-    text = manager.read_text(encoding="utf-8")
-    assert f'VERSION = "{shadps4_install.VERSION}"' in text and shadps4_install.SHA256 in text

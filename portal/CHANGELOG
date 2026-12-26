@@ -1,3 +1,13 @@
+Changelog: 26-12-2026 12:25:28
+
+Release 11.0.0.
+
+Changelog: 26-12-2026 11:43:16
+
+Breaking. The six emulator managers are out of the portal: PCSX2, PPSSPP, RPCS3, shadPS4, Vita3K and Xenia Manager. Game
+Loader plays their games. Uninstall a manager in the portal before this update. The emulator, the games and the saves
+stay, and Game Loader uses them.
+
 Changelog: 26-12-2026 11:32:26
 
 Release 10.10.0. Pins wp-loader-v0.6.0.

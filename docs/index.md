@@ -35,24 +35,6 @@ with the back buttons and the stick lights. The temperatures, the power draw and
 <div class="home-card" markdown>
 #### :material-gamepad-variant: Gaming
 
-[PCSX2 Manager](apps/pcsx2.md) installs PCSX2, the PlayStation 2 emulator, in portable mode and sets it up for
-the device's controller. It plays your PS2 games full screen and puts them in Steam.
-
-[PPSSPP Manager](apps/ppsspp.md) installs PPSSPP, the PSP emulator, in portable mode. It plays your PSP games full
-screen and puts them in Steam.
-
-[RPCS3 Manager](apps/rpcs3.md) installs RPCS3, the PS3 emulator, and takes the PS3's firmware and your packages. It
-plays your PS3 games full screen and puts them in Steam.
-
-[shadPS4 Manager](apps/shadps4.md) installs shadPS4, the PS4 emulator. It takes the system modules of your PS4 and
-unpacks your packages. It plays your PS4 games full screen and puts them in Steam.
-
-[Vita3K Manager](apps/vita3k.md) installs Vita3K, the PS Vita emulator, and has it install the PS Vita's firmware and
-your games. It plays your PS Vita games full screen and puts them in Steam.
-
-[Xenia Manager](apps/xenia.md) installs Xenia, the XBOX 360 emulator, and finds your XBOX 360 games. It plays them full
-screen and puts them in Steam.
-
 [Remote Play](apps/rplay.md) plays your PS4 and PS5 on the handheld. It finds them on the network and registers the
 handheld with them. It wakes them from rest mode, streams them full screen and puts them in Steam.
 
@@ -135,15 +117,14 @@ portal.
 
 ### Do the apps change my device?
 
-Only when you choose it. Windows Portable Test only reads and shows what Windows reports. PCSX2 Manager and PPSSPP
-Manager install their emulator in its own folder and write its settings there. These change something outside their own
-folder:
+Only when you choose it. Windows Portable Test only reads and shows what Windows reports. Game Loader
+installs each emulator in its own folder and writes its settings there. These change something outside their own folder:
 
 - [The portal](portal.md) sets the performance mode, the screens Windows uses and whether it starts at sign-in
 - [USB HD Cam](apps/hdcam.md) gives the camera Microsoft's own USB driver
 - [HD Controller](apps/hdcontrol.md) updates a controller's firmware and changes its settings
 - [Upscale Boost](apps/upscale.md) puts HelixSR in the folder of a game
-- The game managers put your games in Steam
+- [Remote Play](apps/rplay.md) and [DatStation](apps/datstat.md) can add an entry to Steam
 
 ### Do I need administrator rights?
 
@@ -192,7 +173,6 @@ for these:
 - GitHub, for the releases and updates of the portal, the apps and the programs they install
 - GitHub, for the speed test of Windows Portable Test's Network card, when you ask for it
 - [Open-Meteo](https://open-meteo.com/), for the weather of the place you choose
-- [SteamGridDB](apps/covers.md), for the pictures of your games, when you give it your key
 - Sony, for firmware, PS news and the sign-in of [Remote Play](apps/rplay.md)
 
 The chapter of an app says what it goes online for. The network's name and the access point's address are never read

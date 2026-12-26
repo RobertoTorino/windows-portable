@@ -32,10 +32,10 @@ class FakePad:
 def report(restart=False, missing=False) -> checks.Report:
     tools = [ToolState(checks.TOOLS[1], "Missing" if missing else "Available",
                        Found(not missing, "missing in System32: msvcp140.dll" if missing else r"C:\Windows\System32"),
-                       ("Xenia Manager",), True),
+                       ("Game Loader",), True),
              ToolState(checks.TOOLS[3], "Not installed", Found(False, "no Steam folder was found"),
-                       ("Xenia Manager", "the portal"), False)]
-    apps = [AppState(App("xenia", "Xenia Manager", "wp-xenia-v0.4.0", ()), "Update in the portal", "0.3.1"),
+                       ("Game Loader", "the portal"), False)]
+    apps = [AppState(App("loader", "Game Loader", "wp-loader-v0.4.0", ()), "Update in the portal", "0.3.1"),
             AppState(App("test", "Windows Portable Test", "wp-test-v0.2.0", ()), "Up to date", "0.2.0"),
             AppState(App("bios", "BIOS Reader", "wp-bios-v0.8.0", ()), "Not installed")]
     windows = WindowsState("Windows 11 Home", "24H2", "26100.4351", restart, "2026-11-01 (KB5066835)",
@@ -94,19 +94,19 @@ def test_the_cards_and_panes_say_what_was_found(qapp, monkeypatch):
     window.on_action("accept")                                  # into its list: the first row
     assert window.tools_pane.list.focused() == "vcruntime"
     status = window.tools_pane.status.text()
-    assert status.startswith("Needed by Xenia Manager. Not found: missing in System32: msvcp140.dll.")
+    assert status.startswith("Needed by Game Loader. Not found: missing in System32: msvcp140.dll.")
     assert "vc_redist.x64.exe" in status
     window.on_action("down")
-    assert window.tools_pane.status.text().startswith("Used when it is there by Xenia Manager, the portal.")
+    assert window.tools_pane.status.text().startswith("Used when it is there by Game Loader, the portal.")
     assert window.legend.items == [("Y", "Check again"), MENU_INFO, BACK, EXIT]
     window.on_action("back")                                    # B: back to the card
     assert window.tools_card.hasFocus()
     window.on_action("down")                                    # the Apps card
     assert [p.label.text() for p in window.apps_pane.list.pills.values()] == [
-        "Xenia Manager: 0.3.1, the portal has 0.4.0", "Windows Portable Test: 0.2.0, up to date",
+        "Game Loader: 0.3.1, the portal has 0.4.0", "Windows Portable Test: 0.2.0, up to date",
         "BIOS Reader: not installed"]
     window.on_action("accept")
-    assert window.apps_pane.status.text().startswith("Xenia Manager 0.3.1 is installed; the portal brings 0.4.0")
+    assert window.apps_pane.status.text().startswith("Game Loader 0.3.1 is installed; the portal brings 0.4.0")
     window.close()
 
 

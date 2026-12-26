@@ -31,7 +31,7 @@ Each design (the suite's, Nexus's) has its own; none is carried over to another.
   being in the legend. Focused or under the pointer it is dimmed. Nothing is grayed out: what cannot act says why
   (owner, 29-10-2026). The glyph paints its own circle (a stylesheet's radius showed a square on the Ally).
 - **The legend at the bottom is the row of actions** (owner, 29-10-2026): every action is an entry there, A too
-  (A Steam mark, Y Update Steam, LB Folders, RB Steam artwork), its glyph gray, and every legend ends with the shared
+  (A Play, X Details, Y Look for games), its glyph gray, and every legend ends with the shared
   ones: ☰ Info (the pane's information), B Back (while B can act) and ⧉ Exit; a tap on an entry does what the
   button does. The information icon at a pane's top right is touch only, a ring with its sign.
 - **A tile is a card with an icon** (the portal's apps, 28-10-2026): the app's icon centered above its name and
@@ -165,7 +165,7 @@ Text colors:
 
   ![Sample text in #2e7d32](design/colors/text-2e7d32.svg)
 
-- `#c62828` Red: Failed, errors and problems in every app (the emulator managers' status lines, the Nexus Release Tool's bad tags, the upscaler's problems, a folder that is missing).
+- `#c62828` Red: Failed, errors and problems in every app (the Nexus Release Tool's bad tags, the upscaler's problems, a folder that is missing).
 
   ![Sample text in #c62828](design/colors/text-c62828.svg)
 

@@ -10,7 +10,7 @@
   Arcade title (0x000D0000), in the folders the console keeps them in (<title ID>/00007000/<file>). Its header has the
   name (UTF-16 at 0x411) and the title ID (0x360). Saves, add-ons and title updates are packages too, but no games.
 
-The reading is Xenia Manager's (its games.py), unchanged. A file that cannot be read is no game."""
+A file that cannot be read is no game."""
 
 from __future__ import annotations
 

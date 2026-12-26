@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""PSP, with PPSSPP: PPSSPP Manager's own parts (psp_games.py, ppsspp_install.py, ppsspp_ini.py) behind the calls of
+"""PSP, with PPSSPP (psp_games.py, ppsspp_install.py, ppsspp_ini.py), behind the calls of
 base.Engine. PSP games are in Games\\PSP and on PPSSPP's memory stick. They need no BIOS, and most bring a picture."""
 
 from __future__ import annotations

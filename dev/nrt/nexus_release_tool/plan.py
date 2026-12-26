@@ -39,6 +39,8 @@ NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)     # a background comman
 CHECKOUT = Path(__file__).resolve().parents[3]        # dev/nrt/nexus_release_tool/plan.py: the checkout, the suite
 TOOLS = CHECKOUT / "tools"              # the suite's tools (check_versions.py, stage_app.py, suites.py)
 TAG_SCRIPT = "tools/tag-release.sh"     # tags only a pushed HEAD that holds the version: never one before the bump
+ALL_TESTS = "tools/all_tests.py"            # ALL-TESTS.md from the tests, before a commit
+WIKI_CHECK = "tools/check_wiki.py"          # the wiki's sections that name a changed file: a list, never a refusal
 VERSIONS_CHECK = "tools/check_versions.py"
 # The device checks of a portal release (local|release|draft|remove), in PowerShell.
 CHECK_SCRIPT = "tools/check-release.ps1"
@@ -740,7 +742,7 @@ def changed_withdrawals(root: Path, base: str) -> list[tuple[str, str]]:
     """(tag, reason) of the apps withdrawn since *base*: what the portal release that follows withdraws."""
     old_text = git(root, "show", f"{base}:portal/apps.toml") or ""
     tools = check_manifest
-    old = {e.key: e.withdrawn for e in tools.manifest.parse(old_text)} if old_text else {}
+    old = {e.key: e.withdrawn for e in tools.earlier_entries(old_text)} if old_text else {}
     new = tools.manifest.load(manifest_path(root))
     return [(e.tag, e.withdrawn) for e in new if e.withdrawn and not old.get(e.key)]
 
@@ -779,7 +781,7 @@ def changed_pins(root: Path, base: str) -> list[str]:
     """The pinned tags that differ from *base*: the app releases this portal release brings."""
     old_text = git(root, "show", f"{base}:portal/apps.toml") or ""
     tools = check_manifest
-    old = {e.key: e.tag for e in tools.manifest.parse(old_text)} if old_text else {}
+    old = {e.key: e.tag for e in tools.earlier_entries(old_text)} if old_text else {}
     new = tools.manifest.load(manifest_path(root))
     return [e.tag for e in new if old.get(e.key) != e.tag]
 
@@ -1336,15 +1338,16 @@ def behind(root: Path, base: str) -> int:
     return int(out) if out.isdigit() else 0
 
 
-def add_command() -> str:
-    """The Commit step's git add: everything, the exec bits CI checks, and what is staged now."""
-    return "git add -A && tools/fix-modes.sh && git status --short"
+def add_command(python: str = "python3") -> str:
+    """The Commit step's git add: the list of the tests written from the tests as they are (ALL-TESTS.md, which CI
+    compares with them), then everything, the exec bits CI checks, and what is staged now."""
+    return f"{python} {ALL_TESTS} && git add -A && tools/fix-modes.sh && git status --short"
 
 
 def commit_command(message: str, base: str, amend: bool = False, python: str = "python3") -> str:
-    """The Commit step's git commit: the version check and the manifest check (CI's quick ones), the commit only
-    when they pass. *amend*: the staged changes join HEAD, with its message."""
-    checks = (f"{python} {VERSIONS_CHECK} && "
+    """The Commit step's git commit: the wiki's sections to read again (a list on the Commands tab, it never stops the
+    commit), then the version check and the manifest check (CI's quick ones), the commit only when they pass. *amend*: the staged changes join HEAD, with its message."""
+    checks = (f"{python} {WIKI_CHECK} --base {shlex.quote(base)} && {python} {VERSIONS_CHECK} && "
               f"{python} {MANIFEST_CHECK} --base {shlex.quote(base)}")
     commit = "git commit --amend --no-edit" if amend else f"git commit -m {shlex.quote(message)}"
     return f"{checks} && {commit}"

@@ -43,7 +43,7 @@ from bc250_core.updates import UpdateChecker
 from nexus_shared.checkout import header as nexus_header
 from bc250_core.widgets import MetricBox, Pill, accent_button, same_width
 
-from . import APP_ID, APP_NAME, CHECKOUT, LOGO_PATH, __version__
+from . import APP_ID, APP_NAME, CHECKOUT, HEADER_NAME, LOGO_PATH, __version__
 from . import flow
 from . import plan as rp
 from .command_line import CommandLine
@@ -745,8 +745,8 @@ class ReleaseWindow(QMainWindow):
         self.setWindowTitle(APP_NAME)
         self.resize(1224, 640)              # five of the steps' pills wide; the pills and some of GitHub's runs high
         self.setStyleSheet(SELECTION_STYLESHEET + CHECK_STYLESHEET)
-        # Never released: the commit beside the version says which code runs
-        header = self.header = nexus_header(LOGO_PATH, APP_NAME, __version__, root)
+        # Never released: the commit beside the version says which code runs. The name says which suite.
+        header = self.header = nexus_header(LOGO_PATH, HEADER_NAME, __version__, root)
         # The header's pills, all as wide as the widest (owner, 20-10-2026).
         self.refresh_pill = Pill("Refresh", "Click to refresh", "Read the checkout and its tags again, for changes "
                                  "made in a terminal. What you entered stays")

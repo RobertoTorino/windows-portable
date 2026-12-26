@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 name: Upstream
 
-# Weekly: is every emulator an app of the Windows Portable Suite installs still the newest stable release, and is the
+# Weekly: is every emulator that Game Loader installs still the newest stable release, and is the
 # pinned file still the one the app was tried with (tools/check_upstream.py)? What moved goes into the
 # open "Upstream review (Windows Portable Suite)" issue, so the owner sees it (owner, 29-10-2026: a newer emulator can
 # break things, so it reaches the device only with a new release of its app, tried first). A new issue, or a comment
