@@ -216,8 +216,8 @@ launch = [["Open", "%LOCALAPPDATA%\\windows-portable-suite\\windows-portable-ssd
 [apps.loader]
 name = "Game Loader"
 summary = "Plays your PS2, PSP, PS Vita and XBOX 360 games from one place. More systems follow."
-tag = "wp-loader-v0.3.0"
-sha256 = "6a41ae6a5ae09a89c5102b4a378f12c112f71a61096096a9d3378e31bc7a5f0f"
+tag = "wp-loader-v0.4.0"
+sha256 = ""
 category = "gaming"
 install = ["powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 --no-desktop-shortcut"]
 uninstall = ["powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 --uninstall"]
