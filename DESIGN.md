@@ -272,6 +272,40 @@ Background colors:
 | ![#f5a5241a](design/colors/block-f5a5241a.svg) | `#f5a5241a` | A faint amber behind what is under the pointer (10 %). |
 | ![#f5a52440](design/colors/block-f5a52440.svg) | `#f5a52440` | The amber glow under the handheld on the home page and under a button under the pointer (25 %), as under a focused card; behind code in Get started. |
 
+### Website
+
+`dev/website/nexus_website/article.css`: the portable window's colors on the suite's website. The font is Inter: 78 px for the headline, 54 px for a title, 20 px for the line under it and 17 px for the text.
+
+Text colors:
+
+- `#f5f4f0` The text: titles, lists, a card's name, the safety band.
+
+  ![Sample text in #f5f4f0](design/colors/text-f5f4f0.svg)
+
+- `#a5a5ab` Dimmed: the line under a title, what a card does, the menu bar, the license and the disclaimer.
+
+  ![Sample text in #a5a5ab](design/colors/text-a5a5ab.svg)
+
+- `#f5a524` Amber: the last line of the headline, the word above a title, the numbers of the steps, a link under the pointer.
+
+  ![Sample text in #f5a524](design/colors/text-f5a524.svg)
+
+- `#141414` Text on the amber: the main button, Beta.
+
+  ![Sample text in #141414](design/colors/text-141414.svg)
+
+Background colors:
+
+| Color | Hex | Used for |
+| --- | --- | --- |
+| ![#121214](design/colors/block-121214.svg) | `#121214` | The page. |
+| ![#1d1e22](design/colors/block-1d1e22.svg) | `#1d1e22` | A card, a step, the bands of the systems and of the safety. |
+| ![#292b31](design/colors/block-292b31.svg) | `#292b31` | The other buttons, a card under the pointer. |
+| ![#35383f](design/colors/block-35383f.svg) | `#35383f` | Lines: under the menu bar, above the footer, around a system and a picture. |
+| ![#f5a524](design/colors/block-f5a524.svg) | `#f5a524` | The main button, Beta, the play button, a list's marks, the edge of a card under the pointer. |
+| ![#f5a52440](design/colors/block-f5a52440.svg) | `#f5a52440` | The glow under the handheld and under what is under the pointer (25 %). |
+| ![#f5a5241a](design/colors/block-f5a5241a.svg) | `#f5a5241a` | A faint amber behind the hero and some parts, and around a picture (10 %). |
+
 ## The Nexus apps
 
 The Nexus apps in `dev/` have Nexus's design: ink, silver and teal (the owner's design, 25-10-2026).

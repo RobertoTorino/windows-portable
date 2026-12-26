@@ -1,3 +1,8 @@
+Changelog: 26-12-2026 12:59:02
+
+Added. The orange banner Release the website shows while the suite's website (dev/website) is behind this checkout. A
+release does not wait for it.
+
 Changelog: 26-12-2026 12:10:38
 
 Added. Start new release starts by itself when CI passes while the window is open, as in the BC250 Windows Suite. It waits

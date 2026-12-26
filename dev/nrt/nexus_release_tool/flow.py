@@ -172,7 +172,8 @@ def website_reason(root: Path, python: str = sys.executable) -> str:
     try:
         done = subprocess.run([python, "-m", "nexus_website", "--check"], cwd=app, capture_output=True, text=True,
                               encoding="utf-8", errors="replace", timeout=60, check=False,
-                              env={**os.environ, "PYTHONPATH": str(root / "core"), "PYTHONIOENCODING": "utf-8"},
+                              env={**os.environ, "PYTHONIOENCODING": "utf-8",
+                                   "PYTHONPATH": os.pathsep.join((str(root / "core"), str(root / "dev" / "shared")))},
                               creationflags=NO_WINDOW)
     except (OSError, subprocess.TimeoutExpired) as exc:
         return f"The website check could not run ({exc})."

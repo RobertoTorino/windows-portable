@@ -775,6 +775,10 @@ def test_the_website_check(tmp_path):
     assert flow.website_reason(tmp_path, sys.executable) == "3 files to publish."
     main.write_text("import sys\nsys.exit(0)\n")
     assert flow.website_reason(tmp_path, sys.executable) == ""
+    (tmp_path / "dev" / "shared").mkdir()                                      # what the dev apps share is found
+    (tmp_path / "dev" / "shared" / "shared_part.py").write_text("")
+    main.write_text("import sys\nimport shared_part\nprint('found')\nsys.exit(1)\n")
+    assert flow.website_reason(tmp_path, sys.executable) == "found"
     main.write_text("raise ValueError('no such thing')\n")                     # a crash is not "behind"
     assert flow.website_reason(tmp_path, sys.executable) == \
         "The website check could not run (ValueError: no such thing)."

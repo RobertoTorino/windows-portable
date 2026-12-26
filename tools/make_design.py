@@ -258,9 +258,28 @@ Each design (the suite's, Nexus's) has its own; none is carried over to another.
 
 
 
-# The wiki's stylesheet and the listing of its colors: the two must name the same colors.
+# The website (dev/website): the portable window's colors, on one page
+WEBSITE_TEXT = [
+    ("#f5f4f0", "The text: titles, lists, a card's name, the safety band."),
+    ("#a5a5ab", "Dimmed: the line under a title, what a card does, the menu bar, the license and the disclaimer."),
+    ("#f5a524", "Amber: the last line of the headline, the word above a title, the numbers of the steps, a link under the "
+                "pointer."),
+    ("#141414", "Text on the amber: the main button, Beta."),
+]
+WEBSITE_BLOCKS = [
+    ("#121214", "The page."),
+    ("#1d1e22", "A card, a step, the bands of the systems and of the safety."),
+    ("#292b31", "The other buttons, a card under the pointer."),
+    ("#35383f", "Lines: under the menu bar, above the footer, around a system and a picture."),
+    ("#f5a524", "The main button, Beta, the play button, a list's marks, the edge of a card under the pointer."),
+    ("#f5a52440", "The glow under the handheld and under what is under the pointer (25 %)."),
+    ("#f5a5241a", "A faint amber behind the hero and some parts, and around a picture (10 %)."),
+]
+
+# A stylesheet and the listing of its colors: the two must name the same colors.
 STYLESHEETS = {
     "docs/stylesheets/portable.css": (PORTABLE_WIKI_TEXT, PORTABLE_WIKI_BLOCKS),
+    "dev/website/nexus_website/article.css": (WEBSITE_TEXT, WEBSITE_BLOCKS),
 }
 
 
@@ -307,6 +326,9 @@ one choice for every app on it: Gunmetal, Silver or Warm.
                        "hands.", PORTABLE_TEXT, PORTABLE_BLOCKS))
     out.append(section("Wiki", "`docs/stylesheets/portable.css`: the portable window's colors on "
                        "Material's slate scheme.", PORTABLE_WIKI_TEXT, PORTABLE_WIKI_BLOCKS))
+    out.append(section("Website", "`dev/website/nexus_website/article.css`: the portable window's colors on the suite's "
+                       "website. The font is Inter: 78 px for the headline, 54 px for a title, 20 px for the line under it and 17 px "
+                       "for the text.", WEBSITE_TEXT, WEBSITE_BLOCKS))
     out.append("## The Nexus apps\n\nThe Nexus apps in `dev/` have Nexus's design: ink, silver and teal (the owner's "
                "design, 25-10-2026).\n")
     out.append(section("Nexus Release Tool", "The window of Nexus's app (`dev/nrt/nexus_release_tool/style.py`): the "

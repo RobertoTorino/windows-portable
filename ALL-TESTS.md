@@ -4,7 +4,7 @@
 
 Every test of the suite, by test folder: the test file, the test, how many cases a parametrized test runs, the time it took when that was 0.1 s or more, and what it checks (its docstring's first sentence, else its name). `tools/all_tests.py` writes this page from the tests, and CI fails when it is not the list of the tests as they are. The cases and the times are of one local pytest run of each folder (`tools/all_tests.py --run`), without the container and package setup each CI job has first; a test added since has none yet.
 
-1906 test functions (1906 cases counting the parametrized ones) in 21 test folders, and 16 installer tests.
+1933 test functions (1933 cases counting the parametrized ones) in 22 test folders, and 17 installer tests.
 
 ## Summary
 
@@ -29,9 +29,10 @@ Every test of the suite, by test folder: the test file, the test, how many cases
 | [dev/shared](#devshared) | 1 | 27 |  |
 | [dev/sounds](#devsounds) | 2 | 22 |  |
 | [dev/textcheck](#devtextcheck) | 2 | 21 |  |
+| [dev/website](#devwebsite) | 2 | 27 |  |
 | [portal](#portal) | 7 | 97 |  |
 | [tools](#tools) | 41 | 258 |  |
-| **All** | | **1906** | **0 s** |
+| **All** | | **1933** | **0 s** |
 
 The pytest runs together take the time above. The rest of a local CI run is the setup of each job (a venv on Python 3.12 with the job's own packages, once per test folder) and the jobs that are not pytest: the installer tests, the repository's rules and the portal's zip. A push runs the jobs of what it changed, not all of them.
 
@@ -57,6 +58,7 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 | `test.ps1` | Exercise apps/test/install.ps1. |
 | `textcheck.ps1` | Exercise dev\textcheck\install.ps1, Nexus Text Check on Windows. |
 | `upscale.ps1` | Exercise apps/upscale/install.ps1. |
+| `website.ps1` | Exercise dev\website\install.ps1, Nexus Website on Windows. |
 
 ## apps/bios
 
@@ -1741,6 +1743,40 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 | `test_results.py` | `test_without_podman_nothing_else_is_asked` |  |  | Without podman nothing else is asked. |
 | `test_results.py` | `test_the_server_as_the_tool_sees_it` |  |  | The tool's own podman call and shared_server(), with podman replaced: no test runs podman. |
 | `test_results.py` | `test_the_tool_takes_the_podman_in_wsl_when_this_machine_has_none` |  |  | On Windows podman lives in WSL. |
+
+## dev/website
+
+27 tests in 2 files.
+
+| File | Test | Cases | Time | What it checks |
+|---|---|---|---|---|
+| `test_article.py` | `test_every_app_and_category_has_its_line` |  |  | Every app and category has its line. |
+| `test_article.py` | `test_missing_names_what_copy_md_lacks_and_what_it_has_too_many` |  |  | Missing names what copy md lacks and what it has too many. |
+| `test_article.py` | `test_the_page_has_every_app_with_its_chapter_and_icon` |  |  | The page has every app with its chapter and icon. |
+| `test_article.py` | `test_a_category_without_apps_is_left_out` |  |  | The portal has no tab for it. |
+| `test_article.py` | `test_every_picture_of_the_page_goes_along` |  |  | Every picture of the page goes along. |
+| `test_article.py` | `test_without_stills_the_page_still_builds` |  |  | Without stills the page still builds. |
+| `test_article.py` | `test_the_page_is_about_this_suite_alone` |  |  | The app came from another suite: nothing of that suite is on the page, and no development app. |
+| `test_article.py` | `test_the_license_and_the_disclaimer_are_the_readmes` |  |  | The license and the disclaimer are the readmes. |
+| `test_article.py` | `test_a_readme_link_points_at_the_repository` |  |  | A readme link points at the repository. |
+| `test_article.py` | `test_the_preview_is_one_file` |  |  | The preview is one file. |
+| `test_article.py` | `test_publish_touches_only_the_articles_files` |  |  | Publish touches only the articles files. |
+| `test_article.py` | `test_text_goes_out_with_lf` |  |  | Text goes out with lf. |
+| `test_article.py` | `test_the_publish_commands_end_with_the_push` |  |  | The publish commands end with the push. |
+| `test_article.py` | `test_what_github_lacks` |  |  | What github lacks. |
+| `test_main_window.py` | `test_a_row_for_every_app` |  |  | A row for every app. |
+| `test_main_window.py` | `test_current_stills_cannot_be_taken_again` |  |  | Current stills cannot be taken again. |
+| `test_main_window.py` | `test_export_never_takes_a_folder_that_is_there` |  |  | Export never takes a folder that is there. |
+| `test_main_window.py` | `test_export_writes_into_a_git_checkout_itself` |  |  | A git checkout, as the website's: the article goes straight in, no dated folder. |
+| `test_main_window.py` | `test_publish_says_when_the_website_is_behind` |  |  | Publish says when the website is behind. |
+| `test_main_window.py` | `test_website_url_from_the_remote_or_the_cname` |  |  | Website url from the remote or the cname. |
+| `test_main_window.py` | `test_the_globe_is_on_with_a_website` |  |  | The globe is on with a website. |
+| `test_main_window.py` | `test_only_this_suites_website_and_its_own_settings` |  |  | It publishes only to its own suite's website, and keeps its folders under the suite's name in the settings file. |
+| `test_main_window.py` | `test_each_suite_has_its_own_preview_file` |  |  | Every suite's app has the same ID, so the preview is named after the suite. |
+| `test_main_window.py` | `test_the_pencil_opens_copy_md` |  |  | The pencil beside the line that names copy.md opens the file in the default editor. |
+| `test_main_window.py` | `test_check_says_why_the_website_is_behind` |  |  | python -m nexus_website --check, for Nexus Release Tool's banner: a line per reason and exit 1, or exit 0. |
+| `test_main_window.py` | `test_the_folder_beside_the_checkout_is_found` |  |  | The folder beside the checkout is found. |
+| `test_main_window.py` | `test_the_window_fits_the_handhelds_screen` |  |  | The window fits the handhelds screen. |
 
 ## portal
 

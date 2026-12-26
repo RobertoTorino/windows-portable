@@ -1,0 +1,112 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* The website's design is the portal's: near-black, cards a step lighter, and one amber with its glow
+   (core/bc250_core/portable.py). The font is Inter, as in the apps and the wiki. */
+
+@font-face { font-family: "Inter"; font-weight: 400 600; src: url("fonts/Inter-SemiBold.ttf") format("truetype"); }
+@font-face { font-family: "Inter"; font-weight: 700; src: url("fonts/Inter-Bold.ttf") format("truetype"); }
+@font-face { font-family: "Inter"; font-weight: 800; src: url("fonts/Inter-ExtraBold.ttf") format("truetype"); }
+
+:root {
+  --bg: #121214;                /* the window */
+  --card: #1d1e22;              /* a card */
+  --raised: #292b31;            /* the focused card */
+  --edge: #35383f;              /* lines */
+  --text: #f5f4f0;
+  --dim: #a5a5ab;               /* the second line */
+  --amber: #f5a524;             /* the accent */
+  --on-amber: #141414;          /* text on the amber */
+  --glow: #f5a52440;            /* the amber glow under the handheld and under a focused card */
+  --faint: #f5a5241a;           /* a faint amber behind a part of the page */
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; background: var(--bg); }
+body { margin: 0; color: var(--text); font: 600 17px/1.55 "Inter", system-ui, sans-serif; overflow-x: hidden; }
+a { color: var(--text); text-decoration: none; }
+a:hover { color: var(--amber); }
+a:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; border-radius: 14px; }
+img { max-width: 100%; height: auto; display: block; }
+ul, ol { list-style: none; margin: 0; padding: 0; }
+.inner { max-width: 1280px; margin: 0 auto; padding: 0 40px; }
+h1, h2, h3 { margin: 0; font-weight: 800; letter-spacing: -.02em; text-wrap: balance; }
+h1 strong { color: var(--amber); font-weight: 800; }
+h2 { margin-bottom: 14px; font-size: clamp(32px, 4.2vw, 54px); line-height: 1.08; }
+section { padding: 90px 0; }
+.lead { max-width: 44rem; margin: 0 0 28px; color: var(--dim); font-size: 20px; }
+.kicker { margin: 0 0 10px; color: var(--amber); font-size: 15px; font-weight: 700; }
+.glow { background: radial-gradient(40% 46% at 82% 50%, var(--faint), transparent 72%), var(--bg); }
+
+/* --- the menu bar ----------------------------------------------------------------------------------------------- */
+.site { border-bottom: 1px solid var(--edge); }
+.site .inner { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 30px; padding-top: 18px; padding-bottom: 18px; }
+.site a { color: var(--dim); font-weight: 700; }
+.site a:hover { color: var(--amber); }
+.site .name { display: flex; align-items: center; gap: 12px; margin-right: auto; color: var(--text); font-size: 20px; font-weight: 800; }
+.site .name img { width: 36px; }
+
+/* --- the hero ---------------------------------------------------------------------------------------------------- */
+.hero { padding: 72px 0 84px; background: radial-gradient(46% 56% at 78% 46%, var(--faint), transparent 72%), var(--bg); }
+.hero .inner { display: grid; grid-template-columns: 1.05fr 1fr; gap: 48px; align-items: center; }
+.hero h1 { font-size: clamp(44px, 5.6vw, 78px); line-height: 1.02; }
+.hero .lead { margin: 24px 0 32px; }
+.hero__device { width: 100%; filter: drop-shadow(0 24px 40px var(--glow)); }
+.slogan { display: flex; flex-wrap: wrap; gap: 6px 26px; margin-bottom: 22px; color: var(--dim); font-weight: 700; }
+.stage { max-width: 40rem; margin: 26px 0 0; color: var(--dim); font-size: 15px; }
+.stage strong { margin-right: 8px; padding: 3px 11px; border-radius: 999px; background: var(--amber); color: var(--on-amber); font-weight: 800; }
+
+/* --- buttons ------------------------------------------------------------------------------------------------------ */
+.buttons { display: flex; flex-wrap: wrap; gap: 14px; }
+.button { display: inline-block; padding: 13px 26px; border-radius: 14px; background: var(--raised); color: var(--text); font-weight: 700;
+          transition: box-shadow .15s; }
+.button:hover { color: var(--text); box-shadow: 0 0 0 2px var(--amber), 0 10px 30px var(--glow); }
+.button--primary, .button--primary:hover { background: var(--amber); color: var(--on-amber); }
+
+/* --- the systems, the portal and the lists ----------------------------------------------------------------------- */
+.systems { padding: 64px 0; background: var(--card); text-align: center; }
+.systems ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-bottom: 34px; }
+.systems li { padding: 12px 26px; border: 2px solid var(--edge); border-radius: 14px; background: var(--bg); font-size: 22px; font-weight: 800; }
+.systems .lead { margin: 0 auto; }
+.split { display: grid; grid-template-columns: 1fr 1.25fr; gap: 56px; align-items: center; }
+.split--even { grid-template-columns: 1.1fr 1fr; }
+.features li { position: relative; padding: 9px 0 9px 28px; }
+.features li::before { content: ""; position: absolute; left: 0; top: 18px; width: 9px; height: 9px; border-radius: 3px; background: var(--amber); }
+.shot { width: 100%; border: 1px solid var(--edge); border-radius: 18px; box-shadow: 0 20px 60px var(--faint); }
+
+/* --- the apps: cards as the portal's tiles, the amber edge and glow under the pointer ---------------------------- */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 18px; margin-top: 30px; }
+.card { padding: 24px; border: 2px solid var(--card); border-radius: 14px; background: var(--card);
+        transition: border-color .15s, box-shadow .15s, background .15s; }
+.card:hover, .card:focus-visible { border-color: var(--amber); background: var(--raised); color: var(--text); box-shadow: 0 10px 30px var(--glow); }
+.card img { width: 56px; margin-bottom: 14px; }
+.one .cards { grid-template-columns: 1fr; }
+.card h3 { margin-bottom: 6px; font-size: 20px; }
+.card p { margin: 0; color: var(--dim); font-size: 16px; }
+
+/* --- the safety band, the video and the steps --------------------------------------------------------------------- */
+.safety { padding: 64px 0; background: var(--card); }
+.safety .lead { max-width: 60rem; margin: 0; color: var(--text); font-size: 22px; }
+.video { position: relative; display: block; }
+.video::after {                     /* a play symbol over the poster */
+  content: ""; position: absolute; left: 50%; top: 50%; width: 92px; height: 92px; margin: -46px 0 0 -46px; border-radius: 50%;
+  background: var(--amber) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 5v14l11-7z'/%3E%3C/svg%3E") center / 46px no-repeat;
+  box-shadow: 0 10px 40px var(--glow);
+}
+.steps { counter-reset: step; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; margin: 30px 0 34px; }
+.steps li { counter-increment: step; padding: 24px; border-radius: 14px; background: var(--card); }
+.steps li::before { content: counter(step); display: block; margin-bottom: 6px; color: var(--amber); font-size: 34px; font-weight: 800; }
+
+/* --- the footer --------------------------------------------------------------------------------------------------- */
+footer { padding: 60px 0 48px; border-top: 1px solid var(--edge); color: var(--dim); font-size: 14px; }
+footer .closing { margin: 0 0 16px; color: var(--text); font-size: 22px; font-weight: 800; }
+footer .links { display: flex; flex-wrap: wrap; gap: 22px; margin-bottom: 34px; font-size: 17px; font-weight: 700; }
+footer h4 { margin: 24px 0 6px; color: var(--text); font-size: 14px; }
+footer p { max-width: 70rem; margin: 0 0 10px; }
+
+@media (max-width: 900px) {
+  .inner { padding: 0 20px; }
+  section, .hero { padding: 56px 0; }
+  .hero .inner, .split, .split--even { grid-template-columns: 1fr; gap: 34px; }
+  .hero__device { order: -1; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }

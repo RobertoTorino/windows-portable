@@ -1,3 +1,10 @@
+Changelog: 26-12-2026 12:59:02
+
+Added. Nexus Website (dev/website) writes the suite's website from the portal's apps.toml and its own copy.md, and
+publishes it to github.com/RobertoTorino/windows-portable-suite. tools/portal_shots.py takes its screenshots of the portal.
+Fixed. The disclaimer of the wiki and the README names what this suite works with. It still named the hardware and the
+programs of the other suites.
+
 Changelog: 26-12-2026 12:21:27
 
 Added. ALL-TESTS.md lists every test of the suite (tools/all_tests.py writes it). tools/check_wiki.py lists the wiki's

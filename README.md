@@ -74,10 +74,10 @@ them.
 
 ## Disclaimer
 
-Nexus and its suites are independent community projects, not affiliated with or endorsed by AMD, ASRock, the Bazzite /
-Universal Blue project, Sony, Microsoft, Valve, or the makers of the emulators and the other programs the apps work
-with. BC-250 is AMD's product name and Bazzite the Universal Blue project's. PlayStation, PS4, PS5, PS3, PS2, PSP, PS
-Vita, PSN, DualSense and Remote Play are Sony's; XBOX, XBOX 360, XBOX Cloud Gaming, Game Pass and Windows are
-Microsoft's; Steam, Steam Deck and Big Picture are Valve's; the names of the emulators (shadPS4, RPCS3, PPSSPP, PCSX2,
-Vita3K, Xenia) and of Decky Loader, HelixSR and DirectMesh belong to their owners. The suites use them only to say what
-their apps work with.
+The Windows Portable Suite is an independent community project, not affiliated with or endorsed by ASUS, AMD, Sony,
+Microsoft, NVIDIA, Valve, or the makers of the emulators and the other programs the apps work with. ROG, ROG Ally
+and Armoury Crate are ASUS's; PlayStation, PS4, PS5, PS3, PS2, PSP, PS Vita, PSN, DualSense and Remote Play are
+Sony's; XBOX, XBOX 360, XBOX Cloud Gaming, Game Pass and Windows are Microsoft's; NVIDIA and DLSS are NVIDIA's;
+Steam, Steam Deck and Big Picture are Valve's; the names of the emulators (shadPS4, RPCS3, PPSSPP, PCSX2, Vita3K,
+Xenia) and of HelixSR belong to their owners. The suite uses them only to say what its apps work with. All other
+product and company names belong to their owners.

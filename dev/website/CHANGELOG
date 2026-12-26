@@ -1,0 +1,6 @@
+Changelog: 26-12-2026 12:51:34
+
+Added. Nexus Website writes the suite's website, one page that presents the portal and every app in it. The apps come from
+the portal's apps.toml, and the words from nexus_website/copy.md. Preview, Export, Retake (the screenshots), Text check and Publish
+work on it. Publish sends it to github.com/RobertoTorino/windows-portable-suite. The app is taken over from bc250-windows,
+with a page of this suite's own.
