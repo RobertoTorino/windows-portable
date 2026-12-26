@@ -1,3 +1,7 @@
+Changelog: 26-12-2026 14:50:34
+
+Version 3.1.2.
+
 Changelog: 26-12-2026 14:33:30
 
 Fixed. An app opens again when the lock file of an earlier run was left behind. Windows can give that run's process number to
