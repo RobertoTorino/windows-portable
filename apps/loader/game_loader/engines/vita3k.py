@@ -87,7 +87,7 @@ class Vita3k(Engine):
     def takes_key(self, game: Game) -> bool:
         return self.waits(game) and self._is_package(game.file)
 
-    def key_problem(self, game: Game, copied: Callable[[], str]) -> str:
+    def problem(self, game: Game, copied: Callable[[], str]) -> str:
         if not self.takes_key(game) or ZRIF.fullmatch("".join(copied().split())):
             return ""
         return "This package needs its license key (zRIF). Copy the key, which starts with KO5i, then press A again."

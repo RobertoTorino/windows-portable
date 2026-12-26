@@ -80,7 +80,7 @@ class Engine:
         """Installs the emulator, or updates it; its version. EngineError says why not."""
         raise NotImplementedError
 
-    # An emulator that plays only what it has installed itself (Vita3K)
+    # An emulator that plays only what it has installed itself (Vita3K, and RPCS3 for packages)
 
     def waits(self, game: Game) -> bool:
         """Whether the emulator still has to install *game* before it can start it."""
@@ -94,9 +94,9 @@ class Engine:
         """Whether add() needs a license key for *game*."""
         return False
 
-    def key_problem(self, game: Game, copied: Callable[[], str]) -> str:
-        """Why add() cannot install *game* with the license key the user copied; "" when it can, or when it
-        needs none."""
+    def problem(self, game: Game, copied: Callable[[], str]) -> str:
+        """Why *game* cannot start or be installed as it is, and what the user does about it; "" when it can. *copied*: the
+        text on the clipboard, where a license key may be."""
         return ""
 
     def add(self, game: Game, say: Callable[[str], None], key: str = "") -> Game | None:

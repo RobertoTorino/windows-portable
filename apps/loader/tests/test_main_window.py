@@ -13,9 +13,9 @@ import pytest
 from bc250_core import portable
 from bc250_core.gamepad import Gamepad
 from bc250_core.portable import BACK, EXIT
-from conftest import make_bios, make_disc, make_firmware, make_memstick, make_ps2_disc, make_vita_game, make_vpk
+from conftest import make_bios, make_disc, make_firmware, make_memstick, make_ps3_disc, make_ps3_firmware, make_ps3_pkg, make_ps2_disc, make_vita_game, make_vpk
 from game_loader import APP_ID, APP_NAME, EXE_NAME, INFO, LOGO_PATH, ROOT, __version__
-from game_loader.engines import EngineError, Pcsx2, Ppsspp, Vita3k, ps2_titles, runtime, vita3k_storage
+from game_loader.engines import EngineError, Pcsx2, Ppsspp, Rpcs3, Vita3k, ps2_titles, runtime, vita3k_storage
 from game_loader.main_window import MainWindow
 
 
@@ -415,4 +415,40 @@ def test_a_vita_game_is_installed_and_starts(qapp, tmp_path, monkeypatch):
     assert not any(button == "X" for button, _text in w.legend.items)
     b.press("y", "y")
     assert not w.shelf.entries and not (vita.storage / "ux0" / "app" / "PCSB00001").exists()
+    w.close()
+
+
+class Ps3(Rpcs3):
+    """RPCS3 without a download and without a program."""
+
+    def installed(self):
+        return self.version
+
+    def running(self):
+        return False
+
+
+def test_a_ps3_game_that_cannot_start_says_why(qapp, tmp_path, monkeypatch):
+    monkeypatch.setattr(runtime, "missing", lambda names: [])
+    started, home = [], tmp_path / "me" / "Games" / "PS3"
+    ps3 = Ps3(tmp_path / "ps3", user_home=tmp_path / "me", drives=lambda: [])
+    make_ps3_firmware(ps3.home)
+    make_ps3_disc(home / "Demon", "Demon", "BLUS30443", sfb=b"")
+    make_ps3_pkg(home / "patch.pkg", "?", "BLUS30444", 4, 0x10)
+    b = Bench.__new__(Bench)
+    b.qapp, b.process = qapp, Process()
+    b.window = w = MainWindow(gamepad=Gamepad(source_factory=FakePad), battery=lambda: None, engines=[ps3],
+                              home=tmp_path / "app", start=lambda command, cwd: started.append(command) or b.process,
+                              beside=lambda system, pid: None, chip_parts=lambda: [], copied=lambda: "")
+    w.show()
+    w.start()
+    b.settle()
+    assert b.titles() == ["Demon", "patch (update)"] and [tile.badge for tile in w.tiles[:2]] == ["", "New"]
+    b.press("accept")
+    assert "no valid PS3_DISC.SFB" in w.strip.line.text()
+    (home / "Demon" / "PS3_DISC.SFB").write_bytes(b".SFB")
+    b.press("right", "accept")
+    assert "Install its game first" in w.strip.line.text() and started == []
+    b.press("left", "accept")
+    assert started and started[0][1:3] == ["--no-gui", "--fullscreen"]
     w.close()

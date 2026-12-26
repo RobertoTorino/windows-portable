@@ -20,6 +20,8 @@ import zipfile
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+from . import given
+
 TEXT, TEXT_SPECIAL, NUMBER = 0x0204, 0x0004, 0x0404
 SFO = "sce_sys/param.sfo"
 ARCHIVES = (".vpk", ".zip")
@@ -114,12 +116,8 @@ def is_dump(path: Path) -> bool:
 
 
 def stamp(path: Path) -> str:
-    """What tells that a file changed: its size and its time; "" when it cannot be read."""
-    try:
-        there = (path / SFO if path.is_dir() else path).stat()
-    except OSError:
-        return ""
-    return f"{there.st_size}:{int(there.st_mtime)}"
+    """What tells that a file, or a dumped game's folder, changed."""
+    return given.stamp(path / SFO if path.is_dir() else path)
 
 
 def _inside(path: Path, end: str) -> bytes:

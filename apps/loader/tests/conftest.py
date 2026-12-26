@@ -11,6 +11,7 @@ import gc
 import os
 import struct
 import sys
+import hashlib
 import zipfile
 import zlib
 from pathlib import Path
@@ -308,6 +309,65 @@ def make_firmware(storage: Path, *parts: str) -> None:
     """What Vita3K leaves of the firmware: vs0 and sa0 with something in them."""
     for part in parts or ("vs0", "sa0"):
         (storage / part / "data").mkdir(parents=True, exist_ok=True)
+
+
+def ps3_sfo(title: str, title_id: str, category: str = "DG", version: str = "01.00") -> bytes:
+    return make_sfo({"APP_VER": version, "CATEGORY": category, "TITLE": title, "TITLE_ID": title_id, "VERSION": "01.00"})
+
+
+def make_ps3_game(content: Path, title: str, title_id: str, category: str = "HG") -> Path:
+    """A folder with PARAM.SFO and USRDIR\\EBOOT.BIN, as in RPCS3's dev_hdd0\\game; its EBOOT.BIN."""
+    (content / "USRDIR").mkdir(parents=True)
+    (content / "PARAM.SFO").write_bytes(ps3_sfo(title, title_id, category))
+    (content / "USRDIR" / "EBOOT.BIN").write_bytes(b"SCE\0")
+    return content / "USRDIR" / "EBOOT.BIN"
+
+
+def make_ps3_disc(folder: Path, title: str, title_id: str, sfb: bytes = b".SFB") -> Path:
+    """A disc game copied from its disc; its EBOOT.BIN."""
+    eboot = make_ps3_game(folder / "PS3_GAME", title, title_id, "DG")
+    if sfb:
+        (folder / "PS3_DISC.SFB").write_bytes(sfb + b"\0" * 60)
+    return eboot
+
+
+def make_ps3_pkg(path: Path, title: str, title_id: str, kind: int = 5, flags: int = 0) -> Path:
+    """A PS3 debug package that RPCS3 installs: PARAM.SFO and USRDIR\\EBOOT.BIN. *kind*: the content type (5 a game, 4 game
+    data), *flags*: 0x10 an update."""
+    category = "HG" if title_id.startswith("NP") else "GD"          # an update of a digital game is an HG too
+    files = [(b"PARAM.SFO", ps3_sfo(title, title_id, category), 3), (b"USRDIR", b"", 4),
+             (b"USRDIR/EBOOT.BIN", b"SCE\0" * 8, 3)]
+    table, body, at = b"", b"", 32 * len(files)
+    for name, data, sort in files:
+        padded = name.ljust(-(-len(name) // 16) * 16, b"\0")
+        start = at + len(body) + len(padded)
+        table += struct.pack(">IIQQII", at + len(body), len(name), start, len(data), 0x80000000 | sort, 0)
+        body += padded + data.ljust(-(-len(data) // 16) * 16, b"\0")
+    plain, digest = table + body, b"0123456789abcdef"
+    seed = digest[:8] * 2 + digest[8:] * 2 + b"\0" * 24
+    data = b"".join(bytes(a ^ b for a, b in zip(plain[n:n + 16], hashlib.sha1(seed + struct.pack(">Q", n // 16)).digest()))
+                    for n in range(0, len(plain), 16))
+    items = struct.pack(">III", 1, 4, 3) + struct.pack(">III", 2, 4, kind) + struct.pack(">III", 3, 4, flags)
+    head = struct.pack(">4sHHIIIIQQQ", b"\x7fPKG", 0, 1, 0xC0, 3, len(items), len(files), 0x140 + len(data), 0x140, len(data))
+    head += f"UP0001-{title_id}_00-0000000000000000".encode().ljust(48, b"\0") + digest + b"\0" * 16
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes((head.ljust(0xC0, b"\0") + items).ljust(0x140, b"\0") + data)
+    return path
+
+
+def make_pup(path: Path, version: str) -> Path:
+    """The head of a PS3 firmware file, with its version."""
+    text = version.encode() + b"\n"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(b"SCEUF\0\0\0" + struct.pack(">5Q", 1, 1, 1, 80, len(text)) + struct.pack(">4Q", 0x100, 80, len(text), 0)
+                     + text)
+    return path
+
+
+def make_ps3_firmware(home: Path, version: str = "04.9200") -> None:
+    folder = home / "dev_flash" / "vsh" / "etc"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "version.txt").write_text(f"release:{version}:\nbuild:1\n")
 
 
 @pytest.fixture(scope="session")

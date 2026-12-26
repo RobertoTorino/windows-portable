@@ -169,10 +169,10 @@ def test_a_package_takes_the_copied_key(tmp_path, vita):
     make_firmware(vita.storage)
     make_pkg(home_of(tmp_path) / "x.pkg", "PCSB00003", vita_sfo("Packed", "PCSB00003"))
     game = vita.games()[0]
-    assert "KO5i" in vita.key_problem(game, lambda: "something else") and vita.key_problem(game, lambda: f" {KEY}\n") == ""
+    assert "KO5i" in vita.problem(game, lambda: "something else") and vita.problem(game, lambda: f" {KEY}\n") == ""
     made = vita.add(game, lambda text: None, f" {KEY}\n")
     assert vita.fake.calls == [("--pkg", str(game.file), "--zrif", KEY)] and made.title == "Packed"
-    assert vita.key_problem(made, lambda: pytest.fail("the clipboard is read for a package only")) == ""
+    assert vita.problem(made, lambda: pytest.fail("the clipboard is read for a package only")) == ""
 
 
 def test_what_vita3k_does_not_take(tmp_path, vita):

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Game Loader: plays the games of your emulators from one place: PS2, PSP, PS Vita and XBOX 360."""
+"""Game Loader: plays the games of your emulators from one place: PS2, PSP, PS3, PS Vita and XBOX 360."""
 
 APP_NAME = "Game Loader"
 APP_ID = "windows-portable-loader"

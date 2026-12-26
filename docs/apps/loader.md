@@ -7,9 +7,8 @@
 Game Loader plays the games of your emulators from one place. You see your games, choose one and play. The emulator
 stays out of sight.
 
-It plays PS2 games with PCSX2, PSP games with PPSSPP, PS Vita games with Vita3K and XBOX
-360 games with Xenia. The other systems follow, one at a time. Until then, each of
-them keeps its own manager.
+It plays PS2 games with PCSX2, PSP games with PPSSPP, PS3 games with RPCS3, PS Vita games with Vita3K and XBOX 360 games
+with Xenia. PS4 games follow. Until then, they keep their own manager.
 
 Game Loader is on the [portal](../portal.md)'s **Gaming** tab. **A** on its tile installs it, and then opens it. It is
 also in the Start menu, in the **Windows Portable Suite** folder. It opens full screen.
@@ -22,6 +21,7 @@ You need your own games. Put them in the folder of their system, in your user fo
 |---|---|---|
 | PS2 | `Games\PS2` | Disc images (ISO, CHD, CSO, ZSO or GZ) |
 | PSP | `Games\PSP` | Disc images (ISO, CSO or CHD), or folders with an `EBOOT.PBP` |
+| PS3 | `Games\PS3` | Disc games copied from your own discs, or `.pkg` files with their `.rap` license |
 | PS Vita | `Games\Vita` | `.vpk` or `.zip` files, dumped game folders, or `.pkg` files |
 | XBOX 360 | `Games\XBOX360` | Disc images (ISO or ZAR), unpacked discs with a `default.xex`, or Games on Demand and Arcade packages |
 
@@ -31,6 +31,10 @@ Game Loader makes these folders. On an SD card, make them yourself.
 [BIOS](https://pcsx2.net/docs/setup/bios) says how to dump it. Put the dump in `Games\PS2\BIOS`, with the files that
 came with it. Game Loader gives it to PCSX2. PSP and XBOX 360 games need no BIOS.
 
+**PS3 games need the firmware.** Download `PS3UPDAT.PUP` from
+[Sony's page](https://www.playstation.com/en-us/support/hardware/ps3/system-software/) and put it in `Games\PS3\Firmware`.
+RPCS3 gets it with the first game. That takes a minute or two.
+
 **PS Vita games need the firmware.** Vita3K installs it from two files, which you download from Sony:
 
 - [The system software](https://www.playstation.com/en-us/support/hardware/psvita/system-software/)
@@ -39,7 +43,7 @@ came with it. Game Loader gives it to PCSX2. PSP and XBOX 360 games need no BIOS
 Both files are named `PSP2UPDAT.PUP`. Rename one, and put both in `Games\Vita\Firmware`. Vita3K gets them with the first
 game. That takes a minute or two for each file.
 
-**PS Vita and XBOX 360 games need Microsoft's Visual C++ runtime.** Steam and most games install it
+**PS3, PS Vita and XBOX 360 games need Microsoft's Visual C++ runtime.** Steam and most games install it
 already. When it is missing, Game Loader says so. Then install
 [vc_redist.x64.exe](https://aka.ms/vs/17/release/vc_redist.x64.exe) from Microsoft.
 
@@ -52,14 +56,14 @@ Keep an XBOX 360 package in the folders the console made for it, such as `4D5307
 3. To quit, hold **View**, **LB** and **RB** together for two seconds.
 
 The first time, Game Loader downloads the emulator of that system and then starts the game. The download is about 4 to
-26 MB. The app checks it before it unpacks it.
+37 MB. The app checks it before it unpacks it.
 
 In a PS2 game, **View** and **Menu** together also end the game.
 
 Your games show under tabs. **Recent** has the games you played last. Each system has a tab of its own. A page holds
 twelve games. Move past the last game on the right for the next page.
 
-PSP and PS Vita games show their own picture. A PS2 disc has none, so the tile shows the title and the system. The title
+PSP, PS3 and PS Vita games show their own picture. A PS2 disc has none, so the tile shows the title and the system. The title
 comes from PCSX2's own list, once PCSX2 is installed. An XBOX 360 game also shows its title and its system. The strip
 under the games says when you last played the chosen game.
 
@@ -78,6 +82,19 @@ When the chip stays above 90 °C for half a minute, a warning shows over the gam
 
 Every entry in the row at the bottom also works by touch.
 
+## PS3 games
+
+A disc game is a folder with the file `PS3_DISC.SFB` and the folder `PS3_GAME`. It plays from where it is.
+
+A `.pkg` file is a game bought digitally, an update or an add-on. RPCS3 installs it in its own storage first. A package that
+is not installed yet is marked **New** and has the name of its file. **A** installs a game and then starts it. A large game takes minutes. An update or
+an add-on only installs. Install the game before its update.
+
+Put the `.rap` license of a game beside its `.pkg`. RPCS3 gets it before the game.
+
+The first start of a game can take minutes, because RPCS3 prepares it for the device. PS3 games ask a lot of a handheld.
+RPCS3's [compatibility list](https://rpcs3.net/compatibility) shows how each game runs.
+
 ## PS Vita games
 
 Vita3K plays only what it has installed in its own storage. A game in `Games\Vita` that it has not installed yet is marked
@@ -88,8 +105,11 @@ then press **A** on the game. Game Loader takes the key from the clipboard and d
 
 An update or an add-on shows as a tile of its own, such as **Lumines (update)**. **A** installs it, and the tile goes away.
 
-Your own files stay in `Games\Vita` when the game is installed. Vita3K does not need them anymore. To get the space back, press **X**
-on the game for its details, then **X Delete install files** twice. The game stays.
+## Get the space back
+
+The files of a PS Vita game, and the `.pkg` files of a PS3 game, stay where you put them when the game is installed. The
+emulator does not need them anymore. To delete them, press **X** on the game for its details, then **X Delete install
+files** twice. The game stays.
 
 ## Details of a game
 
@@ -98,7 +118,7 @@ on the game for its details, then **X Delete install files** twice. The game sta
 **Y Remove game** deletes the game from the device. The first press says what goes and how big it is. A second press
 within five seconds deletes it. Your saves stay. The title updates and add-ons of an XBOX 360 package stay too.
 
-For a PS Vita game, its updates, its add-ons and its files in `Games\Vita` go too.
+For a PS3 or PS Vita game, its updates, its add-ons and the files it was installed from go too. Your licenses stay.
 
 ## Emulators
 
@@ -108,7 +128,7 @@ For a PS Vita game, its updates, its add-ons and its files in `Games\Vita` go to
 |---|---|
 | Ready | You can play. |
 | Needs BIOS | Put the BIOS of your PS2 in `Games\PS2\BIOS`. |
-| Needs firmware | Put the two firmware files in `Games\Vita\Firmware`. |
+| Needs firmware | Put the firmware in `Games\PS3\Firmware` or `Games\Vita\Firmware`. |
 | Needs Visual C++ runtime | Install it from Microsoft, see [What you need](#what-you-need). |
 | Not installed | It installs with the first game you play. **A** installs it now. |
 | Update | This version of Game Loader brings another version. **A** installs it. |
@@ -122,6 +142,8 @@ There are no emulator settings here. Game Loader sets what matters itself, and t
 - **PCSX2:** no setup wizard, no updates of its own, no question when a game ends and no mouse pointer in a game. The
   first controller is player 1. The resolution is 3x the PS2's own, about 1080p.
 - **PPSSPP:** no notice of a newer version.
+- **RPCS3:** games full screen, no welcome window, no updates of its own and no question when a game ends. The first
+  controller is player 1. RPCS3 does not tell Discord what you play. The resolution stays the PS3's own, 720p.
 - **Vita3K:** games full screen, no welcome window, no updates of its own and no question when it closes. The resolution is
   2x the PS Vita's own, about 1080p. Vita3K does not tell Discord what you play.
 - **Xenia:** a profile named Player, when you have none. A game saves only to a profile. The profile stays on the device.
@@ -132,12 +154,14 @@ A newer emulator comes with a newer Game Loader.
 ## The managers
 
 Game Loader uses the same PCSX2 as [PCSX2 Manager](pcsx2.md) and the same PPSSPP as [PPSSPP Manager](ppsspp.md).
-It also uses the same Vita3K as [Vita3K Manager](vita3k.md) and the same Xenia as [Xenia Manager](xenia.md). So
-your saves are in both apps, and a setting you changed in a manager stays. Removing an emulator in one app removes it for
-the other too.
+It also uses the same RPCS3 as [RPCS3 Manager](rpcs3.md), the same Vita3K as [Vita3K Manager](vita3k.md) and the same
+Xenia as [Xenia Manager](xenia.md). So your saves are in both apps, and a setting you changed in a manager stays. Removing an
+emulator in one app removes it for the other too.
 
 The resolution of PS2 and PS Vita games is an exception. Game Loader changes the emulator's default to 3x for the PS2 and
 2x for the PS Vita. It leaves any other value.
+
+RPCS3 Manager also shows disc games that RPCS3 knows from another folder. Game Loader shows those in `Games\PS3`.
 
 PCSX2 Manager also changes what is on your memory cards. Game Loader does not do that.
 
@@ -149,7 +173,9 @@ installed.
 The strip under the games says why. The log has more, see [Files](#files).
 
 - **PS2 games need the BIOS:** see [What you need](#what-you-need).
-- **PS Vita games need the firmware:** see [What you need](#what-you-need).
+- **PS3 or PS Vita games need the firmware:** see [What you need](#what-you-need).
+- **A PS3 game has no valid PS3_DISC.SFB:** copy that file from the disc too, beside `PS3_GAME`.
+- **A PS3 game could not be installed:** the `.pkg` file may be damaged or not complete.
 - **A PS Vita game could not be installed:** the file may be damaged, or the license key is for another game.
 - **The Visual C++ runtime is missing:** see [What you need](#what-you-need).
 - **The emulator is already open:** close it first, then start the game.
@@ -185,5 +211,6 @@ It then gets a Start-menu entry and a Desktop shortcut. Afterward the installer 
 | `%LOCALAPPDATA%\windows-portable-suite\windows-portable-loader\windows-portable-loader.log` | The log |
 | `%LOCALAPPDATA%\windows-portable-suite\windows-portable-pcsx2\emulator\` | PCSX2, with your saves in `memcards\` and `sstates\` |
 | `%LOCALAPPDATA%\windows-portable-suite\windows-portable-ppsspp\emulator\` | PPSSPP, with your saves in `memstick\` |
+| `%LOCALAPPDATA%\windows-portable-suite\windows-portable-rpcs3\emulator\` | RPCS3, with the firmware in `dev_flash\` and your installed games and saves in `dev_hdd0\` |
 | `%LOCALAPPDATA%\windows-portable-suite\windows-portable-vita3k\emulator\` | Vita3K, with your firmware, games and saves in `portable\` |
 | `%LOCALAPPDATA%\windows-portable-suite\windows-portable-xenia\emulator\` | Xenia, with your profile and saves in `content\` |

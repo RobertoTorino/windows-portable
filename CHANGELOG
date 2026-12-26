@@ -1,3 +1,8 @@
+Changelog: 26-12-2026 10:17:26
+
+Added. RPCS3 is the fifth engine in Game Loader (apps/loader). What an emulator took is kept in engines/given.py, which Vita3K
+uses too.
+
 Changelog: 26-12-2026 09:32:05
 
 Added. Vita3K is the fourth engine in Game Loader (apps/loader). An engine can install a game in its emulator first

@@ -1,3 +1,10 @@
+Changelog: 26-12-2026 10:17:26
+
+Added. PS3 games, with RPCS3. Put them in Games\PS3, and Sony's PS3UPDAT.PUP in Games\PS3\Firmware. A disc game plays from
+its folder. A .pkg is marked New until RPCS3 has installed it. A installs it with its .rap license, and then starts the game.
+It uses the RPCS3 folder of RPCS3 Manager, so your games and saves are in both apps.
+Added. X Delete install files also deletes the .pkg files of an installed PS3 game.
+
 Changelog: 26-12-2026 09:57:14
 
 Release 0.4.0.

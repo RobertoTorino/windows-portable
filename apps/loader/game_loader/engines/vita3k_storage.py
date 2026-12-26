@@ -8,20 +8,18 @@ user puts them in Games\\Vita\\Firmware. Vita3K counts a part as installed when 
 Vita3K says nothing of a file that it could not use. What it installed shows in its storage. It puts an update of a game
 in that game's own folder.
 
-given.json beside Vita3K names the files that Vita3K took (path and stamp), so a firmware file, an update, an add-on or a
-package is given once, and again only when it is replaced."""
+What Vita3K took is remembered (given.py)."""
 
 from __future__ import annotations
 
-import json
 import os
 from collections.abc import Iterable, Iterator
 from pathlib import Path
 
+from . import given
 from .vita3k_install import PORTABLE
 from .vita_games import stamp
 
-GIVEN = "given.json"
 PARTS = (("vs0", "system software"), ("sa0", "font package"))       # what a game needs
 CONTENT = ("app", "patch", "addcont")                               # ux0's folders: games, updates, add-ons
 
@@ -61,23 +59,12 @@ def _folders(folder: Path) -> list[Path]:
         return []
 
 
-def _given(home: Path) -> dict[str, str]:
-    try:
-        data = json.loads((home / GIVEN).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-    return data if isinstance(data, dict) else {}
-
-
 def not_given(home: Path, paths: Iterable[Path]) -> list[Path]:
-    given = _given(home)
-    return [path for path in paths if given.get(os.path.normcase(str(path))) != stamp(path)]
+    return given.not_given(home, paths, stamp)
 
 
 def remember(home: Path, path: Path) -> None:
-    """*path* was given to Vita3K. OSError is the caller's."""
-    data = {**_given(home), os.path.normcase(str(path)): stamp(path)}
-    (home / GIVEN).write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    given.remember(home, path, stamp)
 
 
 def content(home: Path) -> dict[Path, frozenset[tuple[str, int, int]]]:
