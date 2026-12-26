@@ -1,3 +1,12 @@
+Changelog: 26-12-2026 05:10:00
+
+Added. tools/text_check.py checks the text of the suite, taken over from bc250-windows: spelling and grammar with
+LanguageTool, style with Vale, and the rules of tools/text_check/writing.md. It reads the wiki, the READMEs, the text in
+the windows and, new here, the messages of the PowerShell installers. It is not a CI check. On Windows it uses the podman
+and the Vale in WSL. Nexus Text Check (dev/textcheck) is its window.
+Fixed. A test of USB HD Cam (test_the_firmware_download) failed now and then in CI. It looked for the result just before
+the app had sent it. The app itself is not changed.
+
 Changelog: 26-12-2026 02:40:00
 
 Added. tools/check-release.ps1, the device test of a release, puts your own install back when you close the tested portal,

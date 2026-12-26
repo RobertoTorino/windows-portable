@@ -1,3 +1,7 @@
+Changelog: 26-12-2026 05:10:00
+
+Added. RefreshButton (widgets.py), a round refresh symbol for the title row, which Nexus Text Check uses.
+
 Changelog: 26-12-2026 02:40:00
 
 Added. nexus_shared, what Nexus Release Tool and Nexus Dashboard share beside core: the checkout's commit in the header

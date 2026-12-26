@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""ActionPill: an action as one of core's pills."""
+"""ActionPill: an action as one of core's pills. RefreshButton: a round refresh symbol for the title row."""
 
 from __future__ import annotations
 
-from bc250_core.theme import GREY
-from bc250_core.widgets import Pill
-from PyQt6.QtWidgets import QMenu
+from bc250_core.theme import GREY, muted
+from bc250_core.widgets import InfoButton, Pill, accent, current_theme
+from PyQt6.QtCore import Qt
+from PyQt6.QtWidgets import QMenu, QToolButton, QWidget
 
 
 class ActionPill(Pill):
@@ -36,4 +37,22 @@ class ActionPill(Pill):
             self.clicked.emit()
 
 
-__all__ = ["ActionPill"]
+class RefreshButton(QToolButton):
+    """A round refresh symbol of the InfoButton's size, for the right end of the title row."""
+
+    def __init__(self, tooltip: str = "Read again", parent: QWidget | None = None):
+        super().__init__(parent)
+        size = InfoButton.SIZE
+        off = muted(current_theme())
+        self.setText("↻")
+        self.setToolTip(tooltip)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setFixedSize(size, size)
+        self.setStyleSheet(
+            f"QToolButton {{ border:1px solid {accent()}; border-radius:{size // 2}px; color:{accent()}; "
+            "background:transparent; font-weight:800; padding:0 0 2px 0; }"
+            f"QToolButton:hover, QToolButton:focus {{ background:{accent()}; color:white; }}"
+            f"QToolButton:disabled {{ color:{off}; border-color:{off}; }}")
+
+
+__all__ = ["ActionPill", "RefreshButton"]

@@ -7,6 +7,7 @@ camera, Windows' prompt and the download."""
 from __future__ import annotations
 
 import re
+import threading
 import time
 
 from PyQt6.QtCore import QObject, QSettings, pyqtSignal
@@ -73,12 +74,13 @@ def make(qapp, tmp_path, **fakes):
 
 
 def settle(qapp, window) -> None:
-    """Until the window's workers are done and their signals arrived."""
+    """Until the window's workers are done and their signals arrived. A worker is no longer busy just before it sends
+    its result, so its thread has to end too."""
     end = time.monotonic() + 5
     while time.monotonic() < end:
         qapp.processEvents()
         if not window.camera_worker.busy and not window.firmware_worker.busy and not window.shot_worker.busy \
-                and not window.step:
+                and not window.step and not any(t.name.endswith("(_run)") for t in threading.enumerate()):
             qapp.processEvents()
             return
         time.sleep(0.01)

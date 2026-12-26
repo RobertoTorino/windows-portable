@@ -6,6 +6,7 @@
 -r dev/nrt/requirements-dev.txt
 -r dev/dash/requirements-dev.txt
 -r dev/shared/requirements-dev.txt
+-r dev/textcheck/requirements-dev.txt
 -r dev/itests/requirements-dev.txt
 -r portal/requirements-dev.txt
 -r apps/sftp/requirements-dev.txt   # paramiko: its tests import it

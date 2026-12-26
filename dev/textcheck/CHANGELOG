@@ -1,0 +1,5 @@
+Changelog: 26-12-2026 05:10:00
+
+Added. Nexus Text Check, a window around the suite's text check (tools/text_check.py), taken over from bc250-windows. It
+checks the whole suite, or a file or folder you choose, and lists the files worst first with each problem's line, text
+and suggestion. Start and Stop keep one LanguageTool server running for many checks. Nexus Dashboard has a tile for it.

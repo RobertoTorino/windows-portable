@@ -26,7 +26,8 @@ CI_BADGE = re.compile(r"^\[!\[[^\]]+\]\(https://github\.com/RobertoTorino/window
 
 def readmes() -> list[str]:
     names = subprocess.run(["git", "ls-files", "*README.md"], cwd=ROOT, capture_output=True, text=True).stdout.split()
-    return [name for name in names if (ROOT / name).is_file()]          # not one deleted in the working tree
+    # not one deleted in the working tree, nor the rule sets of Vale (others' work)
+    return [name for name in names if (ROOT / name).is_file() and not name.startswith("tools/text_check/styles/")]
 
 
 def family(license_file: Path) -> tuple[str, ...]:
