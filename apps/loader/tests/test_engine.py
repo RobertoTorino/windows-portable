@@ -21,7 +21,7 @@ def test_every_engine_says_what_the_window_needs():
     keys = [kind.key for kind in ENGINES]
     assert len(set(keys)) == len(keys)
     for kind in ENGINES:
-        assert re.fullmatch(r"[a-z0-9]+", kind.key) and kind.system and kind.name and kind.version and kind.size > 0
+        assert re.fullmatch(r"[a-z0-9]+", kind.key) and kind.system and kind.name and kind.release.version and kind.release.size > 0
         assert kind.games_home.parts[0] == "Games" and kind.saves_note
 
 

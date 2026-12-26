@@ -2,7 +2,7 @@
 """Shared fixtures: an offscreen QApplication with bc250_core from the checkout, and the settings and the suite's folders
 in a temp folder (never Windows' registry); and, as PPSSPP Manager's tests make them, PSP games made
 here: a PARAM.SFO written in the PSP's layout, disc images (a small ISO 9660 with /PSP_GAME, and the same ISO as a
-CSO), EBOOT.PBPs and PPSSPP's memory stick."""
+CSO), EBOOT.PBPs and PPSSPP's memory stick, and PS2 discs (an ISO with a SYSTEM.CNF)."""
 
 from __future__ import annotations
 
@@ -167,6 +167,50 @@ def make_memstick(stick: Path) -> Path:
     for name in ("PSP/GAME", "PSP/SAVEDATA", "PSP/SYSTEM"):
         (stick / name).mkdir(parents=True, exist_ok=True)
     return stick
+
+
+def ps2_iso_bytes(files: dict[str, bytes]) -> bytes:
+    """A small ISO 9660 with *files* in its root directory, as a PS2 DVD holds SYSTEM.CNF."""
+    sectors: dict[int, bytes] = {}
+    root_dir = 18
+    at = 19
+    records = [_record(b"\0", root_dir, SECTOR, True), _record(b"\x01", root_dir, SECTOR, True)]
+    for name, data in files.items():
+        records.append(_record(name.encode() + b";1", at, len(data), False))
+        for n in range(0, max(len(data), 1), SECTOR):
+            sectors[at] = data[n:n + SECTOR]
+            at += 1
+    sectors[root_dir] = b"".join(records)
+    pvd = bytearray(SECTOR)
+    pvd[0] = 1
+    pvd[1:6] = b"CD001"
+    pvd[156:156 + 34] = _record(b"\0", root_dir, SECTOR, True)
+    sectors[16] = bytes(pvd)
+    sectors[17] = b"\xff" + b"CD001"                    # the terminator
+    image = bytearray((max(sectors) + 1) * SECTOR)
+    for n, data in sectors.items():
+        image[n * SECTOR:n * SECTOR + len(data)] = data
+    return bytes(image)
+
+
+def system_cnf(boot: str = "cdrom0:\\SLUS_123.45;1", version: str = "1.00") -> bytes:
+    return f"BOOT2 = {boot}\r\nVER = {version}\r\nVMODE = NTSC\r\n".encode()
+
+
+def make_ps2_disc(path: Path, serial_file: str = "SLUS_123.45", version: str = "1.00") -> Path:
+    """A PS2 disc image on disk: an ISO whose SYSTEM.CNF boots *serial_file*."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    files = {"SYSTEM.CNF": system_cnf(f"cdrom0:\\{serial_file};1", version)}
+    path.write_bytes(ps2_iso_bytes(files))
+    return path
+
+
+def make_bios(folder: Path, name: str = "SCPH-70012.bin") -> Path:
+    """A BIOS dump, with a file that a dump brings beside it."""
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / name).write_bytes(b"\0" * 64)
+    (folder / name).with_suffix(".nvm").write_bytes(b"\0" * 16)
+    return folder / name
 
 
 @pytest.fixture(scope="session")

@@ -1,3 +1,10 @@
+Changelog: 26-12-2026 07:26:10
+
+Fixed. The wiki no longer has the banner that said that development is on hold (tools/mkdocs/overrides/main.html and its
+styles are gone).
+Added. PCSX2 is the second engine in Game Loader (apps/loader). What every emulator's installer does is in one file now,
+engines/release.py.
+
 Changelog: 26-12-2026 06:12:27
 
 Added. apps/loader, Game Loader: one app for the games of all emulators, with the emulators' engines inside it. PPSSPP is

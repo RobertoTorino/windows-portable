@@ -229,10 +229,10 @@ class MainWindow(PortableWindow):
         self.stack.setCurrentWidget(self.games_page)
         self.page = min(page, self.pages() - 1)
         entries = self.shown()[self.page * PER_PAGE:(self.page + 1) * PER_PAGE]
+        needs = {key: self.engines[key].needs() for key in {entry.game.system for entry in entries}}
         for tile, entry in zip(self.tiles, entries):
-            engine = self.engines[entry.game.system]
-            needs = engine.needs()
-            tile.show_entry(entry, engine.system, f"Needs {needs}" if needs else "")
+            need = needs[entry.game.system]
+            tile.show_entry(entry, self.engines[entry.game.system].system, f"Needs {need}" if need else "")
         for at, tile in enumerate(self.tiles):
             tile.setVisible(at < len(entries))
         self.marker.set_page(self.page, self.pages())
@@ -301,6 +301,8 @@ class MainWindow(PortableWindow):
         self.shelf.entries = result
         self.save()
         keys = {entry.game.key for entry in result}
+        if result and not before and self.tabs.current != RECENT and not self.shown():
+            self.tabs.select(result[0].game.system)     # the first look ever: a system that has games
         if keys != before:
             self.log.info(f"{len(result)} game(s) found.")
         if self.stack.currentWidget() is self.games_page:
@@ -329,10 +331,10 @@ class MainWindow(PortableWindow):
             self.say(f"{game.title} is no longer there. Press Y to look for games again.")
         elif engine.running():
             self.say(f"{engine.name} is already open. Close it first.")
+        elif engine.needs():                            # before a download that would not help yet
+            self.say(f"{engine.system} games need a {engine.needs()}. {engine.needs_help}")
         elif not engine.installed():
             self.install(engine, game)
-        elif engine.needs():
-            self.say(f"{engine.name} needs {engine.needs()} first. The Emulators page says how.")
         else:
             self.launch(engine, game)
 
@@ -412,7 +414,7 @@ class MainWindow(PortableWindow):
         if self.job == "install" and engine is not None:
             if self.stage:
                 return f"{engine.name}: {self.stage}"
-            got = f" {self.got / MB:.0f} of {engine.size / MB:.0f} MB" if self.got else ""
+            got = f" {self.got / MB:.0f} of {engine.release.size / MB:.0f} MB" if self.got else ""
             return f"Downloading {engine.name} {engine.version}…{got}"
         return f"Removing {self.job_game.title}…" if self.job and self.job_game is not None else ""
 
@@ -429,6 +431,7 @@ class MainWindow(PortableWindow):
             self.log.info(f"{engine.name} {result} installed.")
             self.prepare(engine)
             self.say(f"{engine.name} {result} is installed.")
+            self.look()                                 # the emulator may know the games' titles (PCSX2)
             if game is not None:
                 self.play_game(game)
             return
@@ -578,10 +581,10 @@ class MainWindow(PortableWindow):
         for key, card in self.cards.items():
             engine = self.engines[key]
             version, needs = engine.installed(), engine.needs()
-            if not version:
+            if needs:
+                card.show_state(f"Needs {needs}", engine.needs_help, attention=True)
+            elif not version:
                 card.show_state("Not installed", "It installs with the first game you play.")
-            elif needs:
-                card.show_state(f"Needs {needs}", f"Put it in {engine.games_home}.", attention=True)
             elif version != engine.version:
                 card.show_state("Update", f"{version} is installed. Press A for {engine.version}.", attention=True)
             else:

@@ -1,3 +1,11 @@
+Changelog: 26-12-2026 07:26:10
+
+Added. PS2 games, with PCSX2. Put them in Games\PS2, and the BIOS of your own PS2 in Games\PS2\BIOS. Game Loader installs
+PCSX2 with the first game and gives it the BIOS. A PS2 game shows its title and its system. It uses the PCSX2 folder of
+PCSX2 Manager, so your saves are in both apps.
+Added. A game whose system still needs something says so before the emulator is downloaded.
+Added. The first start opens the first system that has games.
+
 Changelog: 26-12-2026 07:09:18
 
 Release 0.1.0.

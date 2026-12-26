@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Game Loader: plays the games of your emulators from one place, PSP first."""
+"""Game Loader: plays the games of your emulators from one place: PS2 and PSP."""
 
 APP_NAME = "Game Loader"
 APP_ID = "windows-portable-loader"

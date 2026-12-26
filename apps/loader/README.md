@@ -6,7 +6,7 @@
 
 # Game Loader
 
-Plays the games of your emulators from one place. PSP games come first.
+Plays your PS2 and PSP games from one place. More systems follow.
 
 Made for the handheld in your hands: full screen, the controller moves the amber focus, B goes back, View (⧉) exits
 the app, and everything also works by touch. How to install and use it: [Game Loader in the wiki](https://robertotorino.github.io/windows-portable/apps/loader/).

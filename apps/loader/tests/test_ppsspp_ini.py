@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from game_loader.engines import ppsspp_ini as ini
+from game_loader.engines import inifile, ppsspp_ini as ini
 
 BOM = chr(0xFEFF)
 WRITTEN = (BOM + "[General]\r\nFirstRun = False\r\nCheckForNewVersion = True\r\n[Graphics]\r\nInternalResolution = 3\r\n")
@@ -30,7 +30,7 @@ def test_only_its_own_line_changes(tmp_path):
 
 
 def test_a_new_section_goes_at_the_end():
-    file = ini.IniFile(WRITTEN)
+    file = inifile.IniFile(WRITTEN)
     file.set("Sound", "GameVolume", "100")
     assert file.text() == WRITTEN + "[Sound]\r\nGameVolume = 100\r\n"
     assert file.get("Graphics", "internalresolution") == "3" and file.get("Sound", "None") is None

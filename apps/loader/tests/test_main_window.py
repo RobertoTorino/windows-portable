@@ -13,9 +13,9 @@ import pytest
 from bc250_core import portable
 from bc250_core.gamepad import Gamepad
 from bc250_core.portable import BACK, EXIT
-from conftest import make_disc, make_memstick
+from conftest import make_bios, make_disc, make_memstick, make_ps2_disc
 from game_loader import APP_ID, APP_NAME, EXE_NAME, INFO, LOGO_PATH, ROOT, __version__
-from game_loader.engines import EngineError, Ppsspp
+from game_loader.engines import EngineError, Pcsx2, Ppsspp, ps2_titles
 from game_loader.main_window import MainWindow
 
 
@@ -183,9 +183,10 @@ def test_what_keeps_a_game_from_starting(bench):
     b.psp.open = True
     b.press("accept")
     assert "already open" in b.window.strip.line.text()
-    b.psp.open, b.psp.needed = False, "BIOS"
-    b.press("accept")
-    assert "needs BIOS" in b.window.strip.line.text()
+    b.psp.open, b.psp.needed, b.psp.needs_help, b.psp.there = False, "BIOS", "Put it there.", ""
+    b.press("accept")                                           # said before a download that would not help yet
+    assert b.window.strip.line.text() == "PSP games need a BIOS. Put it there." and not b.psp.there
+    b.psp.there = "1.20.4"
     b.window.show_tab()
     assert b.window.tiles[0].badge == "Needs BIOS"
     b.psp.needed = ""
@@ -316,3 +317,46 @@ def test_icons_are_beside_the_package():
     assert LOGO_PATH.is_file() and LOGO_PATH.name == f"{APP_ID}.webp"
     assert (ROOT / "images" / f"{APP_ID}-128.png").is_file()
     assert re.fullmatch(r"[A-Za-z0-9-]+", EXE_NAME) and Path(ROOT).name == "loader"
+
+
+class Ps2(Pcsx2):
+    """PCSX2 without a download and without a program."""
+
+    there = ""
+
+    def installed(self):
+        return self.there
+
+    def running(self):
+        return False
+
+    def install(self, progress, say):
+        path = ps2_titles.path_of(self.home)
+        path.parent.mkdir(parents=True)
+        path.write_text('SLUS-21553:\n  name: "Lumines Plus"\n', encoding="utf-8")
+        self.there = self.version
+        return self.version
+
+
+def test_a_ps2_game_from_no_bios_to_its_title(qapp, tmp_path):
+    """The first look opens a system that has games; the BIOS is asked for before the download; PCSX2 brings the title."""
+    started, me = [], tmp_path / "me"
+    make_ps2_disc(me / "Games" / "PS2" / "disc.iso", "SLUS_215.53")
+    engines = [Psp(tmp_path / "psp", user_home=me, drives=lambda: []), Ps2(tmp_path / "ps2", user_home=me, drives=lambda: [])]
+    b = Bench.__new__(Bench)
+    b.qapp = qapp
+    b.window = MainWindow(gamepad=Gamepad(source_factory=FakePad), battery=lambda: None, engines=engines,
+                          home=tmp_path / "app", start=lambda command, cwd: started.append(command) or Process(),
+                          beside=lambda system, pid: None, chip_parts=lambda: [])
+    b.window.show()
+    b.window.start()
+    b.settle()
+    assert b.window.tabs.current == "ps2" and b.titles() == ["disc"] and b.window.tiles[0].badge == "Needs BIOS"
+    b.press("accept")
+    assert "Games\\PS2\\BIOS" in b.window.strip.line.text() and not engines[1].there and not started
+    make_bios(me / "Games" / "PS2" / "BIOS")
+    b.press("accept")
+    b.settle()
+    assert started[0][-1].endswith("disc.iso") and b.titles() == ["Lumines Plus"]
+    assert (tmp_path / "ps2" / "bios" / "SCPH-70012.bin").is_file()
+    b.window.close()

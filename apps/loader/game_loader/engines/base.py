@@ -8,8 +8,12 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from .. import folders
+
+if TYPE_CHECKING:
+    from .release import Release
 
 
 @dataclass(frozen=True)
@@ -33,17 +37,21 @@ class Engine:
     key = ""                            # "psp"
     system = ""                         # as the tabs and the tiles name it: "PSP"
     name = ""                           # the emulator: "PPSSPP"
-    version = ""                        # the release this version of the app installs
-    size = 0                            # its download, in bytes
+    release: Release                    # what this version of the app installs (release.py)
     games_home = Path()                 # Games\PSP, in the user's folder
+    needs_help = ""                     # what the user does about needs(), in a sentence or two
     saves_note = ""                     # where the saves are, for the Saves box
     # For play.run (core), while a game runs: what answers the emulator's own quit question, and what its windows need
     confirm: Callable[[int], int] | None = None
     windows: Callable[[int], str] | None = None
 
-    def __init__(self, home: Path, user_home: Path | None = None,
+    def __init__(self, home: Path | None = None, user_home: Path | None = None,
                  drives: Callable[[], list[Path]] = folders.removable_drives) -> None:
-        self.home, self.user_home, self.drives = home, user_home, drives
+        self.home, self.user_home, self.drives = home or self.release.default_home(), user_home, drives
+
+    @property
+    def version(self) -> str:
+        return self.release.version
 
     def folders(self) -> list[Path]:
         return folders.game_folders(self.games_home, self.user_home, self.drives)
@@ -56,11 +64,11 @@ class Engine:
         return None, None
 
     def program(self) -> Path:
-        raise NotImplementedError
+        return self.release.program(self.home)
 
     def installed(self) -> str:
-        """The installed version; "" without one."""
-        raise NotImplementedError
+        """The installed version; "" without one, "another build" when the emulator replaced itself."""
+        return "another build" if self.release.replaced(self.home) else self.release.installed(self.home)
 
     def needs(self) -> str:
         """What the user has to add before a game can start ("BIOS"); "" for nothing. The emulator is not in it: the
@@ -73,10 +81,10 @@ class Engine:
 
     def remove(self) -> None:
         """Deletes the emulator's program files. The saves stay."""
-        raise NotImplementedError
+        self.release.remove(self.home)
 
     def running(self) -> bool:
-        raise NotImplementedError
+        return self.release.running(self.home)
 
     def prepare(self) -> list[str]:
         """Sets what the app sets in the emulator's settings; what changed. Not while the emulator runs."""
@@ -92,3 +100,11 @@ class Engine:
     def saves(self) -> list[tuple[str, str]]:
         """The rows of the Saves box: what is there, and how many."""
         return []
+
+
+def count(folder: Path, suffix: str = "") -> int:
+    """What *folder* holds: its folders, or what ends in *suffix* (a save state has a picture beside it)."""
+    try:
+        return sum(1 for p in folder.iterdir() if (p.suffix.lower() == suffix if suffix else p.is_dir()))
+    except OSError:
+        return 0

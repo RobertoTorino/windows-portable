@@ -9,17 +9,14 @@ from collections.abc import Callable
 from pathlib import Path
 
 from . import ppsspp_ini, ppsspp_install, psp_games
-from .base import Engine, EngineError, Game
+from .base import Engine, Game, count
 
 
 class Ppsspp(Engine):
     key, system, name = "psp", "PSP", "PPSSPP"
-    version, size = ppsspp_install.VERSION, ppsspp_install.SIZE
+    release = ppsspp_install.RELEASE
     games_home = Path("Games") / "PSP"
     saves_note = "They are on PPSSPP's memory stick. They stay when you remove PPSSPP or a game."
-
-    def __init__(self, home: Path | None = None, **more) -> None:
-        super().__init__(home or ppsspp_install.emulator_home(), **more)
 
     @property
     def stick(self) -> Path:
@@ -37,23 +34,8 @@ class Ppsspp(Engine):
     def _own(game: Game) -> psp_games.Game:
         return psp_games.Game(game.file, game.title, game.code, game.version, game.file.suffix.lower().lstrip("."))
 
-    def program(self) -> Path:
-        return ppsspp_install.program(self.home)
-
-    def installed(self) -> str:
-        return ppsspp_install.installed(self.home)
-
     def install(self, progress: Callable[[int], None], say: Callable[[str], None]) -> str:
-        try:
-            return ppsspp_install.install(self.home, progress=progress, say=say)
-        except ppsspp_install.EmulatorError as error:
-            raise EngineError(str(error)) from error
-
-    def remove(self) -> None:
-        ppsspp_install.remove(self.home)
-
-    def running(self) -> bool:
-        return ppsspp_install.running(self.home)
+        return ppsspp_install.install(self.home, progress=progress, say=say)
 
     def prepare(self) -> list[str]:
         return ppsspp_ini.prepare(self.home)
@@ -80,12 +62,4 @@ class Ppsspp(Engine):
 
     def saves(self) -> list[tuple[str, str]]:
         psp = self.stick / "PSP"
-        return [("Saves", str(_count(psp / "SAVEDATA"))), ("Save states", str(_count(psp / "PPSSPP_STATE", ".ppst")))]
-
-
-def _count(folder: Path, suffix: str = "") -> int:
-    """What *folder* holds: its folders, or its files with *suffix* (a save state has a picture beside it)."""
-    try:
-        return sum(1 for p in folder.iterdir() if (p.suffix.lower() == suffix if suffix else p.is_dir()))
-    except OSError:
-        return 0
+        return [("Saves", str(count(psp / "SAVEDATA"))), ("Save states", str(count(psp / "PPSSPP_STATE", ".ppst")))]
