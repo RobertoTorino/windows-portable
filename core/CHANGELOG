@@ -1,3 +1,9 @@
+Changelog: 26-12-2026 14:33:30
+
+Fixed. An app opens again when the lock file of an earlier run was left behind. Windows can give that run's process number to
+another program of the same name, and the app then quit at once without a word. That happened to Nexus Website, while Nexus
+Dashboard had the number. An app now also removes its lock file when it ends (core/bc250_core/instance.py).
+
 Changelog: 26-12-2026 01:16:37
 
 Fixed. SUITE_MANUAL_URL is the wiki's new address, https://robertotorino.github.io/windows-portable/.

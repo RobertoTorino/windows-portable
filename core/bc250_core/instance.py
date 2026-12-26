@@ -12,7 +12,10 @@ A second launch does not open a second window: it asks the running instance to s
 Two launches at the same moment (a double-click on a Desktop icon that opens on one click) both find no running
 instance yet: the window and its socket take a while to appear. So the first launch also takes a lock file at once;
 a launch that finds it taken waits for that instance's socket instead of opening a second window. The lock goes
-with its process (Qt sees a dead holder's lock as stale).
+with its process. Qt sees a dead holder's lock as stale, but only by the holder's number and program name: a file left
+behind counts as held again once Windows gives that number to another program of the same name (every app that runs from
+the checkout is python.exe; Nexus Website did not open, 26-12-2026). So the lock is let go at the app's end, and on
+Windows a file nobody has open is taken away: its real holder keeps it open.
 
 On Wayland a window may only take the focus with an activation token; a launch from the menu or the Desktop gets
 one (XDG_ACTIVATION_TOKEN), and the second launch hands it to the running instance, which Qt then uses.
@@ -25,6 +28,7 @@ The apps that are not on bc250_core yet carry a copy of this file; tools/tests c
 
 from __future__ import annotations
 
+import atexit
 import json
 import os
 import time
@@ -115,6 +119,20 @@ def lock_path(name: str) -> str:
     return os.path.join(QDir.tempPath(), f"{name}.lock")
 
 
+def left_behind(path: str) -> bool:
+    """Takes away a lock file nobody holds. Windows only: a holder has the file open there, so it cannot be deleted;
+    elsewhere it always could be, and says nothing."""
+    if os.name != "nt":
+        return False
+    try:
+        os.unlink(path)
+    except FileNotFoundError:
+        return True
+    except OSError:
+        return False
+    return True
+
+
 def already_running(app_id: str, args: Sequence[str] = ()) -> bool:
     """True when this app already runs (or is starting) for this user; it has been asked to show its window and,
     with *args*, been given them."""
@@ -126,8 +144,9 @@ def already_running(app_id: str, args: Sequence[str] = ()) -> bool:
         return True
     lock = QLockFile(lock_path(name))
     lock.setStaleLockTime(0)            # never stale by age: only when its process is gone
-    if lock.tryLock(0):
+    if lock.tryLock(0) or (left_behind(lock_path(name)) and lock.tryLock(0)):
         _locks[name] = lock
+        atexit.register(lock.unlock)
         return False                    # the first launch: this one runs
     # Another launch holds the lock and is still building its window: hand over once its socket is up.
     end = time.monotonic() + STARTUP_WAIT_S

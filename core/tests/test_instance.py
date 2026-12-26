@@ -5,11 +5,13 @@ second launch handing over its arguments."""
 from __future__ import annotations
 
 import os
+import subprocess
 import sys
 import time
+from pathlib import Path
 
 import pytest
-from PyQt6.QtCore import QCoreApplication, QEvent, QObject
+from PyQt6.QtCore import QCoreApplication, QEvent, QLockFile, QObject
 from PyQt6.QtWidgets import QWidget
 
 from bc250_core import instance
@@ -123,6 +125,42 @@ def test_arguments_without_a_handler_or_malformed_only_show(qapp, monkeypatch):
     server.close()
     window.close()
     dispose(window)
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows: a holder keeps its lock file open")
+def test_a_lock_file_left_behind_does_not_count(qapp, monkeypatch):
+    """The file of an app that ended names a number Windows gave to another python.exe since: the app starts."""
+    app_id = f"bc250-test-left-{os.getpid()}"
+    name = instance.server_name(app_id)
+    lock = QLockFile(instance.lock_path(name))
+    assert lock.tryLock(0)
+    text = Path(instance.lock_path(name)).read_bytes()
+    lock.unlock()
+    Path(instance.lock_path(name)).write_bytes(text)            # this very process, alive, holds nothing
+    monkeypatch.setattr(instance, "STARTUP_WAIT_S", 0.2)
+    assert not instance.already_running(app_id)
+    assert instance._locks[name].isLocked()
+    assert not instance.left_behind(instance.lock_path(name))   # held now: it stays
+    instance._locks.pop(name).unlock()
+    assert not Path(instance.lock_path(name)).exists()
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows: a holder keeps its lock file open")
+def test_the_lock_goes_with_the_app_and_a_running_one_keeps_it(qapp, monkeypatch):
+    app_id = f"bc250-test-other-{os.getpid()}"
+    code = ("import sys\nfrom PyQt6.QtCore import QCoreApplication\nfrom bc250_core import instance\n"
+            "app = QCoreApplication([])\nprint(instance.already_running(sys.argv[1]), flush=True)\nsys.stdin.read()\n")
+    env = {**os.environ, "PYTHONPATH": str(Path(instance.__file__).parents[1])}
+    other = subprocess.Popen([sys.executable, "-c", code, app_id], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                             text=True, env=env)
+    path = Path(instance.lock_path(instance.server_name(app_id)))
+    try:
+        assert other.stdout.readline().strip() == "False"       # the first launch runs
+        monkeypatch.setattr(instance, "STARTUP_WAIT_S", 0.2)
+        assert instance.already_running(app_id) and path.exists()
+    finally:
+        other.communicate(timeout=20)
+    assert not path.exists()                                    # let go at its end
 
 
 def test_first_launch_takes_the_lock(qapp):

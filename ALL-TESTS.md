@@ -4,7 +4,7 @@
 
 Every test of the suite, by test folder: the test file, the test, how many cases a parametrized test runs, the time it took when that was 0.1 s or more, and what it checks (its docstring's first sentence, else its name). `tools/all_tests.py` writes this page from the tests, and CI fails when it is not the list of the tests as they are. The cases and the times are of one local pytest run of each folder (`tools/all_tests.py --run`), without the container and package setup each CI job has first; a test added since has none yet.
 
-1937 test functions (1937 cases counting the parametrized ones) in 22 test folders, and 17 installer tests.
+1939 test functions (1939 cases counting the parametrized ones) in 22 test folders, and 17 installer tests.
 
 ## Summary
 
@@ -22,7 +22,7 @@ Every test of the suite, by test folder: the test file, the test, how many cases
 | [apps/support](#appssupport) | 2 | 14 |  |
 | [apps/test](#appstest) | 7 | 68 |  |
 | [apps/upscale](#appsupscale) | 4 | 70 |  |
-| [core](#core) | 33 | 295 |  |
+| [core](#core) | 33 | 297 |  |
 | [dev/dash](#devdash) | 6 | 53 |  |
 | [dev/itests](#devitests) | 1 | 15 |  |
 | [dev/nrt](#devnrt) | 5 | 149 |  |
@@ -32,7 +32,7 @@ Every test of the suite, by test folder: the test file, the test, how many cases
 | [dev/website](#devwebsite) | 2 | 27 |  |
 | [portal](#portal) | 7 | 100 |  |
 | [tools](#tools) | 41 | 259 |  |
-| **All** | | **1937** | **0 s** |
+| **All** | | **1939** | **0 s** |
 
 The pytest runs together take the time above. The rest of a local CI run is the setup of each job (a venv on Python 3.12 with the job's own packages, once per test folder) and the jobs that are not pytest: the installer tests, the repository's rules and the portal's zip. A push runs the jobs of what it changed, not all of them.
 
@@ -1115,7 +1115,7 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 
 ## core
 
-295 tests in 33 files.
+297 tests in 33 files.
 
 | File | Test | Cases | Time | What it checks |
 |---|---|---|---|---|
@@ -1181,6 +1181,8 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 | `test_instance.py` | `test_launch_without_arguments_sends_the_plain_show_request` |  |  | Launch without arguments sends the plain show request. |
 | `test_instance.py` | `test_second_launch_hands_over_its_arguments` |  |  | Second launch hands over its arguments. |
 | `test_instance.py` | `test_arguments_without_a_handler_or_malformed_only_show` |  |  | Arguments without a handler or malformed only show. |
+| `test_instance.py` | `test_a_lock_file_left_behind_does_not_count` |  |  | The file of an app that ended names a number Windows gave to another python.exe since: the app starts. |
+| `test_instance.py` | `test_the_lock_goes_with_the_app_and_a_running_one_keeps_it` |  |  | The lock goes with the app and a running one keeps it. |
 | `test_instance.py` | `test_first_launch_takes_the_lock` |  |  | First launch takes the lock. |
 | `test_instance.py` | `test_launch_during_startup_waits_instead_of_opening_a_second_window` |  |  | Launch during startup waits instead of opening a second window. |
 | `test_keep.py` | `test_every_row_starts_as_delete_and_a_turns_it_to_keep_and_back` |  |  | Every row starts as delete and a turns it to keep and back. |
