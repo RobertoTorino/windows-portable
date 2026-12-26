@@ -15,19 +15,23 @@ from PyQt6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QWidget
 from bc250_core.portable import AMBER, BODY, DIM, TEXT, InfoPill, Pane, px, text_label
 
 ABOUT = (
-    "Health: how much of its rated life the drive has left, by the drive's own count. An NVMe drive reports how much "
-    "it has used; health is 100 minus that. At 0 % the drive has used its rated endurance: many drives keep working "
-    "long after that, but keep your backup current.\n\n"
-    "Power cycles: how often the drive was switched on. Power-on hours: how long it has run in all; the days count "
-    "full days only. Host reads and writes: how much data the handheld has read from and written to it in all.\n\n"
-    "Windows' storage driver gives these values of an NVMe drive to any user. A SATA drive's need an administrator, "
-    "so a SATA drive shows its specs only; a drive on USB and a memory card pass none on.\n\n"
-    "Speed: the PCIe link the drive runs at now. Board link: the most the port above it offers, when Windows says "
-    "(amber when that is less than the drive can do). Rated: the maker's read and write speeds, from SSD Check's "
-    "list of drives. Measured: X writes a test file of 1 GB to the drive, reads it back and deletes it; it shows what "
-    "the drive does in this handheld.\n\n"
-    "The app only reads the drive (the speed test's file aside): nothing on it changes. The serial number is never "
-    "read. Y reads the drives again; RB saves a screenshot in your Pictures folder.")
+    "• Health: how much of its rated life the drive has left, by its own count. An NVMe drive reports how much it "
+    "has used, and health is 100 minus that. At 0 % the drive has used its rated endurance. Many drives keep "
+    "working long after that, but keep your backup current.\n"
+    "• Power cycles: how often the drive was switched on.\n"
+    "• Power-on hours: how long it has run in all. The days count full days only.\n"
+    "• Host reads and writes: how much data the handheld has read from it and written to it in all.\n\n"
+    "Windows' storage driver gives these values of an NVMe drive to any user. For a SATA drive it wants an "
+    "administrator, so a SATA drive shows its specs only. A drive on USB and a memory card pass none on.\n\n"
+    "The speed rows:\n"
+    "• Speed: the PCIe link the drive runs at now.\n"
+    "• Board link: the most the port above it offers, when Windows says. It is amber when that is less than the "
+    "drive can do.\n"
+    "• Rated: the maker's read and write speeds, from SSD Check's list of drives.\n"
+    "• Measured: what the drive does in this handheld. X writes a test file of 1 GB to the drive, reads it back "
+    "and deletes it.\n\n"
+    "The app only reads the drive, apart from the speed test's file. The serial number is never read. Y reads the "
+    "drives again. RB saves a screenshot in your Pictures folder.")
 LEFT = ("Health", "Power cycles", "Power-on hours", "Power-on days", "Host reads", "Host writes")
 RIGHT = ("Firmware", "Interface", "Speed", "Board link", "Rated R / W MB/s", "Measured R / W MB/s")
 

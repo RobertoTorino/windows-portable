@@ -61,7 +61,7 @@ SHARPENING = (
     Setting("motion_threshold", "Motion threshold", (0.0, 1.0, 2.0, 3.0, 4.0, 6.0, 8.0),
             "Motion in output pixels per frame where the reduction starts."),
     Setting("motion_limit", "Motion limit", (8.0, 12.0, 16.0, 24.0, 32.0, 48.0),
-            "Motion where the reduction is complete; above the threshold."),
+            "Motion where the reduction is complete. It must be above the threshold."),
     Setting("motion_reduction", "Motion reduction", _steps(0.0, 1.0, 0.1),
             "Fraction of sharpening removed at and above the motion limit."),
 )
@@ -75,16 +75,16 @@ MODEL_E = (
     Setting("invert_motion_vectors", "Invert motion vectors", (False, True),
             "When the game's motion vectors come out mirrored."),
     Setting("motion_vector_front_end", "Motion vector front end", (False, True),
-            "Convert render-resolution motion vectors first. Used anyway when the game's vectors include the jitter; "
-            "otherwise NVIDIA's render-resolution path is faster."),
+            "Convert render-resolution motion vectors first. HelixSR does this anyway when the game's vectors "
+            "include the jitter. Otherwise NVIDIA's render-resolution path is faster."),
 )
 MORE = (
-    Setting("log_enabled", "helixsr.log", ON_OFF, "Write helixsr.log next to the DLL: attach it to a problem report."),
+    Setting("log_enabled", "helixsr.log", ON_OFF, "Write helixsr.log next to the DLL. Attach it to a problem report."),
     Setting("forwarding_dll", "Forwarding DLL", FORWARDING,
             "The DLL that serves FidelityFX effects other than upscaling (frame generation). default: "
             "amd_fidelityfx_dx12.original.dll if present, else amd_fidelityfx_framegeneration_dx12.dll."),
     Setting("upscaler_dll", "Second upscaler", ("", SECOND_UPSCALER_DLL),
-            "A second FidelityFX upscaler DLL (e.g. AMD's with FSR 4) listed after HelixSR in OptiScaler's menu. "
+            "A second FidelityFX upscaler DLL, such as AMD's with FSR 4. OptiScaler's menu lists it after HelixSR. "
             "default: HelixSR only. The OptiScaler page puts that DLL into a game's HelixSR folder."),
 )
 TABS = (("sharpening", "Sharpening", SHARPENING), ("model", "Model E", MODEL_E), ("more", "More", MORE))

@@ -238,7 +238,7 @@ class MainWindow(PortableWindow):
             if screen == "categories":
                 self.show_front()
             elif screen == "results" or self.ask("leave", self.quiz_pane.status,
-                                                  "Press B again to leave the round: it is lost."):
+                                                  "Press B again to leave the round. You lose it."):
                 self.quiz_pane.show_categories()
             return
         pane = self.panes[self.page]
@@ -485,7 +485,7 @@ class MainWindow(PortableWindow):
         if not (self.store.scores or self.store.trophies):
             status.setText("There are no scores to clear.")
             return
-        if self.ask("clear", status, "Press X again to remove every quiz score and trophy: it cannot be undone."):
+        if self.ask("clear", status, "Press X again to remove every quiz score and trophy. You cannot undo it."):
             self.store.clear()
             self.scores_pane.fill(self.store)
             status.setText("Scores and trophies removed.")

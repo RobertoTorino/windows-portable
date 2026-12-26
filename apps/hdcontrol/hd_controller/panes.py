@@ -26,85 +26,95 @@ from .drawing import ControllerView
 SYMBOLS = {"Triangle": "△", "Square": "□", "Cross": "✕", "Circle": "○"}
 
 CONTROLLER_INFO = (
-    "Your DualSense or DualSense Edge, as Windows has it: plugged in with a USB cable or paired over Bluetooth. "
-    "Windows lets you play with it as it is; this app looks after the controller itself: its battery, its firmware "
+    "Your DualSense or DualSense Edge, as Windows has it, plugged in with a USB cable or paired over Bluetooth. "
+    "Windows lets you play with it as it is. This app looks after the controller itself: its battery, its firmware "
     "and, on a DualSense Edge, its profiles.\n\n"
-    "Nothing is read from the controller before you press the A button (Read): then the app reads its firmware and "
-    "its profiles, and follows it (its battery, the reports a second). From then on it reads each controller as it "
-    "connects, until the app closes. With more than one controller connected, LB and RB choose the one the app "
-    "shows. The app needs no administrator and no driver: Windows gives every user the controller.\n\n"
-    "Reports is how many input reports a second the controller sends now: steady and high is a good connection; a "
+    "The app reads nothing from the controller before you press the A button (Read). Then it reads the firmware "
+    "and the profiles, and follows the battery and the reports a second. From then on it reads each controller as "
+    "it connects, until the app closes. With more than one controller connected, LB and RB choose the one the app "
+    "shows. The app needs no administrator and no driver, because Windows gives every user the controller.\n\n"
+    "Reports is how many input reports a second the controller sends now. Steady and high is a good connection. A "
     "low or jumpy number over Bluetooth points to interference or distance. The battery is what the controller "
     "reports, in tens of percent.")
 TEST_INFO = (
-    "The drawing follows your controller live: a button lights while you press it (the Edge's Fn and back buttons "
-    "too), the sticks move and the triggers fill as far as you pull them. A tap on a part names it. The drawing is the "
-    "app's own, with the face buttons in the colors of the first PlayStation pads.\n\n"
-    "The A button starts the test: from then on every button of every controller only lights the drawing, so the "
-    "controller you test does not move the app (its Circle is B, its Cross A). Hold B for two seconds to end the "
-    "test, or tap B Back in the row at the bottom.\n\n"
-    "The X button (Test vibration) runs the left motor, then the right one, almost a second each, and the drawing "
-    "shakes on that side: you should feel each on its own side. A motor that stays still while the drawing shakes is "
-    "worth a closer look.\n\n"
+    "The drawing follows your controller live. A button lights while you press it, the Edge's Fn and back buttons "
+    "too. The sticks move, and the triggers fill as far as you pull them. A tap on a part names it. The drawing is "
+    "the app's own, with the face buttons in the colors of the first PlayStation pads.\n\n"
+    "The A button starts the test. From then on every button of every controller only lights the drawing. So the "
+    "controller you test does not move the app, where its Circle is B and its Cross is A. Hold B for two seconds "
+    "to end the test, or tap B Back in the row at the bottom.\n\n"
+    "The X button (Test vibration) runs the left motor, then the right one, almost a second each. The drawing "
+    "shakes on that side, and you should feel each on its own side. A motor that stays still while the drawing "
+    "shakes is worth a closer look.\n\n"
     "The Y button (Light bar) gives the light bar the next color: Blue, Red, Green, Purple, White, Off, or as the "
-    "system sets it. The app sets it at once and again each time the controller connects while the app is open; the "
-    "controller forgets it when it disconnects, and Steam or a game may set another. Off saves some battery.")
+    "system sets it. The app sets it at once, and again each time the controller connects while the app is open. "
+    "The controller forgets it when it disconnects, and Steam or a game may set another. Off saves some battery.")
 FIRMWARE_INFO = (
-    "Controller updates are offered officially on a PS5 and in an app for Windows. This app sends the same firmware "
-    f"from {firmware.SOURCE}, over a USB cable. The controller checks the firmware's signature before it takes it.\n\n"
-    "The Y button (Check for an update) asks the update server for the latest version of each controller; with "
-    "Check when the app opens on (the Settings card), the app asks by itself, at most once a day. When a newer "
-    "version is out, the A button (Update) downloads it (about 1 MB) and keeps it, checks that it fits (the firmware "
-    "names the controller it is for, and it must be newer than the one the controller runs), saves a backup of the "
-    "Edge's profiles, and sends it. It asks for a second press first. It takes about half a minute; the controller "
-    "then restarts by itself and comes back with its new version.\n\n"
-    "Before it starts: connect the controller with a USB cable (the update does not go over Bluetooth), quit Steam "
-    "(Steam, Exit) and any other program that talks to the controller (the app names it and does not start while it "
-    "runs), and leave the cable in until the pane says the update is done. The update cannot be stopped: the View "
-    "button waits for it. The Bluetooth pairing does not survive it: remove the controller from Windows' Bluetooth "
-    "settings and pair it anew.\n\n"
-    "The X button (Use a file) sends a firmware file you have (FWUPDATE<target>.bin), for example one kept from the "
-    "update server before: the app checks it the same way and refuses one for another controller or one that is not "
-    "newer.\n\n"
+    "Sony offers controller updates on a PS5 and in an app for Windows. This app sends the same firmware from "
+    f"{firmware.SOURCE}, over a USB cable. The controller checks the firmware's signature before it takes it.\n\n"
+    "The Y button (Check for an update) asks the update server for the latest version of each controller. With "
+    "Check when the app opens on (the Settings card), the app asks by itself, at most once a day.\n\n"
+    "When a newer version is out, the A button (Update) asks for a second press. Then the app does this:\n"
+    "• It downloads the firmware (about 1 MB) and keeps it.\n"
+    "• It checks that it fits. The firmware names the controller it is for, and it must be newer than the one the "
+    "controller runs.\n"
+    "• It saves a backup of the Edge's profiles.\n"
+    "• It sends the firmware, which takes about half a minute. The controller then restarts by itself and comes "
+    "back with its new version.\n\n"
+    "Before it starts:\n"
+    "• Connect the controller with a USB cable. The update does not go over Bluetooth.\n"
+    "• Quit Steam (Steam, Exit) and any other program that talks to the controller. The app names it and does not "
+    "start while it runs.\n"
+    "• Leave the cable in until the pane says the update is done.\n\n"
+    "You cannot stop the update, and the View button waits for it. The Bluetooth pairing does not survive it. "
+    "Remove the controller from Windows' Bluetooth settings and pair it anew.\n\n"
+    "The X button (Use a file) sends a firmware file you have (FWUPDATE<target>.bin), for example one kept from "
+    "the update server before. The app checks it the same way. It refuses one for another controller, or one that "
+    "is not newer.\n\n"
     "The app knows the files that were on the update server on 23-10-2026 by their SHA-256 (target, version):\n"
     + "\n".join(f"{known.target:04X} {firmware.TARGET_NAMES.get(known.target, '')} "
                 f"{firmware.version_text(known.version)}: {digest}" for digest, known in firmware.KNOWN.items())
     + "\nA newer file from the update server works too; the pane then says the app does not know it yet. The "
     "controller checks its signature either way.")
 PROFILES_INFO = (
-    "The DualSense Edge keeps four profiles; Fn and Triangle, Square, Cross or Circle chooses one (Triangle is the "
-    "default profile). The rows show them as the controller reports them; the one the controller uses now says "
-    "Active, and follows when you switch with Fn. Under the rows, what the focused one sets: each stick's curve, each "
-    "trigger's range, and the buttons that send something other than themselves. A profile whose checksum does not "
-    "match is marked.\n\n"
-    "With the controller on the USB cable, the A button creates a profile in an empty slot (starting from the "
-    "default profile's settings) or edits one, and the X button clears one, on a second press. The default profile "
-    "(Fn + Triangle) is never changed. The app saves a backup of all four before every change and before a firmware "
-    "update; the Y button (Back up) saves one now, and LT (Read again) reads them anew, for example after you changed "
-    "them on a PS5. The backups are JSON files, exactly as the controller holds the profiles.\n\n"
-    "The controller applies a profile itself: after Fn + Square, a button you set to send another sends that one, "
-    "and the sticks follow their curves. A profile's trigger range is kept in it; whether Windows' games use it is "
-    "the controller's and the game's. The plain DualSense has no profiles.")
+    "The DualSense Edge keeps four profiles. Fn and Triangle, Square, Cross or Circle chooses one, and Triangle is "
+    "the default profile. The rows show them as the controller reports them. The one the controller uses now says "
+    "Active, and follows when you switch with Fn. A profile whose checksum does not match is marked.\n\n"
+    "Under the rows you see what the focused one sets:\n"
+    "• each stick's curve\n"
+    "• each trigger's range\n"
+    "• the buttons that send something other than themselves\n\n"
+    "With the controller on the USB cable, the A button creates a profile in an empty slot, or edits one. A new "
+    "one starts from the default profile's settings. The X button clears one, on a second press. The default "
+    "profile (Fn + Triangle) is never changed.\n\n"
+    "The app saves a backup of all four before every change and before a firmware update. The Y button (Back up) "
+    "saves one now. LT (Read again) reads the profiles anew, for example after you changed them on a PS5. The "
+    "backups are JSON files, exactly as the controller holds the profiles.\n\n"
+    "The controller applies a profile itself. After Fn + Square, a button you set to send another sends that one, "
+    "and the sticks follow their curves. The profile keeps a trigger range too. Whether Windows' games use it is "
+    "up to the controller and the game. The plain DualSense has no profiles.")
 EDITOR_INFO = (
-    "The A button gives the row with the focus its next value, the X button the one before. Name: the A button opens "
-    "a page to type it (up to 39 characters; R3 opens the touch keyboard). Sticks: each stick's curve (Default, "
-    "Quick, Precise, Steady, Digital or Dynamic) and its sensitivity, 0 to 10. A profile made on a PS5 says \"as it "
-    "is\": its curve stays exactly as it was until you change the curve or the sensitivity. Triggers: where on its "
-    "travel L2 and R2 start and stop counting, in steps of 5 %. Buttons: what each one sends, the back buttons "
-    "included: its own, another button, Options or the touchpad's click.\n\n"
-    "The Y button (Save to the controller) saves a backup of all four profiles, writes this one and reads it back to "
-    "check that the controller kept it. The B button goes back and saves nothing. The parts of a profile the app does "
-    "not show stay as the controller holds them.")
-NAME_TEXT = ("The profile's name: up to 39 characters. R3 (the right stick pressed) opens Windows' touch keyboard, or "
-             "closes it; the A button takes the name, the B button goes back without it.")
+    "The A button gives the row with the focus its next value, the X button the one before.\n\n"
+    "• Name: the A button opens a page to type it, up to 39 characters. R3 opens the touch keyboard.\n"
+    "• Sticks: each stick's curve (Default, Quick, Precise, Steady, Digital or Dynamic) and its sensitivity, 0 to "
+    "10. A profile made on a PS5 says \"as it is\". Its curve stays exactly as it was until you change the curve "
+    "or the sensitivity.\n"
+    "• Triggers: where on its travel L2 and R2 start and stop counting, in steps of 5 %.\n"
+    "• Buttons: what each one sends, the back buttons included. That is its own, another button, Options or the "
+    "touchpad's click.\n\n"
+    "The Y button (Save to the controller) saves a backup of all four profiles and writes this one. Then it reads "
+    "it back to check that the controller kept it. The B button goes back and saves nothing. The parts of a "
+    "profile the app does not show stay as the controller holds them.")
+NAME_TEXT = ("The profile's name, up to 39 characters. R3 (the right stick pressed) opens Windows' touch keyboard, "
+             "or closes it. The A button takes the name, and the B button goes back without it.")
 SETTINGS_INFO = (
     "Check when the app opens: the app asks the official update server for the latest firmware when it opens, at "
-    "most once a day, so the Firmware card knows it without a press. The A button switches it.\n\n"
-    "Show the introduction: the three short pages shown after the first controller was read.")
+    "most once a day. So the Firmware card knows it without a press. The A button switches it.\n\n"
+    "Show the introduction: the three short pages you saw after the first controller was read.")
 BROWSE_INFO = (
-    "Pick the firmware file (a .bin, FWUPDATE<target>.bin from the update server): the A button opens a place or a "
-    "folder, and picks a file; the B button goes a level up, and from the places back to the Firmware card. The app "
-    "checks the file before it asks for the second press that sends it.")
+    "Pick the firmware file. It is a .bin, such as FWUPDATE<target>.bin from the update server. The A button opens "
+    "a place or a folder, and picks a file. The B button goes a level up, and from the places back to the Firmware "
+    "card. The app checks the file before it asks for the second press that sends it.")
 
 
 def fill_grid(grid: QGridLayout, rows: Sequence[tuple[str, str]]) -> None:
@@ -367,9 +377,9 @@ def intro_steps(edge: bool) -> list[IntroStep]:
     Edge's profiles (or, on a DualSense, its battery)."""
     steps = [
         IntroStep("Your controller on the handheld",
-                  "Windows already lets you play with your controller. This app looks after the controller itself: "
-                  "it shows its battery and its firmware, keeps the firmware up to date and, on a DualSense Edge, "
-                  "shows its profiles.", ("ps", "touchpad", "lightbar")),
+                  "Windows already lets you play with your controller. This app looks after the controller itself. "
+                  "It shows its battery and its firmware, and keeps the firmware up to date. On a DualSense Edge "
+                  "it also shows the profiles.", ("ps", "touchpad", "lightbar")),
         IntroStep("Up-to-date firmware",
                   "Controllers get better with firmware updates, offered officially only on a PS5 and in an app for "
                   "Windows. This app gets the same firmware from the official update server and puts it on the "
@@ -443,8 +453,8 @@ def spec_text(live: Sequence[tuple[str, str]], product: int) -> str:
             sources.append(fact.source)
         lines.append(f"{fact.name}: {fact.value} [{sources.index(fact.source) + 1}]")
     if not facts:
-        lines.append("The app has no specifications of this model yet: only facts from an official source go in.")
-    lines += ["", "Not in the drawing (the controller does not report these)"]
+        lines.append("The app has no specifications of this model yet. Only facts from an official source go in.")
+    lines += ["", "Not in the drawing, because the controller does not report these"]
     lines += [f"{part.name} ({part.where}): {part.what}" for part in specs.parts(product)]
     if sources:
         lines += ["", "Sources"] + [f"{index}. {name}: {url}" for index, (name, url) in enumerate(sources, 1)]

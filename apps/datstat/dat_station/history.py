@@ -29,15 +29,15 @@ CONSOLES = (
             "influential game libraries in history."),
     Console("Sony PSX (2003)", "160M sold",
             "3,482 titles,\nNatively backward compatible with more than 99% of the entire physical PS1 disc library.",
-            "A hybrid consumer electronics device released by Sony in Japan on December 13, 2003. It uniquely "
-            "combined a fully functional PlayStation 2 console with a digital video recorder (DVR) and television "
-            "tuner. PS2's Emotion Engine CPU and Graphics Synthesizer was integrated into the device. With an "
-            "internal IDE hard drives of 160GB for the 5000 series and 250GB for the 7000 series, allowing users "
-            "to record television broadcasts and burn them onto writable DVDs. It was the very first Sony device "
-            "to feature the XrossMediaBar (XMB) graphical user interface, which later became the standard menu "
-            "system for the PlayStation Portable (PSP) and PlayStation 3 (PS3). Japan Exclusive: High launch "
-            "prices (79,800 to 99,800 yen) and hardware reliability issues led to sluggish long-term sales, "
-            "prompting Sony to cancel planned international releases."),
+            "A hybrid consumer electronics device released by Sony in Japan on December 13, 2003. It combined a "
+            "fully functional PlayStation 2 console with a digital video recorder (DVR) and a television tuner. "
+            "The PS2's Emotion Engine CPU and Graphics Synthesizer were integrated into the device. Its internal "
+            "IDE hard drive held 160 GB in the 5000 series and 250 GB in the 7000 series. Users could record "
+            "television broadcasts and burn them onto writable DVDs. It was the very first Sony device with the "
+            "XrossMediaBar (XMB) graphical user interface. That later became the standard menu system of the "
+            "PlayStation Portable (PSP) and PlayStation 3 (PS3). It was sold in Japan only. High launch prices "
+            "(79,800 to 99,800 yen) and hardware reliability issues led to sluggish long-term sales, so Sony "
+            "canceled the planned international releases."),
     Console("PlayStation Portable (2004)", "82.5M sold",
             "2,277 titles\nDigital library of PS1 Classics with over 1,300 digital PS1 legacy games.",
             "Sony's first handheld delivered console-style experiences on the go, multimedia features, and "

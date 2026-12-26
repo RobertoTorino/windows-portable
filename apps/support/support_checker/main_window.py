@@ -161,8 +161,8 @@ class MainWindow(PortableWindow):
                 ("Waiting for a restart", "yes: an update takes effect then" if windows.restart else "no"),
                 ("Newest update installed", windows.last_update or "not known")]
         self.windows_pane.fill(rows, {
-            "Restart to update": "An update waits for a restart: restart the handheld to finish it.",
-            "Update late": f"The newest update Windows installed is more than {checks.UPDATE_DAYS} days old: open "
+            "Restart to update": "An update waits for a restart. Restart the handheld to finish it.",
+            "Update late": f"The newest update Windows installed is more than {checks.UPDATE_DAYS} days old. Open "
                            "Settings, Windows Update.",
             "Unknown": "Windows did not say which updates it installed.",
         }.get(status, "Windows is up to date, as far as Windows Update says."))
@@ -181,7 +181,7 @@ class MainWindow(PortableWindow):
                                 f"{len(installed)} installed, up to date", DOT if updates else DIM)
         self.apps_pane.summary.setText(
             "The installed apps against the portal's versions." if report.manifest is not None else
-            "The portal is not installed: there is no list of the suite's apps to compare with.")
+            "The portal is not installed, so there is no list of the suite's apps to compare with.")
         self.apps_pane.list.set_items([(s.app.key, f"{s.app.name}: {self.app_text(s)}") for s in report.apps])
         self.apps_pane.status.setText("")
 

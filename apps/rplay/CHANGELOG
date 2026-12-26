@@ -1,3 +1,10 @@
+Changelog: 26-12-2026 15:18:59
+
+Fixed. The text in the app's window is easier to read, after tools/text_check/writing.md. The information windows
+have short sentences and lists, and the messages say one thing at a time.
+Fixed. Without its native core the app says to install Remote Play again in the portal. It named install.sh, which
+Windows does not have.
+
 Changelog: 26-12-2026 14:50:33
 
 Release 1.1.2.

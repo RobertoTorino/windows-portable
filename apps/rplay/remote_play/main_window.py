@@ -60,59 +60,77 @@ AUDIO_DELAY_STEPS = (0, 50, 100, 150, 200, 300, 500)                         # m
 OPTION_ROWS = ("resolution", "fps", "bitrate", "screen", "audio_delay", "low_latency")
 
 CONSOLES_INFO = (
-    "The PS4 and PS5 consoles on this network. The X button searches the network: every console with Remote Play "
-    "on (Settings > System > Remote Play > Enable Remote Play) that is on, or in rest mode, answers. A console the "
-    "search does not find (in another part of the network) is searched at its address: the A button on the address "
-    "row changes it, the Y button searches it.\n\n"
-    "The A button on a console chooses it on the Register card, or goes to it on My consoles when this handheld is "
-    "registered with it. Windows may ask once whether Remote Play may use the network: allow it for private networks.")
+    "The PS4 and PS5 consoles on this network. The X button searches the network. A console answers when it is on "
+    "or in rest mode, and has Remote Play on. That setting is Settings > System > Remote Play > Enable Remote "
+    "Play.\n\n"
+    "The search does not find a console in another part of the network. Search that one at its address. The A "
+    "button on the address row changes it, and the Y button searches it.\n\n"
+    "The A button on a console chooses it on the Register card. When this handheld is registered with it, the A "
+    "button goes to it on My consoles. Windows may ask once whether Remote Play may use the network. Allow it for "
+    "private networks.")
 REGISTER_INFO = (
     "Registering lets this handheld wake the console and start Remote Play with it, as the PSN account it is "
     "registered for. It needs the console, your PSN account ID and the PIN the console shows.\n\n"
-    "The account ID is not shown anywhere on PlayStation: the sign-in row opens the PlayStation sign-in in the "
-    "browser. Sign in with the account you use on the console; the sign-in ends on a page that only says "
-    "\"redirect\". Copy that page's address from the address bar, and the app takes it from there by itself: it sends "
-    "the code in it to PSN once, keeps only the account ID, and fills it in. The code works for a few minutes.\n\n"
-    "The PIN: on a PS5 under Settings > System > Remote Play > Link Device, on a PS4 under Settings > Remote Play "
-    "Connection Settings > Add Device. The X button registers while the console shows it.")
+    "PlayStation does not show the account ID anywhere, so the app gets it for you:\n"
+    "• The sign-in row opens the PlayStation sign-in in the browser. Sign in with the account you use on the "
+    "console.\n"
+    "• The sign-in ends on a page that only says \"redirect\". Copy that page's address from the address bar.\n"
+    "• The app takes it from there by itself. It sends the code in the address to PSN once, keeps only the account "
+    "ID, and fills it in.\n\n"
+    "The code works for a few minutes.\n\n"
+    "The console shows the PIN here:\n"
+    "• PS5: Settings > System > Remote Play > Link Device\n"
+    "• PS4: Settings > Remote Play Connection Settings > Add Device\n\n"
+    "The X button registers while the console shows it.")
 MINE_INFO = (
-    "The consoles this handheld is registered with. The A button plays one: it wakes the console when it rests "
-    "(about 20 seconds), then streams it full screen, the handheld's controls as the console's controller. To end the "
-    "stream, hold View, LB and RB together, or touch and hold the screen. The X button opens the console's page: "
-    "waking, a test, the stream's settings, the login passcode, its Steam entry, rest mode and removing it.\n\n"
-    "Waking from rest mode needs the console's rest-mode settings: PS5, Settings > System > Power Saving > Features "
-    "Available in Rest Mode, Stay Connected to the Internet and Enable Turning On PS5 from Network; PS4, Settings > "
-    "Power Saving Settings > Set Features Available in Rest Mode, the same two.")
+    "The consoles this handheld is registered with.\n\n"
+    "The A button plays one. It wakes the console when it rests, which takes about 20 seconds. Then it streams the "
+    "console full screen, with the handheld's controls as its controller. To end the stream, hold View, LB and RB "
+    "together, or touch and hold the screen.\n\n"
+    "The X button opens the console's page. There you wake it, test it, change the stream's settings and the login "
+    "passcode, add it to Steam, put it in rest mode or remove it.\n\n"
+    "Waking from rest mode needs two settings on the console, Stay Connected to the Internet and Enable Turning On "
+    "PS5 from Network. On a PS4 it is the same two. You find them here:\n"
+    "• PS5: Settings > System > Power Saving > Features Available in Rest Mode\n"
+    "• PS4: Settings > Power Saving Settings > Set Features Available in Rest Mode")
 CONSOLE_INFO = (
-    "The A button acts on the row the focus is on. Wake turns the console on from rest mode. Test session starts a "
-    "session and closes it again, which proves the registration; Test stream also runs the stream for five seconds "
-    "without showing it, which proves the network and the decoding.\n\n"
-    "The stream's settings step to their next value: the resolution and the bitrate (Automatic: 1080p at 15 Mbit/s "
-    "from a PS5 or a PS4 Pro, 720p at 10 Mbit/s from a PS4, which streams 720p at most), the frame rate, how the "
-    "picture fills the screen, how much later the sound plays (to meet a late picture) and low latency (a shorter "
-    "sound buffer). They count from the next stream.\n\n"
-    "In Steam adds the console to Steam's library, to play it from there: Steam closes for it and starts again. Y "
-    "takes it out again, on a second press. Rest mode and Remove ask for a second press.")
+    "The A button acts on the row the focus is on.\n\n"
+    "• Wake turns the console on from rest mode.\n"
+    "• Test session starts a session and closes it again. That proves the registration.\n"
+    "• Test stream also runs the stream for five seconds without showing it. That proves the network and the "
+    "decoding.\n"
+    "• In Steam adds the console to Steam's library, to play it from there. Steam closes for it and starts again. "
+    "Y takes it out again, on a second press.\n"
+    "• Rest mode and Remove ask for a second press.\n\n"
+    "The stream's settings step to their next value, and count from the next stream:\n"
+    "• The resolution and the bitrate. Automatic is 1080p at 15 Mbit/s from a PS5 or a PS4 Pro. From a PS4 it is "
+    "720p at 10 Mbit/s, because a PS4 streams 720p at most.\n"
+    "• The frame rate, and how the picture fills the screen.\n"
+    "• How much later the sound plays, to meet a late picture.\n"
+    "• Low latency, a shorter sound buffer.")
 HISTORY_INFO = (
-    "The games played through the app and how long, counted while a console streams to this handheld (from Steam "
-    "too): the console is asked what it runs every 30 seconds. Play on the console itself is not seen. Kept only on "
-    "this handheld; the X button forgets it all, on a second press.")
+    "The games you played through the app, and for how long. The app counts while a console streams to this "
+    "handheld, from Steam too. It asks the console every 30 seconds what it runs. It does not see what you play on "
+    "the console itself.\n\n"
+    "The app keeps this only on this handheld. The X button forgets it all, on a second press.")
 SETTINGS_INFO = (
-    "The A button changes a setting. Personal details: the account ID, the online ID and the consoles' addresses, "
-    "masked on the screen (only their end shows) until shown here; the log always masks them. The last row shows the "
-    "app's log: the d-pad scrolls it, the B button goes back.")
+    "The A button changes a setting.\n\n"
+    "Personal details are the account ID, the online ID and the consoles' addresses. The screen shows only their "
+    "end until you show them here. The log always masks them.\n\n"
+    "The last row shows the app's log. The d-pad scrolls it, and the B button goes back.")
 
 # The field pages: (title, what it is for, hidden, placeholder, longest)
 FIELDS = {
     "address": ("Console's address", "The console's IP address, for a console the network search does not find. The "
                 "console shows it under Settings > Network, View Connection Status.", False, "192.168.1.20", 253),
-    "account": ("PSN account ID", "Your PSN account ID: the number, or the 12-character code that ends with =. The "
-                "sign-in row on the Register card fills it in for you.", False, "", 24),
-    "pin": ("PIN", "The 8 digits the console shows: a PS5 under Settings > System > Remote Play > Link Device, a PS4 "
-            "under Settings > Remote Play Connection Settings > Add Device. Used once, never saved.", False,
+    "account": ("PSN account ID", "Your PSN account ID. That is the number, or the 12-character code that ends "
+                                  "with =. The sign-in row on the Register card fills it in for you.", False, "", 24),
+    "pin": ("PIN", "The 8 digits the console shows. On a PS5, look under Settings > System > Remote Play > Link "
+                   "Device. On a PS4, look under Settings > Remote Play Connection Settings > Add Device. Used "
+                   "once, never saved.", False,
             "1234 5678", 9),
-    "passcode": ("Login passcode", "The 4-digit login passcode of the PSN account on {console}, when the account has "
-                 "one; empty when it has none. Kept with the console's keys.", True, "", 4),
+    "passcode": ("Login passcode", "The 4-digit login passcode of the PSN account on {console}. Leave it empty "
+                                   "when the account has none. The app keeps it with the console's keys.", True, "", 4),
 }
 
 
@@ -361,7 +379,7 @@ class MainWindow(PortableWindow):
         """The list's first row, or the pane's card while the list is empty (its status says why)."""
         if not pane.list.focus(""):
             if pane is self.mine_pane:
-                pane.status.setText("No console registered yet: the Register card registers one.")
+                pane.status.setText("No console registered yet. The Register card registers one.")
             elif pane is self.history_pane:
                 pane.status.setText("Nothing played yet: A on a console of My consoles plays it.")
             self.cards[pane].setFocus()
@@ -508,7 +526,7 @@ class MainWindow(PortableWindow):
         """*work* off the window's thread, *text* on the pane's status line meanwhile; while another step runs, the
         status says so."""
         if self.worker.busy:
-            pane.status.setText("Still busy with the step before: a moment.")
+            pane.status.setText("Still busy with the step before. One moment.")
             return False
         self.job, self.job_console = job, console
         self.job_pane = pane
@@ -611,7 +629,7 @@ class MainWindow(PortableWindow):
     def search_address(self) -> None:
         address = self.address()
         if not address:
-            self.consoles_pane.status.setText("Fill in the address first: the A button on its row.")
+            self.consoles_pane.status.setText("Fill in the address first. The A button on its row does that.")
             self.consoles_pane.list.focus("address")
             return
         self.one_address = True
@@ -651,8 +669,8 @@ class MainWindow(PortableWindow):
         self.register_pane.list.set_items(rows)
         ready = chosen is not None and account and self.pin
         self.register_card.set_text("Ready: X registers." if ready else "This handheld with a console.")
-        self.register_pane.summary.setText("The console, your PSN account ID and the console's PIN; then the X "
-                                           "button.")
+        self.register_pane.summary.setText("Fill in the console, your PSN account ID and the console's PIN. Then "
+                                           "press the X button.")
         self.update_legend()
 
     def register_row(self, key: str) -> None:
@@ -683,7 +701,7 @@ class MainWindow(PortableWindow):
             return
         self.signing_in = True
         self.clipboard_before = QGuiApplication.clipboard().text()
-        pane.status.setText("Sign in in the browser. On the page that says \"redirect\", copy its address: the app "
+        pane.status.setText("Sign in in the browser. On the page that says \"redirect\", copy its address. The app "
                             "takes it from there.")
         self.note("The PlayStation sign-in opened in the browser.")
 
@@ -720,7 +738,7 @@ class MainWindow(PortableWindow):
         try:
             account_id = parse_account_id(self.account())
         except ValueError:
-            pane.status.setText("Fill in your PSN account ID first: the sign-in row, or the Account ID row.")
+            pane.status.setText("Fill in your PSN account ID first, with the sign-in row or the Account ID row.")
             return
         try:
             pin = parse_pin(self.pin)
@@ -796,10 +814,10 @@ class MainWindow(PortableWindow):
         """The clipboard's text into the page's field (copied in a browser on the device)."""
         text = QGuiApplication.clipboard().text().strip()
         if not text:
-            self.field_pane.status.setText("The clipboard is empty: copy the text on this device first.")
+            self.field_pane.status.setText("The clipboard is empty. Copy the text on this device first.")
             return
         self.field_pane.field.setText(text)
-        self.field_pane.status.setText("The text is in the field: the A button keeps it.")
+        self.field_pane.status.setText("The text is in the field. The A button keeps it.")
 
     # The My consoles card
 
@@ -849,7 +867,7 @@ class MainWindow(PortableWindow):
         console = self.registered_console(self.mine_pane.list.focused())
         if console is None:
             self.mine_pane.status.setText("Put the focus on a console first." if self.registered else
-                                          "No console registered yet: the Register card registers one.")
+                                          "No console registered yet. The Register card registers one.")
         return console
 
     def play(self) -> None:
@@ -858,7 +876,7 @@ class MainWindow(PortableWindow):
         if console is None:
             return
         if self.worker.busy:
-            self.mine_pane.status.setText("Still busy with the step before: a moment.")
+            self.mine_pane.status.setText("Still busy with the step before. One moment.")
             return
         name = self.shown(console.nickname or console.address)
         stop = threading.Event()
@@ -955,14 +973,14 @@ class MainWindow(PortableWindow):
         elif key == "steam":
             self.steam_entry(remove=False)
         elif key == "rest":
-            if self.ask(f"rest:{console.key}", pane, self.shown(f"Press A again to put {name} in rest mode: a game on "
-                                                                "it stops.")):
+            if self.ask(f"rest:{console.key}", pane, self.shown(f"Press A again to put {name} in rest mode. A game "
+                                                                "on it stops.")):
                 self.run("rest", pane, lambda: self.ops.rest_mode(console), f"Putting {name} in rest mode …",
                          console.key)
         elif key == "remove":
             steam_too = " Its Steam entry goes too: Steam closes for it." if console.key in self.in_steam else ""
-            if self.ask(f"remove:{console.key}", pane, self.shown(f"Press A again to remove {name}: to use it again, "
-                                                                  f"register again.{steam_too}")):
+            if self.ask(f"remove:{console.key}", pane, self.shown(f"Press A again to remove {name}. To use it "
+                                                                  f"again, register again.{steam_too}")):
                 self.remove(console)
 
     def steam_entry(self, remove: bool) -> None:
@@ -1039,7 +1057,7 @@ class MainWindow(PortableWindow):
         self.settings.setValue(SHOWN_KEY, "off" if self.revealed else "on")
         self.show_all()
         self.settings_pane.status.setText("Personal details are shown." if self.revealed else
-                                          "Personal details are hidden: only their end shows.")
+                                          "Personal details are hidden. Only their end shows.")
 
     def log_lines(self) -> list[str]:
         if self.log_path is None:

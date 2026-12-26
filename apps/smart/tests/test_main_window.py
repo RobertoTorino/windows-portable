@@ -320,7 +320,7 @@ def test_start_with_windows_needs_the_installed_app(qapp, tmp_path, monkeypatch)
     window = make(qapp, tmp_path)
     into(window, window.start_card, "autostart")
     act(window, monkeypatch, "accept")
-    assert "install it from the portal" in window.start_pane.status.text()
+    assert "Install it from the portal" in window.start_pane.status.text()
     assert not (tmp_path / "Startup").exists()
     window.close()
     made = []

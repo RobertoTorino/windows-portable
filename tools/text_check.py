@@ -75,10 +75,11 @@ WORDS = {
 }
 _WORD = re.compile(r"\b(" + "|".join(WORDS) + r")\b", re.IGNORECASE)
 _MANUAL_BY_HAND = re.compile(r"\bmanual (value|mode|fan|speed|step|setting|\d)|\bmanual\b[^.]*%", re.IGNORECASE)
-_SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=[A-Z\"'(*\[])")
+_SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=[A-Z\"'(*\[])|\n+(?=• )|\n\n+")    # in a window a "• " line is a list item
 _FENCE = re.compile(r"^\s*(```|~~~)")
 _SKIP_LINE = re.compile(r"^\s*(#|<!--|!\[|\[!\[|!!!|\?\?\?|\|\s*-{3}|-{3,}\s*$|<[a-z/])")
 _BULLET = re.compile(r"^\s*(?:[-*+]|\d+\.)\s+")
+_ITEM = re.compile(r"^• (?:[^.:]{1,80}: )?")          # the same in a window, where nothing is bold
 _LEAD = re.compile(r"^\*\*[^*]{1,80}\*\*:?\s*")     # a list item's bold name, with its colon
 _MID_COLON = re.compile(r":\s+(?=[a-z*\[])")
 _PAREN = re.compile(r"\(([^()]*)\)")
@@ -325,6 +326,7 @@ def check_rules(path: str, line: int, passage: str) -> list[Problem]:
     found = []
     passage = _LEAD.sub("", plain(passage).strip())
     for sentence in _SENTENCE_END.split(passage):
+        sentence = _ITEM.sub("", sentence)
         short = sentence if len(sentence) <= 160 else sentence[:157] + "..."
         count = len(sentence.split())
         if count > LONG_WORDS:

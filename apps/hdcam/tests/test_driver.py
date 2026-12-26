@@ -51,7 +51,7 @@ def test_the_elevated_command_of_the_installed_program(monkeypatch):
 def test_what_each_outcome_says():
     assert driver.ask(BOOT, run=lambda command: driver.BOUND) == ""
     assert "declined" in driver.ask(BOOT, run=lambda command: driver.ERROR_CANCELLED)
-    assert "not the camera's boot loader" in driver.ask(BOOT, run=lambda command: driver.NOT_A_BOOT_LOADER)
+    assert "no longer the camera's boot loader" in driver.ask(BOOT, run=lambda command: driver.NOT_A_BOOT_LOADER)
     assert "code 3" in driver.ask(BOOT, run=lambda command: driver.FAILED)
 
     def broken(command):

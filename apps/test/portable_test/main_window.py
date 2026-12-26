@@ -153,13 +153,15 @@ class MainWindow(PortableWindow):
         self.panes = QStackedWidget()
         self.device_pane = InfoPane("Device", "What Windows reports about this handheld. It changes nothing.")
         self.hardware_pane = InfoPane("Hardware", "What is built in, as Windows reports it.")
-        self.connected_pane = InfoPane("Connected", "What is plugged in: a dock or a hub and what is on it, screens, "
-                                       "network adapters and drives. A dock reports only its hub chip's maker, never "
-                                       "its brand; an adapter shows by its chip.", empty="Nothing is plugged in.")
+        self.connected_pane = InfoPane("Connected", "What is plugged in: a dock or a hub and what is on it, "
+                                                    "screens, network adapters and drives. A dock reports only the "
+                                                    "maker of its hub chip, never its brand. An adapter shows by "
+                                                    "its chip.", empty="Nothing is plugged in.")
         self.info_panes = (self.device_pane, self.hardware_pane, self.connected_pane)
         self.network_pane = InfoPane("Network", "The Wi-Fi and wired links, what else is downloading, and a timed "
-                                     "download from GitHub over each connected adapter "
-                                     f"({network.DOWNLOAD_SECONDS} seconds at most each, nothing is kept).",
+                                                "download from GitHub over each connected adapter. A download "
+                                                f"takes at most {network.DOWNLOAD_SECONDS} seconds, and nothing is "
+                                                "kept.",
                                      action="Test")
         self.report_panes = (*self.info_panes, self.network_pane)      # what X saves
         self.controller_pane = ControllerPane(clock=clock, lamps=self.lights)

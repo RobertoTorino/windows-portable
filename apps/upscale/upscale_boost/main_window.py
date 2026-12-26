@@ -55,15 +55,18 @@ OUTPUT_MAX = 2000               # the builder's lines kept
 LOG_LINES = 12                  # the newest lines of the app's log in the Log pane
 LOG_MAX = 2000                  # the lines of the log the whole view shows, the newest
 MB = 1 << 20
-BUSY = "Wait a moment: Get HelixSR is still running (the X button on the HelixSR card cancels it)."
-NOT_BUILT = "Get HelixSR first (the HelixSR card): there is nothing to put in yet."
+BUSY = "Wait a moment. Get HelixSR is still running. The X button on the HelixSR card cancels it."
+NOT_BUILT = "Get HelixSR first, on the HelixSR card. There is nothing to put in yet."
 FALLBACK_KEY = "setup/fallback"
 DLSS_KEY = "setup/dlss"
 CHECK_KEY = "updates/check_on_start"
 FOLDERS_KEY = "games/folders"
-TAB_INTRO = ("Every change is saved at once as the payload's helixsr.ini: what HelixSR gets in each game you put it "
-             "in from now on. The A button changes the setting the focus is on, the LB and RB buttons change the tab. "
-             "The Y button writes them into a game that has HelixSR already; the X button sets HelixSR's defaults. "
+TAB_INTRO = ("These settings are what HelixSR gets in each game you put it in from now on. The app saves every "
+             "change at once, as the payload's helixsr.ini.\n\n"
+             "• A changes the setting the focus is on.\n"
+             "• LB and RB change the tab.\n"
+             "• X sets HelixSR's defaults.\n"
+             "• Y writes the settings into a game that has HelixSR already.\n\n"
              "HelixSR reads them when a game starts. Rows the payload's HelixSR does not read are not shown.\n\n")
 TAB_INFO = {key: TAB_INTRO + "\n".join(f"{setting.label}: {setting.tip}" for setting in group)
             + ("\nLook for a new HelixSR at start: whether the app asks GitHub at every start (the HelixSR card's Y "
@@ -71,7 +74,7 @@ TAB_INFO = {key: TAB_INTRO + "\n".join(f"{setting.label}: {setting.tip}" for set
             for key, _name, group in ini_settings.TABS}
 BROWSE_TITLES = {"folder": "Add a game folder", "import": "Import HelixSR", "dlss": "NVIDIA's DLL",
                  "second": "Second upscaler"}
-BROWSE_SUMMARIES = {"folder": "Where is the game? Open a place, then its folder; the X button adds it.",
+BROWSE_SUMMARIES = {"folder": "Where is the game? Open a place, then its folder. The X button adds it.",
                     "import": "Where is the HelixSR release? The X button takes its folder, the A button its zip.",
                     "dlss": f"Where is {acquire.DLSS_DLL}? Open a place, then the folder it is in.",
                     "second": "Where is the second FidelityFX upscaler DLL? Open a place, then the folder it is in."}
@@ -483,10 +486,10 @@ class MainWindow(PortableWindow):
             return f"{self.stage}…" if self.stage else "Starting…"
         update = self.update
         if not status.ready:
-            return ("HelixSR's network is not built: the A button gets HelixSR and builds it." if status.dll else
+            return ("HelixSR's network is not built. The A button gets HelixSR and builds it." if status.dll else
                     "The A button gets HelixSR and builds it on this handheld (a few minutes).")
         if update is not None and update.update_available and not self.on_fallback(status):
-            return f"HelixSR {update.latest.version} is out: the A button gets it."
+            return f"HelixSR {update.latest.version} is out. The A button gets it."
         return ""
 
     def refresh_helix(self) -> None:
@@ -535,7 +538,7 @@ class MainWindow(PortableWindow):
         """A Get HelixSR: the release downloaded and built off the window's thread. A payload that has that version
         already asks for a second press."""
         if self.busy:
-            self.helix_pane.status.setText("Get HelixSR is running: the X button cancels it.")
+            self.helix_pane.status.setText("Get HelixSR is running. The X button cancels it.")
             return
         dlss = self.dlss_file()
         if dlss is not None and not dlss.is_file():
@@ -679,7 +682,7 @@ class MainWindow(PortableWindow):
             return
         self.settings.setValue(DLSS_KEY, str(path))
         self.log.info(f"NVIDIA's DLL for the build: {path}.")
-        self.leave_dlss(f"Get HelixSR takes {private(path)}; HelixSR's builder checks it.")
+        self.leave_dlss(f"Get HelixSR takes {private(path)}. HelixSR's builder checks it.")
 
     def leave_dlss(self, said: str = "") -> None:
         self.browser = None
@@ -702,7 +705,7 @@ class MainWindow(PortableWindow):
     def _dlss_found(self, result: object) -> None:
         self.dlss_found = list(result) if isinstance(result, list) else []
         self.dlss_pane.status.setText(
-            f"Found {len(self.dlss_found)} copy(ies) of the build HelixSR pins: the A button uses one."
+            f"Found {len(self.dlss_found)} copy(ies) of the build HelixSR pins. The A button uses one."
             if self.dlss_found else
             f"No game here ships the {acquire.DLSS_DLL} HelixSR pins: Get HelixSR downloads it from NVIDIA.")
         if self.panes.currentWidget() is self.dlss_pane:
@@ -829,7 +832,7 @@ class MainWindow(PortableWindow):
         usable = sum(1 for s in self.games.values() if s is not None and s.usable)
         waiting = sum(1 for s in self.games.values() if s is None)
         if not self.games:
-            summary = ("Steam was never started on this handheld: the LB button adds a game folder." if self.steam_dir
+            summary = ("Steam was never started on this handheld. The LB button adds a game folder." if self.steam_dir
                        is None else "No games found: the LB button adds a game folder.")
         elif waiting:
             summary = f"Looking through {len(self.games) - waiting} of {len(self.games)} games…"
@@ -869,7 +872,7 @@ class MainWindow(PortableWindow):
         scan = self.games.get(game)
         status = self.games_pane.status
         if scan is None:
-            status.setText(f"Still looking through {game.name}: a moment.")
+            status.setText(f"Still looking through {game.name}. One moment.")
             return
         if not scan.usable:
             status.setText(f"No AMD FSR 3.1 DLL in {game.name}: HelixSR cannot replace one. The X button "
@@ -887,8 +890,8 @@ class MainWindow(PortableWindow):
         targets = [d for d in scan.targets() if not d.matches_payload]
         fresh = [d for d in targets if not d.deployed]
         if fresh and not self.ask_again(f"run:{game}", status, (
-                "Press the A button again to put HelixSR in place of {0}. The game's file is kept as .original.dll; "
-                "Go back puts it back.").format(", ".join(str(d.path.relative_to(game)) for d in fresh))):
+                "Press the A button again to put HelixSR in place of {0}. The app keeps the game's file as "
+                ".original.dll. Go back puts it back.").format(", ".join(str(d.path.relative_to(game)) for d in fresh))):
             return
         version = self.payload().version
         try:
@@ -913,7 +916,7 @@ class MainWindow(PortableWindow):
             status.setText(f"Steam could not be asked to start {game.name}: {error.strerror or error}")
             self.log.error(f"Starting {game.name} in Steam failed: {error}")
             return
-        status.setText(f"HelixSR put into {len(targets)} DLL(s); starting {game.name} through Steam. Choose AMD FSR "
+        status.setText(f"HelixSR put into {len(targets)} DLL(s). Starting {game.name} through Steam. Choose AMD FSR "
                        "in the game." if targets else f"Starting {game.name} through Steam with HelixSR. Choose AMD "
                        "FSR in the game.")
 
@@ -927,7 +930,7 @@ class MainWindow(PortableWindow):
             return
         deployed = [d for d in scan.dlls if d.deployed]
         if not deployed:
-            status.setText(f"HelixSR is not in {game.name}: there is nothing to put back.")
+            status.setText(f"HelixSR is not in {game.name}. There is nothing to put back.")
             return
         if self.busy:
             status.setText(BUSY)
@@ -974,7 +977,7 @@ class MainWindow(PortableWindow):
         self.settings.setValue(FOLDERS_KEY, [str(f) for f in self.added() if f != game])
         self.games.pop(game, None)
         self.show_games()
-        self.games_pane.status.setText(f"{game.name} is off the list; the game and HelixSR in it stay as they are.")
+        self.games_pane.status.setText(f"{game.name} is off the list. The game and HelixSR in it stay as they are.")
         self.focus_list(self.games_pane)
 
     # OptiScaler (the BC250 app's stand-alone folder mode on its Deploy page)
@@ -1028,8 +1031,8 @@ class MainWindow(PortableWindow):
                 self.opti_install = False
                 status.setText("")
             elif not self.payload().optiscaler:
-                status.setText(f"The payload has no OptiScaler: get HelixSR {FALLBACK_VERSION} once (the LB button on "
-                               "the HelixSR card), and the payload keeps it.")
+                status.setText(f"The payload has no OptiScaler. Get HelixSR {FALLBACK_VERSION} once (the LB button "
+                               "on the HelixSR card), and the payload keeps it.")
             elif self.opti_exe is None:
                 status.setText(f"No game .exe found in {self.opti_game.name}.")
             else:
@@ -1063,7 +1066,7 @@ class MainWindow(PortableWindow):
         if exe_dir is not None and backend.optiscaler_record(folder) is None and not self.ask_again(
                 "opti", status, (f"Press the X button again to put OptiScaler into {private(exe_dir)}, beside the "
                                  "game's .exe, pointed at HelixSR. A file of the game it replaces is kept in "
-                                 f"{backend.HELIXSR_FOLDER}\\{backend.OPTISCALER_BACKUP}; Go back puts it back.")):
+                                 f"{backend.HELIXSR_FOLDER}\\{backend.OPTISCALER_BACKUP}. Go back puts it back.")):
             return
         ini_text = backend.render_ini(self.ini, self.template) if self.opti_ini else None
         try:
@@ -1078,10 +1081,11 @@ class MainWindow(PortableWindow):
         self.log.info(f"HelixSR's folder for OptiScaler written for {game.name}: {len(written)} file(s).")
         record = backend.optiscaler_record(folder)
         if exe_dir is not None and record:
-            text = (f"HelixSR is in its folder, and OptiScaler, as {record['optiscaler']}, beside the game's .exe. "
-                    "Start the game and select DLSS; OptiScaler's menu (Insert) shows FSR HelixSR.")
+            text = (f"HelixSR is in its folder. OptiScaler is beside the game's .exe, as {record['optiscaler']}. "
+                    "Start the game and select DLSS. OptiScaler's menu (Insert) shows FSR HelixSR.")
         else:
-            text = "HelixSR is in its folder. Point OptiScaler at it: the LB button copies the OptiScaler.ini lines."
+            text = ("HelixSR is in its folder. Now point OptiScaler at it. The LB button copies the OptiScaler.ini "
+                    "lines.")
         if self.opti_second is not None:
             text += (f" The second upscaler is in the folder as {backend.SECOND_UPSCALER_DLL}; OptiScaler's FFX "
                      "Upscaler menu lists its upscalers after HelixSR.")
@@ -1093,8 +1097,8 @@ class MainWindow(PortableWindow):
         folder, status = self.opti_folder(), self.opti_pane.status
         if folder is None or not (folder / backend.HELIXSR_DLL).is_file():
             return
-        if not self.ask_again("optiremove", status, "Press the Y button again: HelixSR's folder goes, and OptiScaler "
-                                                    "with it; what OptiScaler replaced comes back."):
+        if not self.ask_again("optiremove", status, "Press the Y button again to remove HelixSR's folder, and "
+                                                    "OptiScaler with it. What OptiScaler replaced comes back."):
             return
         self.remove_location(folder, MODE_FOLDER, status)
         self.show_opti_rows()
@@ -1104,7 +1108,7 @@ class MainWindow(PortableWindow):
         if folder is None:
             return
         QGuiApplication.clipboard().setText(backend.optiscaler_snippet(folder))
-        self.opti_pane.status.setText("The OptiScaler.ini lines are copied: paste them into the game's OptiScaler.ini.")
+        self.opti_pane.status.setText("The OptiScaler.ini lines are copied. Paste them into the game's OptiScaler.ini.")
 
     def leave_opti(self) -> None:
         game, self.opti_game = self.opti_game, None
@@ -1179,10 +1183,10 @@ class MainWindow(PortableWindow):
     def forget(self) -> None:
         dep = self.focused_deployment()
         if dep is None or not self.ask_again(f"forget:{dep.path}", self.deploy_pane.status,
-                                             "Press the X button again to drop the line; the game is not touched."):
+                                             "Press the X button again to drop the line. The game is not touched."):
             return
         self.store.forget(dep.location)
-        self.deploy_pane.status.setText(f"{dep.game} is off the list; HelixSR there stays as it is.")
+        self.deploy_pane.status.setText(f"{dep.game} is off the list. HelixSR there stays as it is.")
         self.show_deployments()
         self.focus_list(self.deploy_pane)
 
@@ -1286,7 +1290,7 @@ class MainWindow(PortableWindow):
         rows = [(d.path, f"{d.game}  ·  {'OptiScaler folder' if d.mode == MODE_FOLDER else d.location.name}")
                 for d in self.store.items]
         self.apply_pane.summary.setText("The A button writes the settings as the game's helixsr.ini." if rows else
-                                        "No game has HelixSR yet: the Games card puts it in.")
+                                        "No game has HelixSR yet. The Games card puts it in.")
         self.apply_pane.status.setText("")
         self.show_pane(self.apply_pane)
         self.apply_pane.list.set_items(rows)
@@ -1297,7 +1301,7 @@ class MainWindow(PortableWindow):
         if dep is None:
             return
         if not dep.folder.is_dir():
-            self.apply_pane.status.setText(f"{private(dep.folder)} is not there any more.")
+            self.apply_pane.status.setText(f"{private(dep.folder)} is no longer there.")
             return
         try:
             (dep.folder / backend.INI).write_text(backend.render_ini(self.ini, self.template), encoding="utf-8")

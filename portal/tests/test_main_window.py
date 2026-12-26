@@ -418,7 +418,7 @@ def test_the_operating_mode_helper_writes_the_watts(world, qapp, monkeypatch):
     assert helper.installs == [False] and pane.status.text() == "Installing the helper: answer Windows' prompt…"
     helper._installed = True
     window._check_helper()
-    assert pane.status.text() == "The helper is installed: a mode set here sets its watts too."
+    assert pane.status.text() == "The helper is installed. A mode set here sets its watts too."
     assert pane.helper.label.text() == "Watt limits: Installed" and not window.helper_timer.isActive()
     helper.answer = "T ok battery 25 / 30 / 36 W"
     pane.rows["T"].activated.emit()
@@ -604,7 +604,7 @@ def test_the_screens_as_windows_names_them(world, qapp, monkeypatch, tmp_path):
     rows = [pane.handheld, pane.both, pane.extend, pane.tv]
     assert [row.label.text() for row in rows] == ["PC screen only", "Duplicate", "Extend", "Second screen only"]
     assert all(row.isVisible() for row in rows)
-    assert "Second screen only: the second screen only (a TV or a monitor)" in pane.info.info
+    assert "Second screen only: the TV or monitor only." in pane.info.info
     pane.tv.setFocus()
     window.on_action("accept")
     assert world.displays == ["/external"] and pane.status.text() == mw.ON_SECOND

@@ -32,34 +32,41 @@ HIDDEN_KEY = "show_hidden"      # the setting: Y shows what the BIOS hides
 BROWSED = "bios"                # the browser's folder kept for next time (browse.remember)
 
 FILE_INFO = (
-    "The A button reads this device's own BIOS: the copy Windows keeps of the BIOS it installed, when the device's "
-    "maker delivers its BIOS through Windows Update (ASUS does). No download and no administrator are needed.\n\n"
-    "A BIOS file is the update the device's maker publishes: for the ROG XBOX Ally X, ASUS's zip with RC73XAAS.319 "
-    "in it. The X button picks one with the controller: the zip itself, a .cap, .bin or .rom, or a file named like "
-    "RC73XAAS.319. The app reads its setup screens, the BIOS's menus with every setting, and their defaults.\n\n"
-    "It only reads: nothing is written, not to the file and not to the device. The file holds the defaults, not "
-    "your own settings: the This device card reads those.")
+    "The A button reads this device's own BIOS. Windows keeps a copy of the BIOS it installed, when the maker "
+    "delivers it through Windows Update. ASUS does. It needs no download and no administrator.\n\n"
+    "The X button picks a BIOS file with the controller. That is the update the device's maker publishes. For the "
+    "ROG XBOX Ally X it is ASUS's zip with RC73XAAS.319 in it. The app takes:\n"
+    "• the zip itself\n"
+    "• a .cap, .bin or .rom file\n"
+    "• a file named like RC73XAAS.319\n\n"
+    "The app reads the setup screens in it: the BIOS's menus with every setting and its default.\n\n"
+    "It only reads. Nothing is written, not to the file and not to the device. The file holds the defaults, not "
+    "your own settings. The This device card reads those.")
 SCREENS_INFO = (
-    "The BIOS's menus, as its setup screen has them, hidden ones included. The A button opens a page or a menu, the "
-    "B button goes back a menu, LB and RB go to the page before or the next one, and the Y button shows or hides "
-    "what the BIOS hides: a hidden line is dimmed and in italics, and the page \"Not linked\" lists the menus no "
-    "menu leads to.\n\n"
-    "Each setting shows its value: this device's, once the This device card read it, else the file's default. The "
-    "Menu button shows the focused line's help, its options, its default and where it is stored. Nothing can be "
-    "changed here.")
+    "The BIOS's menus, as its setup screen has them, hidden ones included.\n\n"
+    "• A opens a page or a menu.\n"
+    "• B goes back a menu.\n"
+    "• LB and RB go to the page before or the next one.\n"
+    "• Y shows or hides what the BIOS hides.\n"
+    "• The Menu button shows the focused line's help, its options, its default and where it is stored.\n\n"
+    "A hidden line is dimmed and in italics. The page \"Not linked\" lists the menus no menu leads to.\n\n"
+    "Each setting shows this device's value once the This device card read it. Until then it shows the file's "
+    "default. Nothing can be changed here.")
 DEVICE_INFO = (
-    "The A button reads the device's BIOS version, as Windows reports it, and whether the BIOS file is that version. "
-    "On an ASUS device it also asks ASUS's support site for the newest BIOS, so the card says whether this one is "
-    "up to date; only the model the BIOS version starts with goes to the site. "
-    "Then the A button reads the device's own settings: Windows keeps them for an administrator, so it asks each "
-    "time. The app only reads them; it never writes one.\n\n"
-    "A BIOS keeps many settings to itself once Windows runs; those stay unknown and show the file's default. The app "
-    "never reads a variable that may hold personal data: Wi-Fi networks, network and boot entries, keys and "
-    "passwords.\n\n"
-    "When the file is another version than the device's BIOS, a setting may sit elsewhere in the device's BIOS, so a "
-    "value read may be wrong: use the file of the version the device runs.")
+    "The A button reads the device's BIOS version, as Windows reports it, and compares it with the BIOS file. On "
+    "an ASUS device it also asks ASUS's support site for the newest BIOS, so the card says whether yours is up to "
+    "date. Only the model goes to the site, the part the BIOS version starts with.\n\n"
+    "Then the A button reads the device's own settings. Windows keeps them for an administrator, so it asks each "
+    "time. The app only reads them. It never writes one.\n\n"
+    "A BIOS keeps many settings to itself once Windows runs. Those stay unknown and show the file's default. The "
+    "app never reads a variable that may hold personal data:\n"
+    "• Wi-Fi networks\n"
+    "• network and boot entries\n"
+    "• keys and passwords\n\n"
+    "Use the file of the version the device runs. In another version a setting may sit elsewhere, so a value read "
+    "may be wrong.")
 BROWSE_INFO = (
-    "Find the BIOS file. The A button opens the folder the focus is on, or takes the file; the B button goes a "
+    "Find the BIOS file. The A button opens the folder the focus is on, or takes the file. The B button goes a "
     "level up, and from the places back to the BIOS file card. The places are your usual folders and every drive.")
 
 
@@ -153,8 +160,8 @@ class MainWindow(PortableWindow):
         body.addWidget(column)
         body.addSpacing(px(16))
         self.panes = QStackedWidget()
-        self.file_pane = InfoPane("BIOS file", "This device's BIOS, or the maker's BIOS update: its setup screens "
-                                  "and their defaults.", FILE_INFO, "This device's BIOS")
+        self.file_pane = InfoPane("BIOS file", "The setup screens and their defaults, from this device's BIOS or "
+                                               "from the maker's BIOS update.", FILE_INFO, "This device's BIOS")
         self.browse_pane = ListPane("Pick the BIOS file", BROWSE_INFO)
         self.pages_pane = ListPane("Setup screens", SCREENS_INFO)
         self.screen_pane = ScreenPane(SCREENS_INFO)
@@ -545,7 +552,7 @@ class MainWindow(PortableWindow):
                 self.show_menu(focus=False)             # the BIOS's version texts show the device's
             return
         keys = device.wanted(self.bios.stores())
-        self.device_pane.status.setText("Windows asks for an administrator: its prompt may be behind this window. "
+        self.device_pane.status.setText("Windows asks for an administrator. Its prompt may be behind this window. "
                                         "The app only reads the settings.")
         self.log.info(f"Reading the device's settings: {len(keys)} variables, asking Windows for an administrator.")
         self.device_worker.start(lambda: self.read_settings(keys, self.folder))
@@ -582,7 +589,7 @@ class MainWindow(PortableWindow):
 
     def next_text(self) -> str:
         if self.bios is None:
-            return "Pick a BIOS file on the BIOS file card: its setup screens say which settings to read."
+            return "Pick a BIOS file on the BIOS file card. Its setup screens say which settings to read."
         return "The A button reads its settings: Windows asks for an administrator."
 
     def device_done(self, result) -> None:
@@ -593,7 +600,7 @@ class MainWindow(PortableWindow):
         self.missing, self.read_done = missing, True
         self.rebuild()
         self.show_device()
-        self.device_pane.status.setText(f"Read {len(read)} of {len(read) + len(missing)}: the setup screens show "
+        self.device_pane.status.setText(f"Read {len(read)} of {len(read) + len(missing)}. The setup screens show "
                                         "this device's values where it has them.")
         self.log.info(f"The device's settings: {len(read)} variables read, {len(missing)} kept by the BIOS.")
 

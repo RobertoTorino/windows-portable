@@ -22,8 +22,8 @@ CONNECTIONS = {"usb": "USB cable", "bluetooth": "Bluetooth"}
 BLUETOOTH_HID = "{00001124-0000-1000-8000-00805f9b34fb}"    # in a Bluetooth HID device's path, for an older hidapi
 GAMEPAD = (0x01, 0x05)                      # the controller's top-level collection: Generic Desktop, Game Pad
 REPORT_FIRMWARE = 0x20
-NOT_FOUND = ("Plug the controller in with a USB cable, or pair it over Bluetooth: hold Create and the PS button "
-             "until the light bar flashes, then pair it in Windows' Bluetooth settings.")
+NOT_FOUND = ("Plug the controller in with a USB cable, or pair it over Bluetooth. To pair it, hold Create and the "
+             "PS button until the light bar flashes, then pair it in Windows' Bluetooth settings.")
 # The programs that talk to the controller themselves (owner's rule, the BC250 app's: nothing else talks to the
 # controller during a firmware update): their program's name, and how they are named on the screen.
 TALKERS = {"steam.exe": "Steam", "ds4windows.exe": "DS4Windows", "dsx.exe": "DSX", "dualsensex.exe": "DualSenseX"}

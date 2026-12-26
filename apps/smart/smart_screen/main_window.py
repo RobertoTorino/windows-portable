@@ -61,15 +61,18 @@ DATES = {"": "Not shown", "weekday": "Weekday, day and month", "dmy": "DD-MM-YYY
 NO_TITLE = "None: only the time"
 
 SCREEN_INFO = (
-    "A Turzx USB IPS screen: the Turing Smart Screen 3.5 inch, or a UsbMonitor 3.5, 5 or 7 inch of the same family. "
-    "It needs no driver and no administrator: Windows makes it a COM port by itself, and the app finds it there, also "
-    "when it is plugged in later or into a dock. The first time, the app restarts the screen once, so it starts from "
-    "a clean state. Then it sends the picture every second, only the parts that changed. One program at a time can "
-    "use the screen: close the maker's own app (UsbMonitor) first.\n\n"
-    "Brightness: the A button and RB make it brighter, LB darker. Orientation: how the screen stands; turn it upside "
-    "down when its USB cable is at the bottom. Backlight switches the screen dark and back on; the app keeps running. "
-    "Save the picture puts what the screen shows in your Pictures folder, Save a report every value with the date "
-    "and the time in your Documents folder, each in a Smart Screen folder.")
+    "This app is for a Turzx USB IPS screen. That is the Turing Smart Screen 3.5 inch, or a UsbMonitor 3.5, 5 or 7 "
+    "inch of the same family. It needs no driver and no administrator. Windows makes it a COM port by itself. The "
+    "app finds it there, also when you plug it in later or into a dock.\n\n"
+    "The first time, the app restarts the screen once, so it starts from a clean state. Then it sends the picture "
+    "every second, only the parts that changed. One program at a time can use the screen, so close the maker's own "
+    "app (UsbMonitor) first.\n\n"
+    "• Brightness: the A button and RB make it brighter, LB darker.\n"
+    "• Orientation: how the screen stands. Turn it upside down when its USB cable is at the bottom.\n"
+    "• Backlight: switches the screen dark and back on. The app keeps running.\n"
+    "• Save the picture: puts what the screen shows in your Pictures folder.\n"
+    "• Save a report: puts every value, with the date and the time, in your Documents folder.\n\n"
+    "Both are saved in a Smart Screen folder.")
 VALUES_INFO = (
     "What the screen shows, a tile each, in this order. The A button puts a value on the screen or takes it off.\n\n"
     + "\n".join(f"{caption}: {render.TILE_HINTS[key]}" for key, caption in render.TILES) + "\n\n"
@@ -77,34 +80,39 @@ VALUES_INFO = (
     "and the CPU's temperature and the power show —. Windows does not report a fan. The Network adapter row picks "
     "the adapter the Network tile measures, or all of them added up.")
 LOOK_INFO = (
-    "How the screen looks. The A button and RB step to the next choice, LB to the one before; the screen and the "
-    "picture beside the panes change at once. Dark takes the suite's amber; the other themes have their own colors. "
-    "The four colors are your own instead of the theme's: the X button on one puts the theme's back. The header's "
-    "text is yours, for example the handheld's name: the A button opens a page with a field, R3 the touch keyboard. "
-    "Background is a picture of your own behind the tiles, cut to the screen's shape: the A button picks it with the "
-    "controller, the X button takes it away. The app keeps where it is, not a copy: leave it there.")
+    "How the screen looks. The A button and RB step to the next choice, LB to the one before. The screen and the "
+    "picture beside the panes change at once.\n\n"
+    "• Theme: Dark takes the suite's amber. The other themes have their own colors.\n"
+    "• The four colors: your own instead of the theme's. The X button on one puts the theme's back.\n"
+    "• Header text: yours to choose, for example the handheld's name. The A button opens a page with a "
+    "field, and R3 opens the touch keyboard.\n"
+    "• Background: a picture of your own behind the tiles, cut to the screen's shape. The A button picks it with "
+    "the controller, and the X button takes it away. The app keeps where it is, not a copy, so leave it there.")
 CLOCK_INFO = (
-    "The time in the screen's header, in Windows' time zone: summer and winter time follow by themselves. The A "
-    "button and RB step to the next choice, LB to the one before. The time zone is shown as its offset from UTC "
-    "(UTC+1 in winter, UTC+2 in summer in Amsterdam).")
+    "The time in the screen's header, in Windows' time zone. Summer and winter time follow by themselves. The A "
+    "button and RB step to the next choice, LB to the one before.\n\n"
+    "The time zone is shown as its offset from UTC. Amsterdam is UTC+1 in winter and UTC+2 in summer.")
 WEATHER_INFO = (
-    "The weather comes from Open-Meteo (open-meteo.com), free and without an account. The A button on the Place row "
-    "opens a page to type a city or a town (R3 for the touch keyboard); the places found are listed under it, and the "
-    "A button on one uses it and puts the Weather tile on the screen. Search sends the name you type; then the "
-    "place's coordinates go to Open-Meteo every 30 minutes, only while the Weather tile is on the screen. Nothing "
-    "else about you is sent. No weather forgets the place. When Open-Meteo is busy or out of reach, the tile keeps "
-    "the last weather it had, or says unavailable now, until the next try.")
+    "The weather comes from Open-Meteo (open-meteo.com), free and without an account.\n\n"
+    "The A button on the Place row opens a page to type a city or a town. R3 opens the touch keyboard. The places "
+    "found are listed under it. The A button on one uses it and puts the Weather tile on the screen. No weather "
+    "forgets the place.\n\n"
+    "Search sends the name you type. After that, the place's coordinates go to Open-Meteo every 30 minutes, only "
+    "while the Weather tile is on the screen. Nothing else about you is sent.\n\n"
+    "When Open-Meteo is busy or out of reach, the tile keeps the last weather it had, or says unavailable now. The "
+    "app keeps trying.")
 START_INFO = (
-    "Start with Windows puts a shortcut in your Startup folder (nothing in the registry): the app starts minimized "
-    "when you sign in, and the screen shows the values from then on. Only the app installed from the portal starts "
-    "so. The screen shows the values while the app runs; minimized is enough. Run in the background minimizes the "
-    "app now: the controller then belongs to your games, and the app comes back from the taskbar or the portal.\n\n"
-    "When the app closes, the screen goes dark, or keeps the last picture it had. The last row shows the app's log: "
-    "the d-pad scrolls it, the B button goes back.")
+    "Start with Windows puts a shortcut in your Startup folder, and nothing in the registry. The app starts "
+    "minimized when you sign in, and the screen shows the values from then on. Only the app installed from the "
+    "portal starts this way.\n\n"
+    "The screen shows the values while the app runs, and minimized is enough. Run in the background minimizes the "
+    "app now. The controller then belongs to your games. The app comes back from the taskbar or the portal.\n\n"
+    "When the app closes, the screen goes dark, or keeps the last picture it had. The last row shows the app's "
+    "log. The d-pad scrolls it, and the B button goes back.")
 BROWSE_INFO = (
-    "Find the picture: PNG, JPEG, WebP or BMP. The A button opens the folder the focus is on, or takes the picture; "
-    "the B button goes a level up, and from the places back to the Look card. The places are your usual folders and "
-    "every drive.")
+    "Find the picture. It can be a PNG, JPEG, WebP or BMP. The A button opens the folder the focus is on, or takes "
+    "the picture. The B button goes a level up, and from the places back to the Look card. The places are your "
+    "usual folders and every drive.")
 FIELDS = {
     "title": ("Header text", "Your own text in the screen's header, up to 24 characters, for example the handheld's "
               "name. Empty: only the time.", NO_TITLE, TITLE_CHARS),
@@ -497,15 +505,15 @@ class MainWindow(PortableWindow):
                 "connected": f"{self.model.short}{port}",
                 "error": "It stopped: the pane says why"}[kind]
         self.screen_card.set_text(card, AMBER if kind in ("in-use", "error") else DIM)
-        summary = {"searching": "No Turzx USB screen (USB ID 1a86:5722) is plugged in. Plug it in, into the handheld "
-                                "or a dock: the app finds it by itself.",
-                   "in-use": f"The screen is plugged in{port}, but another program has its port: close the screen "
+        summary = {"searching": "No Turzx USB screen (USB ID 1a86:5722) is plugged in. Plug it into the handheld "
+                                "or a dock. The app finds it by itself.",
+                   "in-use": f"The screen is plugged in{port}, but another program has its port. Close the screen "
                              "maker's app (UsbMonitor). The app tries again by itself.",
                    "resetting": "The screen restarts once when the app connects, so it starts from a clean state.",
                    "connected": f"{self.model.name}{port}, {width} x {height}. "
                                 + (f"The last update sent {self.sent / 1000:.1f} KB." if self.sent else
                                    "Nothing sent yet."),
-                   "error": self.state.message or "The screen stopped answering: the app looks for it again."}[kind]
+                   "error": self.state.message or "The screen stopped answering. The app looks for it again."}[kind]
         self.screen_pane.summary.setText(summary)
         brightness = self.settings.get("brightness")
         self.screen_pane.list.set_items([
@@ -549,7 +557,7 @@ class MainWindow(PortableWindow):
         self.screen_off = not on
         self.link.set_power(on)
         self.screen_pane.status.setText("The backlight is on." if on else
-                                        "The screen is dark; the app keeps running. The A button switches it on.")
+                                        "The screen is dark, and the app keeps running. The A button switches it on.")
         self.show_screen()
 
     def save_picture(self) -> None:
@@ -774,7 +782,7 @@ class MainWindow(PortableWindow):
                 self.field_pane.status.setText("Type a city or a town first.")
                 return
             if not self.search_worker.start(lambda: weather.search(value, self.fetch)):
-                self.field_pane.status.setText("Still looking for the place before: a moment.")
+                self.field_pane.status.setText("Still looking for the place before. One moment.")
                 return
             self.leave_field(f"Looking for {value} …")
 
@@ -790,10 +798,10 @@ class MainWindow(PortableWindow):
         """The clipboard's text into the page's field (copied in a browser on the device)."""
         text = QGuiApplication.clipboard().text().strip()
         if not text:
-            self.field_pane.status.setText("The clipboard is empty: copy the text on this device first.")
+            self.field_pane.status.setText("The clipboard is empty. Copy the text on this device first.")
             return
         self.field_pane.field.setText(text)
-        self.field_pane.status.setText("The text is in the field: the A button keeps it.")
+        self.field_pane.status.setText("The text is in the field. The A button keeps it.")
 
     # The Clock card
 
@@ -834,7 +842,7 @@ class MainWindow(PortableWindow):
             self.weather_pane.summary.setText("No place chosen: the A button on the Place row looks for one.")
         else:
             self.weather_pane.summary.setText(self.weather_text or ("The weather comes in a moment." if on_screen else
-                                              "The Weather tile is not on the screen: the Values card puts it on."))
+                                              "The Weather tile is not on the screen. The Values card puts it on."))
         self.weather_card.set_text(self.place.name if self.place else "No place: no weather")
         self.update_legend()
 
@@ -912,7 +920,7 @@ class MainWindow(PortableWindow):
             ("off_on_quit", "When the app closes: " + ("the screen goes dark" if self.settings.get("off_on_quit")
                                                        else "the screen keeps the last picture")),
             ("background", "Run in the background now"), ("log", "The app's log")])
-        self.start_pane.summary.setText("The screen shows the values while the app runs; minimized is enough.")
+        self.start_pane.summary.setText("The screen shows the values while the app runs. Minimized is enough.")
         self.start_card.set_text("Starts with Windows" if on else "Started by hand")
         self.update_legend()
 

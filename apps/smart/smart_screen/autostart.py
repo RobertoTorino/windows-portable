@@ -45,5 +45,5 @@ def set_enabled(on: bool, folder: Path | None = None, target: Path | None = None
         return
     target = target or program()
     if target is None:
-        raise RuntimeError("Only the installed app starts with Windows: install it from the portal first.")
+        raise RuntimeError("Only the installed app starts with Windows. Install it from the portal first.")
     (make or platform.make_shortcut)(path, target, MINIMIZED_FLAG, icon=target, description=f"{APP_NAME}, minimized: the values on the screen")

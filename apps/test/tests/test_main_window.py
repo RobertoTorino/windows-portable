@@ -387,7 +387,7 @@ def test_no_lights_says_how_to_switch_them_on(make, qapp):
 def test_lights_switched_off_or_behind_another_window_say_so(make, qapp):
     from test_lights import FakeArray
     for array, says in ((FakeArray(enabled=False), "Switch it on in Settings"),
-                        (FakeArray(available=False), "close what is over it")):
+                        (FakeArray(available=False), "Close what is over it")):
         window, _ = make(lamps=lights.Lights(find=lambda array=array: [("RTG789", array)], color=lambda rgb: rgb))
         window.start_test()
         assert says in window.controller_pane.lights_line.text()

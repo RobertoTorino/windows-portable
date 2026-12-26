@@ -31,7 +31,7 @@ def xbox_menu() -> int:
     log = applog.logger(APP_ID)
     program = state_dir() / "app" / f"{EXE_NAME}.exe"
     if not xbox.installed():
-        print("The XBOX app is not installed: there is no XBOX menu to add the suite to.")
+        print("The XBOX app is not installed, so there is no XBOX menu to add the suite to.")
         return 1
     try:
         added = xbox.add(program, APP_NAME, LOGO_PNG)

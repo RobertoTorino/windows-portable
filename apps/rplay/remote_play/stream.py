@@ -57,8 +57,8 @@ def _core():
     try:
         import remote_play_core
     except ImportError as error:
-        raise StreamError("The stream needs the app's native core (remote_play_core), which is not "
-                          "installed: install Rust (rustup) and run install.sh again.") from error
+        raise StreamError("The stream needs the app's native core (remote_play_core), which is not there. "
+                          "Install Remote Play again in the portal.") from error
     return remote_play_core
 
 
@@ -346,7 +346,8 @@ class StreamConnection:
 
     def _open_decoder(self) -> None:
         if not getattr(self.core, "DECODER", False):
-            self.note("This native core has no video decoder (built without FFmpeg): the frames are not decoded.")
+            self.note("This native core has no video decoder, because it was built without FFmpeg. The frames are "
+                      "not decoded.")
             return
         codec = "hevc" if self.hevc else "h264"
         try:

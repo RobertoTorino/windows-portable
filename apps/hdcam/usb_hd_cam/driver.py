@@ -197,7 +197,7 @@ def ask(instance: str, run: Callable[[list[str]], int] = _run_elevated) -> str:
     if code == BOUND:
         return ""
     if code == ERROR_CANCELLED:
-        return "Windows' prompt was declined: the camera still has no driver."
+        return "Windows' prompt was declined, so the camera still has no driver."
     if code == NOT_A_BOOT_LOADER:
-        return "That is not the camera's boot loader any more: look for the camera again."
+        return "That is no longer the camera's boot loader. Look for the camera again."
     return f"Windows did not install the driver (code {code}). The app's log says why."

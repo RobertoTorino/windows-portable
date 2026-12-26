@@ -17,20 +17,23 @@ from bc250_core.portable import (AMBER, BODY, DIM, ROW_HEIGHT, InfoPill, Pane, R
 ROW = ROW_HEIGHT
 
 WINDOWS_INFO = (
-    "Windows' version, and its updates. Windows Update installs them by itself, and an update often takes effect "
-    "only at the next restart, so one can wait for days unnoticed: the card then says Restart to update. It says "
-    f"Update late when the newest update Windows installed is more than 40 days old (Windows brings one every "
-    "month): open Settings, Windows Update.\n\n"
-    "The app only reads this (the registry, and the list of installed updates); installing updates stays "
-    "Windows'. The Y button checks again.")
+    "Windows' version, and its updates. Windows Update installs them by itself. An update often takes effect only "
+    "at the next restart, so one can wait for days unnoticed.\n\n"
+    "• Restart to update: an update waits for a restart.\n"
+    "• Update late: the newest update Windows installed is more than 40 days old. Windows brings one every month. "
+    "Open Settings, Windows Update.\n\n"
+    "The app only reads this, from the registry and the list of installed updates. Installing updates stays with "
+    "Windows. The Y button checks again.")
 TOOLS_INFO = (
     "What the suite's apps need on this handheld besides themselves: Windows' own tools, Microsoft's Visual C++ "
     "runtime, Steam and the XBOX app. Each row says whether it is there:\n\n"
-    "Available: found (the line below says where). Missing: an installed app needs it and it is not there. Not "
-    "installed: not there, but the installed apps that use it work without it. Unsupported build: there, in a form "
-    "the apps cannot use. Not needed: no installed app uses it.\n\n"
-    "The line under the list says which installed apps use the row with the focus, where it was found, and how to "
-    "get it when it is not there. The app only looks; it installs nothing.")
+    "• Available: it was found. The line below says where.\n"
+    "• Missing: an installed app needs it, and it is not there.\n"
+    "• Not installed: it is not there, but the installed apps that use it work without it.\n"
+    "• Unsupported build: it is there, in a form the apps cannot use.\n"
+    "• Not needed: no installed app uses it.\n\n"
+    "The line under the list is about the row with the focus. It says which installed apps use it and where it was "
+    "found, or how to get it. The app only looks. It installs nothing.")
 
 
 def tools_info() -> str:
@@ -38,11 +41,14 @@ def tools_info() -> str:
     from .checks import TOOLS
     return TOOLS_INFO + "".join(f"\n\n{tool.name}: {tool.about}" for tool in TOOLS)
 APPS_INFO = (
-    "The suite's apps, as the portal lists them: the version installed against the one the portal brings. Up to "
-    "date: the portal's. Update in the portal: an older one, which the portal's Y button updates. Version unknown: "
-    "the app is there, but was not installed by the portal. Not installed: not on this handheld.\n\n"
-    "Every app is a program with what it needs inside, tested with it: an app is brought up to date as a whole, "
-    "by the portal.")
+    "The suite's apps, as the portal lists them. Each row compares the installed version with the one the portal "
+    "brings:\n\n"
+    "• Up to date: you have the portal's version.\n"
+    "• Update in the portal: yours is older. The portal's Y button updates it.\n"
+    "• Version unknown: the app is there, but the portal did not install it.\n"
+    "• Not installed: the app is not on this handheld.\n\n"
+    "Every app is a program with what it needs inside, tested together. So the portal always updates an app as a "
+    "whole.")
 
 
 class ListArea(QScrollArea):

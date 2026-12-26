@@ -77,12 +77,12 @@ IDENTIFY_CONTROLLER, HEALTH_LOG = 1, 2
 QUERY_HEADER = 8                    # STORAGE_PROPERTY_QUERY: PropertyId, QueryType
 SPECIFIC_DATA = 40                  # STORAGE_PROTOCOL_SPECIFIC_DATA
 
-NO_SMART_SATA = ("Windows lets only an administrator read a SATA drive's SMART values: its health, power cycles and "
-                 "hours stay empty. Its specs show.")
-NO_SMART_USB = ("Windows passes no SMART values through the drive's USB adapter: health, power cycles, hours and the "
-                "data read and written stay empty. Its specs show.")
-NO_SMART_READER = ("A memory card reports no SMART values: health, power cycles, hours and the data read and written "
-                   "stay empty. Its specs show.")
+NO_SMART_SATA = ("Windows lets only an administrator read a SATA drive's SMART values. Its health, power cycles "
+                 "and hours stay empty. Its specs show.")
+NO_SMART_USB = ("Windows passes no SMART values through the drive's USB adapter. Health, power cycles, hours and "
+                "the data read and written stay empty. Its specs show.")
+NO_SMART_READER = ("A memory card reports no SMART values. Health, power cycles, hours and the data read and "
+                   "written stay empty. Its specs show.")
 NO_SMART = "The drive gave no SMART values to Windows' storage driver."
 
 Run = Callable[[list[str]], str]                    # powershell argv -> its output

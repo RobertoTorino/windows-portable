@@ -276,8 +276,8 @@ def import_payload(source: Path, payload_dir: Path) -> ImportResult:
             shutil.copy2(path, payload_dir / name)
             copied.append(name)
     if HELIXSR_DLL not in copied:
-        raise HelixError(("No {0} found in {1}. Pick the folder the HelixSR release was extracted to (or the release "
-                          "zip itself).").format(HELIXSR_DLL, source))
+        raise HelixError(("No {0} found in {1}. Pick the folder you extracted the HelixSR release to, or the "
+                          "release zip itself.").format(HELIXSR_DLL, source))
     copied += _import_optiscaler(source, payload_dir)
     if network_embedded(payload_dir / HELIXSR_DLL):
         # One-file DLL: network files left from an earlier release belong to another build, and Deploy would copy them.
@@ -615,8 +615,8 @@ def install_optiscaler(exe_dir: Path, folder: Path, payload_dir: Path) -> list[P
     if not exe_dir.is_dir():
         raise HelixError("{0} does not exist.".format(exe_dir))
     if exe_dir.resolve() == folder.resolve():
-        raise HelixError(("The HelixSR folder must not be the game's .exe folder: pick a folder of its own, such as "
-                          "{0}.").format(exe_dir / HELIXSR_FOLDER))
+        raise HelixError(("The HelixSR folder must not be the game's .exe folder. Pick a folder of its own, such "
+                          "as {0}.").format(exe_dir / HELIXSR_FOLDER))
     source = payload_dir / OPTISCALER_DIR
     record = optiscaler_record(folder) or {}
     if record and Path(record.get("exe_dir", "")) != exe_dir:

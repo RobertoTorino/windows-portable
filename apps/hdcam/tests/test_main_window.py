@@ -147,7 +147,7 @@ def test_the_camera_from_boot_loader_to_webcam(qapp, tmp_path):
     def load(boot, data, bandwidth, **kwargs):
         loaded.append((boot.instance, data, bandwidth))
         state["camera"] = READY
-        return loader.Outcome(True, "The PS5 HD Camera is ready: apps list it as \"USB Camera-OV580\".", READY)
+        return loader.Outcome(True, "The PS5 HD Camera is ready. Apps list it as \"USB Camera-OV580\".", READY)
 
     firmware.store(b"\x01" * 100, tmp_path / "firmware")
     kept = []
@@ -162,7 +162,7 @@ def test_the_camera_from_boot_loader_to_webcam(qapp, tmp_path):
     press_a(qapp, window)
     assert loaded == [(BOOT_ID, b"\x01" * 100, "full")]
     assert window.camera.state == camera.READY_STATE and "ready" in window.camera_pane.status.text()
-    assert kept == [VIDEO_ID] and "leave it open" in window.camera_pane.status.text()
+    assert kept == [VIDEO_ID] and "Leave it open" in window.camera_pane.status.text()
     assert legend(window)[0] == ("A", "Look again")
     window.close()
     assert kept == [VIDEO_ID, "closed"]     # closing the app lets the webcam go
@@ -294,7 +294,7 @@ def test_a_ready_camera_found_later_is_kept_too(qapp, tmp_path):
     window = make(qapp, tmp_path, find=lambda: [READY], keep=lambda video: kept.append(video) or Kept(kept))
     press_a(qapp, window)
     assert kept == [VIDEO_ID] and window.kept is not None
-    assert "Apps list it as" in window.camera_pane.status.text() and "leave it open" in window.camera_pane.status.text()
+    assert "Apps list it as" in window.camera_pane.status.text() and "Leave it open" in window.camera_pane.status.text()
     assert ("Picture", "Auto exposure, while the app is open") in rows(window)
     press_a(qapp, window)
     assert kept == [VIDEO_ID, "closed", VIDEO_ID]
@@ -580,7 +580,7 @@ def test_view_asks_again_while_recording(qapp, tmp_path, monkeypatch):
     closed = []
     monkeypatch.setattr(window, "close", lambda: closed.append(True))
     window.exit_app()
-    assert closed == [] and "the recording stops and is saved" in window.full.status.text()
+    assert closed == [] and "The recording stops and is saved" in window.full.status.text()
     window._confirm_over()
     assert window.full.status.text() == "" and legend(window)[-1] == EXIT
     window.exit_app()

@@ -121,7 +121,7 @@ class Session:
     def _request_once(self, target: Target) -> bytes:
         version = rp_version(target)
         if version is None:
-            raise SessionError("The console's Remote Play version is unknown; register the handheld again.")
+            raise SessionError("The console's Remote Play version is unknown. Register the handheld again.")
         init_path, _ctrl = _paths(target)
         request = (f"GET {init_path} HTTP/1.1\r\nHost: {self.host}:{self.port}\r\nUser-Agent: remoteplay Windows\r\n"
                    f"Connection: close\r\nContent-Length: 0\r\nRP-Registkey: {regist_key_hex(self.regist_key)}\r\n"

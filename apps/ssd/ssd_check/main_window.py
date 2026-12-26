@@ -284,7 +284,7 @@ class MainWindow(PortableWindow):
             return {"SATA": "Health needs an administrator", "USB": "No SMART over USB",
                     "SD card": "No SMART on a memory card"}.get(drive.bus, "No SMART values"), DIM
         if drive.health == 0:
-            return "Its rated endurance is used up: keep your backup current", AMBER
+            return "Its rated endurance is used up. Keep your backup current.", AMBER
         return "No problems reported", TEXT
 
     @staticmethod
@@ -299,7 +299,7 @@ class MainWindow(PortableWindow):
             lines.append(f"The port carries about {drive.board_mbps:,} MB/s and the drive is {can}: "
                          + ("the port holds it back." if held else "the port is fast enough for it."))
         if drive.rated_read is None and drive.drive_mbps and drive.bus in ("NVMe", "SATA"):
-            lines.append(f"Not in SSD Check's list of rated speeds: its fastest link carries about "
+            lines.append("Not in SSD Check's list of rated speeds. Its fastest link carries about "
                          f"{drive.drive_mbps:,} MB/s.")
         return " ".join(line for line in lines if line)
 
@@ -328,7 +328,7 @@ class MainWindow(PortableWindow):
         if not self.tester.run():
             self.measuring = None
             return
-        self.pane.status.setText("Writing a test file of 1 GB and reading it back: a few seconds.")
+        self.pane.status.setText("Writing a test file of 1 GB and reading it back. This takes a few seconds.")
         self.show_drive()
         self.update_legend()
 

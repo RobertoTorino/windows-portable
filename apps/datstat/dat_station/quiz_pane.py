@@ -34,18 +34,22 @@ LOW_TIME = 10                   # seconds: the clock turns red under this
 CATEGORIES_SCREEN, PLAYING_SCREEN, RESULTS_SCREEN = 0, 1, 2
 
 QUIZ_INFO = (
-    f"Pick a category, or the Quick Quiz: {QUICK_QUESTIONS} questions, nothing saved. A round starts with "
-    f"{START_TIME} seconds on the clock. A right answer adds {BONUS} seconds and the question's points; a wrong "
-    f"answer or a skip (X) takes {PENALTY} seconds. The clock stops while an answer is shown and while the game is "
-    "paused (Y). The right answer turns green, a wrong choice red, and for a wrong answer the right one is named, "
-    "with an explanation where the question has one. A question is not asked twice in one game until the category's "
+    f"Pick a category, or the Quick Quiz. That has {QUICK_QUESTIONS} questions, and nothing is saved.\n\n"
+    f"• A round starts with {START_TIME} seconds on the clock.\n"
+    f"• A right answer adds {BONUS} seconds and the question's points.\n"
+    f"• A wrong answer or a skip (X) takes {PENALTY} seconds.\n"
+    "• The clock stops while an answer is shown and while the game is paused (Y).\n\n"
+    "The right answer turns green, a wrong choice red. After a wrong answer the app names the right one, with an "
+    "explanation where the question has one. A question is not asked twice in one game until the category's "
     "questions are used up.\n\n"
-    "The round ends when all its questions are answered, or when the clock runs out. A complete round gets a review, "
-    "with a bronze (50 % and more), silver (75 %) or gold (95 %) star. A round with every answer right is a Perfect "
-    f"round: Next round (A) then asks {ROUND_GROWTH} questions more, with the score and the clock kept. Otherwise "
-    "Retry (A) starts the category again from zero, and B picks another category.\n\n"
-    "Every finished round of a saved game adds a score to Scores & Trophies; a perfect round adds a Perfect trophy. "
-    "LB turns the music on or off; the choice is kept. B in a round asks for a second press: the round is lost.")
+    "The round ends when you answered all its questions, or when the clock runs out. A complete round gets a "
+    "review with a star: bronze (50 % and more), silver (75 %) or gold (95 %).\n\n"
+    f"A round with every answer right is a Perfect round. Next round (A) then asks {ROUND_GROWTH} questions more, "
+    "and you keep the score and the clock. Otherwise Retry (A) starts the category again from zero, and B picks "
+    "another category.\n\n"
+    "Every finished round of a saved game adds a score to Scores & Trophies. A Perfect round adds a Perfect "
+    "trophy. LB turns the music on or off, and the app keeps your choice. B in a round asks for a second press, "
+    "because you lose the round.")
 
 
 class Music:
@@ -278,7 +282,7 @@ class QuizPane(Pane):
         paused_layout = QVBoxLayout(paused_page)
         paused_layout.addStretch()
         paused_layout.addWidget(_centered("PAUSED", 30, QFont.Weight.Black))
-        paused_layout.addWidget(_centered("The clock stands still. Y resumes the round; B leaves it.", BODY + 1,
+        paused_layout.addWidget(_centered("The clock stands still. Y resumes the round, and B leaves it.", BODY + 1,
                                           color=DIM))
         paused_layout.addStretch()
         self.play_stack.addWidget(paused_page)
@@ -548,7 +552,7 @@ class QuizPane(Pane):
             self.trophy_label.setText("Score saved.")
         else:
             self.trophy_label.setText("Quick quiz: nothing saved.")
-        self.status.setText("A starts a new game in this category; B picks another one." if quiz.retry_needed
+        self.status.setText("A starts a new game in this category. B picks another one." if quiz.retry_needed
                             else f"A: {ROUND_GROWTH} questions more, the score and the clock kept.")
         if self.isVisible():
             self.setFocus()

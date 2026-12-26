@@ -42,51 +42,62 @@ LOG_MAX = 2000                  # the lines of the log the view shows, the newes
 NOT_CONNECTED = "Not connected: the X button on the Connection card connects first."
 
 CONNECTION_INFO = (
-    "Fill in the server: its host, the port (22), your user name, and a password or a key. The A button changes the "
-    "row the focus is on: the host, the port, the user name and the password each open a page with a field, where "
-    "R3 (the right stick pressed) opens Windows' touch keyboard and the X button pastes what you copied. The Key row "
-    "steps through the private keys in %USERPROFILE%\\.ssh; with none chosen, the default keys and the SSH agent are "
-    "used. With a key, the password is the key's passphrase.\n\n"
-    "The X button connects, and disconnects again. The first time, the app shows the server's key: compare it with "
-    "the server's own (ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub on the server), then press the X button again "
-    "to trust it. It is kept in %USERPROFILE%\\.ssh\\known_hosts, which Windows' own ssh uses too.\n\n"
-    "A server you connected to is remembered under the fields, without its password: the A button fills it in, the "
-    "Y button forgets it on a second press. A password is kept until the app closes and never saved. Without a key it "
-    "needs at least 8 characters, a capital, a number and a special character, or the app does not connect.")
+    "Fill in the server: its host, the port (22), your user name, and a password or a key. The A button changes "
+    "the row the focus is on. The host, the port, the user name and the password each open a page with a field. "
+    "There R3 (the right stick pressed) opens Windows' touch keyboard, and the X button pastes what you copied.\n\n"
+    "The Key row steps through the private keys in %USERPROFILE%\\.ssh. With none chosen, the app uses the default "
+    "keys and the SSH agent. With a key, the password is the key's passphrase.\n\n"
+    "The X button connects, and disconnects again. The first time, the app shows the server's key. Compare it with "
+    "the server's own, then press the X button again to trust it. This command on the server prints its key:\n"
+    "ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub\n"
+    "The app keeps it in %USERPROFILE%\\.ssh\\known_hosts, which Windows' own ssh uses too.\n\n"
+    "The app remembers a server you connected to under the fields, without its password. The A button fills it in, "
+    "and the Y button forgets it on a second press. The app keeps a password until it closes and never saves it. "
+    "Without a key it connects only when the password has at least 8 characters, a capital, a number and a special "
+    "character.")
 REMOTE_INFO = (
-    "The server's folders, from your home there (~). The A button opens a folder, or downloads a file; the X button "
-    "downloads the folder the focus is on; the Y button deletes it on the server, on a second press. The B button "
-    "goes a folder up, and from your home back to the card; the ‹ row goes above it.\n\n"
-    "A download goes to the folder open on the This device card (Downloads while it shows the places) and waits its "
-    "turn on the Transfers card. The characters Windows refuses in a name (< > : \" | ? *) become _.")
+    "The server's folders, from your home there (~).\n\n"
+    "• A opens a folder, or downloads a file.\n"
+    "• X downloads the folder the focus is on.\n"
+    "• Y deletes it on the server, on a second press.\n"
+    "• B goes a folder up, and from your home back to the card. The ‹ row goes above your home.\n\n"
+    "A download goes to the folder open on the This device card. While that card shows the places, it goes to "
+    "Downloads. It waits its turn on the Transfers card. The characters Windows refuses in a name (< > : \" | ? *) "
+    "become _.")
 LOCAL_INFO = (
-    "This device's folders: your usual folders first, then every drive (an SD card, a USB stick). The A button opens "
-    "a folder, or uploads a file to the server's folder open on the Server's files card; the X button uploads the "
-    "folder the focus is on; the Y button deletes it from this device, on a second press. The B button goes a folder "
-    "up, and from the places back to the card. Downloads go to the folder open here.")
+    "This device's folders. Your usual folders come first, then every drive, such as an SD card or a USB stick.\n\n"
+    "• A opens a folder, or uploads a file to the server's folder open on the Server's files card.\n"
+    "• X uploads the folder the focus is on.\n"
+    "• Y deletes it from this device, on a second press.\n"
+    "• B goes a folder up, and from the places back to the card.\n\n"
+    "Downloads go to the folder open here.")
 TRANSFERS_INFO = (
-    "Every upload and download, one at a time in the order asked for: how far the running one is, its speed, and "
-    "what waits. The A button tries a failed one again. The X button takes the done and the failed ones off the "
-    "list. The Y button stops the running one and the waiting ones, on a second press; a file half moved stays as it "
-    "is. Transfers stop when the connection ends or the app closes.")
+    "Every upload and download, one at a time in the order you asked for. You see how far the running one is, its "
+    "speed, and what waits.\n\n"
+    "• A tries a failed one again.\n"
+    "• X takes the done and the failed ones off the list.\n"
+    "• Y stops the running one and the waiting ones, on a second press. A file half moved stays as it is.\n\n"
+    "Transfers stop when the connection ends or the app closes.")
 SERVER_INFO = (
-    "The SSH server (sshd) of the host you are connected to: a Linux with systemd, such as Bazzite on a BC-250. The A "
-    "button reads whether it runs. The X button starts it, or stops it on a second press: the connection you are on "
-    "stays, but no new one can be made until sshd is started again. The Y button reads its settings, "
-    "/etc/ssh/sshd_config, to scroll through; they are changed on the host itself.\n\n"
-    "Starting and stopping needs sudo without a password on the host (sudo -n): when it asks for one, the app shows "
-    "the error and nothing changes.")
+    "The SSH server (sshd) of the host you are connected to. It must be a Linux with systemd, such as Bazzite on a "
+    "BC-250.\n\n"
+    "• A reads whether it runs.\n"
+    "• X starts it, or stops it on a second press. The connection you are on stays, but no new one can be made "
+    "until sshd is started again.\n"
+    "• Y reads its settings, /etc/ssh/sshd_config, to scroll through. You change them on the host itself.\n\n"
+    "Starting and stopping needs sudo without a password on the host (sudo -n). When it asks for one, the app "
+    "shows the error and nothing changes.")
 SETTINGS_INFO = (
-    "What a transfer does. The A button steps a setting to its next value; it counts from the next transfer, "
-    "compression from the next connection. The last row shows the app's log: the d-pad scrolls it, the B button goes "
-    "back. The log keeps no password.")
+    "What a transfer does. The A button steps a setting to its next value. A change counts from the next transfer. "
+    "Compression counts from the next connection.\n\n"
+    "The last row shows the app's log. The d-pad scrolls it, and the B button goes back. The log keeps no password.")
 
 # The field pages: (title, what it is for, hidden, placeholder, longest)
 FIELDS = {
     "host": ("Host", "The server's name or IP address. On a Bazzite host, hostname -I prints its address.", False,
              "192.168.1.20", 253),
     "port": ("Port", "The SSH server's port: 22, unless the server was set up with another.", False, "22", 5),
-    "user": ("User name", "Your account on the server: whoami prints it there.", False, "", 64),
+    "user": ("User name", "Your account on the server. The command whoami prints it there.", False, "", 64),
     "password": ("Password", "Your password on the server, or the key's passphrase when a key is chosen. It is kept "
                  "until the app closes, never saved.", True, "", 256),
 }
@@ -130,15 +141,15 @@ class _Worker(QObject):
 def error_text(error: BaseException) -> str:
     """What went wrong, for the status line: paramiko's and the network's errors in plain words."""
     if isinstance(error, paramiko.PasswordRequiredException):        # an AuthenticationException too
-        return "The key has a passphrase: put it in the Password row."
+        return "The key has a passphrase. Put it in the Password row."
     if isinstance(error, paramiko.AuthenticationException):
-        return "The server refused the login: check the user name, the password or the key."
+        return "The server refused the login. Check the user name, the password or the key."
     if isinstance(error, (socket.timeout, TimeoutError)):
-        return "The host did not answer in time: check its address, and that sshd runs there."
+        return "The host did not answer in time. Check its address, and that sshd runs there."
     if isinstance(error, socket.gaierror):
-        return "No host by that name: check the address."
+        return "No host by that name. Check the address."
     if isinstance(error, (ConnectionRefusedError, paramiko.ssh_exception.NoValidConnectionsError)):
-        return "The host refused the connection: sshd may not run there, or the port is another."
+        return "The host refused the connection. sshd may not run there, or the port is another."
     if isinstance(error, PermissionError):
         return "Not allowed: the server or Windows refused it."
     if isinstance(error, FileNotFoundError):
@@ -399,8 +410,8 @@ class MainWindow(PortableWindow):
             if row.startswith("server:"):
                 self.forget(row)
             else:
-                pane.status.setText("The Y button forgets a server remembered under the fields: put the focus on it "
-                                    "first.")
+                pane.status.setText("The Y button forgets a server remembered under the fields. Put the focus on "
+                                    "it first.")
         elif pane is self.remote_pane:
             self.delete(pane, pane.list.focused(), remote=True)
         elif pane is self.local_pane:
@@ -426,7 +437,7 @@ class MainWindow(PortableWindow):
             self.update_legend()
         elif pane is self.remote_pane and self.can_go_back() and self.remote is not None:
             if self.worker.busy:
-                pane.status.setText("Still busy with the step before: a moment.")
+                pane.status.setText("Still busy with the step before. One moment.")
                 return
             came_from = self.remote.path
             if self.remote.back():
@@ -469,7 +480,7 @@ class MainWindow(PortableWindow):
         """*work* off the window's thread, *text* on the pane's status line meanwhile; while another step runs, the
         status says so."""
         if self.worker.busy:
-            pane.status.setText("Still busy with the step before: a moment.")
+            pane.status.setText("Still busy with the step before. One moment.")
             return False
         self.job = job
         pane.status.setText(text)
@@ -557,8 +568,8 @@ class MainWindow(PortableWindow):
         elif key == "key":
             choices = ["", *(str(path) for path in folders.private_keys(self.user_home))]
             if len(choices) == 1:
-                pane.status.setText("No key in %USERPROFILE%\\.ssh: the default keys and the SSH agent are used. "
-                                    "ssh-keygen -t ed25519 in a terminal makes one.")
+                pane.status.setText("No key in %USERPROFILE%\\.ssh, so the app uses the default keys and the SSH "
+                                    "agent. ssh-keygen -t ed25519 in a terminal makes a key.")
                 return
             at = choices.index(self.server.key) if self.server.key in choices else 0
             self.set_server(Server(self.server.host, self.server.port, self.server.user,
@@ -637,10 +648,10 @@ class MainWindow(PortableWindow):
         text = QGuiApplication.clipboard().text()
         text = text if self.field_pane.key == "password" else text.strip()
         if not text:
-            self.field_pane.status.setText("The clipboard is empty: copy the text on this device first.")
+            self.field_pane.status.setText("The clipboard is empty. Copy the text on this device first.")
             return
         self.field_pane.field.setText(text)
-        self.field_pane.status.setText("The text is in the field: the A button keeps it.")
+        self.field_pane.status.setText("The text is in the field. The A button keeps it.")
 
     def connect_or_disconnect(self) -> None:
         pane = self.connection_pane
@@ -649,7 +660,7 @@ class MainWindow(PortableWindow):
             return
         if self.is_connected():
             moving = self.queue.busy or bool(self.queue.jobs_in(QUEUED))
-            if moving and not self.ask("disconnect", pane, "Press the X button again to disconnect: the transfers "
+            if moving and not self.ask("disconnect", pane, "Press the X button again to disconnect. The transfers "
                                                            "stop."):
                 return
             self.disconnect()
@@ -789,7 +800,7 @@ class MainWindow(PortableWindow):
             self.download(key[5:], is_dir=False)
             return
         if self.worker.busy:
-            self.remote_pane.status.setText("Still busy with the step before: a moment.")
+            self.remote_pane.status.setText("Still busy with the step before. One moment.")
             return
         before = remote.path
         if remote.open(key):
@@ -805,8 +816,7 @@ class MainWindow(PortableWindow):
     def move_folder(self, pane: ListPane, row: str, direction: str) -> None:
         """X: the folder the focus is on downloaded or uploaded."""
         if not row.startswith("dir:"):
-            pane.status.setText("The X button moves a folder: put the focus on one first. The A button moves a "
-                                "file.")
+            pane.status.setText("The X button moves a folder. Put the focus on one first. The A button moves a file.")
             return
         if direction == "download":
             if not self.is_connected():
@@ -839,7 +849,7 @@ class MainWindow(PortableWindow):
             pane.status.setText(NOT_CONNECTED)
             return
         if is_dir and self.local.path is None:
-            pane.status.setText("A place is not uploaded whole: open it, then choose a folder in it.")
+            pane.status.setText("A place is not uploaded whole. Open it, then choose a folder in it.")
             return
         target = posixpath.join(self.remote.path, source.name)
         self.queue_job(pane, TransferJob("upload", str(source), target, is_dir),
@@ -854,7 +864,7 @@ class MainWindow(PortableWindow):
             pane.status.setText(NOT_CONNECTED)
             return
         if not remote and self.local.path is None:
-            pane.status.setText("A place or a drive is not deleted here: open it, then choose what to delete.")
+            pane.status.setText("A place or a drive is not deleted here. Open it, then choose what to delete.")
             return
         path = row.split(":", 1)[1]
         name = posixpath.basename(path) if remote else Path(path).name
@@ -939,8 +949,8 @@ class MainWindow(PortableWindow):
         if not (self.queue.busy or self.queue.jobs_in(QUEUED)):
             pane.status.setText("Nothing is moving.")
             return
-        if not self.ask("cancel", pane, "Press the Y button again to stop every transfer: a file half moved stays as "
-                                        "it is."):
+        if not self.ask("cancel", pane, "Press the Y button again to stop every transfer. A file half moved stays "
+                                        "as it is."):
             return
         stopped = self.queue.cancel_all()
         pane.status.setText(f"{stopped} stopped.")
@@ -970,7 +980,7 @@ class MainWindow(PortableWindow):
                                     ("sshd", state if connected else "Connect first")])
         self.server_pane.summary.setText("The SSH server of the host you are connected to.")
         self.server_card.set_text(f"sshd: {STATES.get(self.sshd, self.sshd)}" if connected and self.sshd else
-                                  "Its state; start or stop it.")
+                                  "See its state, and start or stop it.")
         self.update_legend()
 
     def server_step(self, action: str) -> None:
@@ -979,7 +989,7 @@ class MainWindow(PortableWindow):
         if not self.is_connected() or client is None:
             pane.status.setText(NOT_CONNECTED)
             return
-        if action == "stop" and not self.ask("stop", pane, "Press the X button again to stop sshd: no new "
+        if action == "stop" and not self.ask("stop", pane, "Press the X button again to stop sshd. No new "
                                                            "connection can be made until it is started again."):
             return
         if action == "config":
@@ -1033,7 +1043,7 @@ class MainWindow(PortableWindow):
         if self.busy and not self.close_asked:
             self.close_asked = True
             self.confirm_timer.start()
-            self.connection_pane.status.setText("Press View again to exit: the transfers stop.")
+            self.connection_pane.status.setText("Press View again to exit. The transfers stop.")
             self.update_legend()
             return
         self.close()

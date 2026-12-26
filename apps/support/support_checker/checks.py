@@ -140,18 +140,18 @@ TOOLS = (
     Tool("powershell", "Windows PowerShell",
          "Windows' own shell. The portal runs each app's installer (install.ps1) in it, and the apps run it for a "
          "few steps of their own.",
-         {PORTAL: "required"}, "It comes with Windows; a Windows without it cannot install the suite's apps."),
+         {PORTAL: "required"}, "It comes with Windows. A Windows without it cannot install the suite's apps."),
     Tool("vcruntime", "Microsoft Visual C++ runtime",
-         "The runtime libraries of programs built with Visual C++ (vcruntime140.dll, msvcp140.dll and the like in "
-         "System32). Game Loader's emulators for PS3, PS4, PS Vita and XBOX 360 games do not start without it. "
+         "The runtime libraries of programs built with Visual C++, such as vcruntime140.dll and msvcp140.dll in "
+         "System32. Game Loader's emulators for PS3, PS4, PS Vita and XBOX 360 games do not start without it. "
          "Steam and most games bring it.",
          {"loader": "required"},
-         "Install vc_redist.x64.exe from Microsoft (https://aka.ms/vs/17/release/vc_redist.x64.exe)."),
+         "Install vc_redist.x64.exe from Microsoft: https://aka.ms/vs/17/release/vc_redist.x64.exe"),
     Tool("tar", "Windows' tar (with 7z)",
          "Windows' own tar (C:\\Windows\\System32\\tar.exe, bsdtar). Game Loader unpacks an emulator's archive with "
          "it. A .7z needs a tar built with liblzma, which Windows 11 has.",
          {"loader": "required"},
-         "Windows 11 brings it; Windows 10's tar cannot unpack a .7z."),
+         "Windows 11 brings it. The tar of Windows 10 cannot unpack a .7z."),
     Tool("steam", "Steam",
          "Valve's Steam. Remote Play can be started from it, and the portal has a button that opens it.",
          {"rplay": "optional", PORTAL: "optional"},
@@ -159,7 +159,7 @@ TOOLS = (
     Tool("xbox", "XBOX app",
          "Microsoft's XBOX app, the home of the handheld's XBOX mode. The portal's installer puts the suite in its "
          "library on a first install, so XBOX mode starts it.",
-         {PORTAL: "optional"}, "It comes with the handheld; else from the Microsoft Store."),
+         {PORTAL: "optional"}, "It comes with the handheld. If it is gone, get it from the Microsoft Store."),
 )
 
 

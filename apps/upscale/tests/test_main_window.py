@@ -223,7 +223,7 @@ def test_the_version_to_get_and_a_newer_release(qapp):
     newer = UpdateStatus("HelixSR", "2.0.0", ReleaseInfo("2.1.0", "v2.1.0", "", "2026-11-01"), "3.1.0")
     window = make(qapp, check_updates=lambda version: newer)
     assert window.helix_card.dot and "2.1.0 is out" in window.helix_card.text.text()
-    assert window.helix_pane.status.text() == "HelixSR 2.1.0 is out: the A button gets it."
+    assert window.helix_pane.status.text() == "HelixSR 2.1.0 is out. The A button gets it."
     window.helix_card.setFocus()
     window.act("previous")
     assert window.settings.value(FALLBACK_KEY, type=bool) and ("LB", "Use the latest") in legend(window)

@@ -105,7 +105,7 @@ def connect_ssh(host: str, port: int, username: str, password: str = "", key_fil
     """The connection, logged in; UnknownHostKeyError for a server whose key is not trusted yet. With a key, the
     password is its passphrase."""
     if not host.strip():
-        raise ValueError("Fill in the host first: its name or IP address.")
+        raise ValueError("Fill in the host first, by its name or IP address.")
     if not username.strip():
         raise ValueError("Fill in the user name first.")
     if not 1 <= port <= 65535:

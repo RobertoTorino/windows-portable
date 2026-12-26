@@ -61,11 +61,11 @@ SHORT_NAMES = {0x0CE6: "DualSense", 0x0DF2: "Edge"}
 SHORT_CONNECTIONS = {"usb": "USB", "bluetooth": "Bluetooth"}
 TEST_CARD = "Buttons, sticks, motors, light bar."
 REMAPS_SHOWN = 6                # a profile's changed buttons listed under the rows; the editor shows them all
-TEST_HINT = "Press a button or move a stick: the drawing follows."
+TEST_HINT = "Press a button or move a stick. The drawing follows."
 TESTING = ("The test runs: every button of every controller only lights the drawing. Hold B for two seconds to end "
            "it, or tap B in the row at the bottom.")
 ENDED = "The test ended: the buttons move the app again."
-NOT_READ = "Press the A button on the Controller card first: the app reads the controller then."
+NOT_READ = "Press the A button on the Controller card first. The app reads the controller then."
 UPDATING = "Wait until the firmware update is done."
 NO_CONTROLLER = "No controller: connect one, then the A button on the Controller card reads it."
 BROWSED = "firmware"            # the browser's folder kept for next time (browse.remember)
@@ -384,9 +384,9 @@ class MainWindow(PortableWindow):
                           else "No controller")
             pane.info.info = CONTROLLER_INFO
             pane.status.setText(self.controller_message or ("" if self.updating else
-                                "Plug your DualSense or DualSense Edge into a USB port of the handheld, with a USB-C "
-                                "cable. The app finds it by itself. A controller paired over Bluetooth shows up too; "
-                                "only the firmware update needs the cable."))
+                                "Plug your DualSense or DualSense Edge into a USB port of the handheld, with a "
+                                "USB-C cable. The app finds it by itself. A controller paired over Bluetooth shows "
+                                "up too. Only the firmware update needs the cable."))
             return
         battery = self._battery()
         count = len(self.controllers)
@@ -409,12 +409,12 @@ class MainWindow(PortableWindow):
         if self.updating:
             state = "Updating the firmware: leave the controller plugged in until the update is done."
         elif not self.reading:
-            state = "The A button reads the controller: its firmware, its profiles and its battery."
+            state = "The A button reads the controller's firmware, its profiles and its battery."
         elif self.read_problem:
             state = self.read_problem
         elif self.info is not None and latest is not None and latest > self.info.update:
-            state = (f"Firmware {firmware.version_text(latest)} is out; the controller runs "
-                     f"{firmware.version_text(self.info.update)}: see the Firmware card.")
+            state = (f"Firmware {firmware.version_text(latest)} is out. The controller runs "
+                     f"{firmware.version_text(self.info.update)}. See the Firmware card.")
         elif self.info is not None and latest is not None:
             state = "The controller runs the latest official firmware."
         else:
@@ -594,7 +594,7 @@ class MainWindow(PortableWindow):
         except OSError as exc:
             self.test_pane.status.setText(f"The motors could not be reached: {_error(exc)}.")
             return
-        self.test_pane.status.setText("The left motor, then the right one: you should feel each on its own side.")
+        self.test_pane.status.setText("The left motor, then the right one. You should feel each on its own side.")
         v2 = feedback.vibration_v2(found.edge, self.info.update if self.info else None)
         for when, side, strong, weak in feedback.VIBRATION_STEPS:
             QTimer.singleShot(when, lambda side=side, strong=strong, weak=weak, bus=found.bus:
@@ -658,7 +658,7 @@ class MainWindow(PortableWindow):
             if latest is not None:
                 rows += self._file_check(info.target, latest)
             if latest is None:
-                lines.append("The latest version is not known yet: the Y button asks the official update server.")
+                lines.append("The latest version is not known yet. The Y button asks the official update server.")
             elif newer:
                 stored = firmware.read(info.target, latest, self.firmware_home) is not None
                 lines.append(f"Firmware {firmware.version_text(latest)} is out. "
@@ -667,7 +667,7 @@ class MainWindow(PortableWindow):
             else:
                 lines.append("It is the latest official firmware.")
             if found.bus != "usb" and newer:    # only then: on the latest firmware it would only confuse (owner)
-                lines.append("The update needs the USB cable: connect the controller with it.")
+                lines.append("The update needs the USB cable. Connect the controller with it.")
         elif found is not None:
             lines.append(self.read_problem or NOT_READ)
         else:
@@ -743,10 +743,10 @@ class MainWindow(PortableWindow):
         if self.info is None:
             return self.read_problem or NOT_READ
         if latest is None:
-            return "The latest version is not known yet: the Y button asks the official update server."
+            return "The latest version is not known yet. The Y button asks the official update server."
         if latest <= self.info.update:
-            return "The controller runs the latest official firmware: there is nothing to update."
-        return "The update needs the USB cable: connect the controller with it."
+            return "The controller runs the latest official firmware. There is nothing to update."
+        return "The update needs the USB cable. Connect the controller with it."
 
     def _ask(self, found: Controller, data: bytes | None, version: int) -> None:
         """What the BC250 app's question said, on the status line, and the second press it waits for."""
@@ -768,9 +768,9 @@ class MainWindow(PortableWindow):
         self.confirm_timer.start()
         self.firmware_pane.status.setText(
             f"This sends firmware {firmware.version_text(version)} to the {found.name}, which runs "
-            f"{firmware.version_text(self.info.update)}. {check} It takes about half a minute: leave the USB cable in "
-            f"until the pane says it is done; the controller then restarts by itself.{level} The app saves a backup "
-            "of the profiles first. Press the A button again to update the controller now.")
+            f"{firmware.version_text(self.info.update)}. {check} It takes about half a minute. Leave the USB cable "
+            f"in until the pane says it is done. The controller then restarts by itself.{level} The app saves a "
+            "backup of the profiles first. Press the A button again to update the controller now.")
         self.show_state()
 
     def _run(self, found: Controller, data: bytes | None, version: int) -> None:
@@ -817,10 +817,11 @@ class MainWindow(PortableWindow):
             self.log.error(f"The update did not finish: {text}")
         else:
             saved = f" The profiles from before are saved in {private(result)}." if result else ""
-            self.firmware_message = (f"Firmware {firmware.version_text(self.update_target)} is sent: the controller "
-                                     "restarts with it and comes back in a few seconds, and the pane then shows its "
-                                     "new version. For Bluetooth, remove it from Windows' Bluetooth settings and pair "
-                                     f"it again: the update ends the pairing.{saved}")
+            self.firmware_message = (f"Firmware {firmware.version_text(self.update_target)} is sent. The controller "
+                                     "restarts with it and comes back in a few seconds, and the pane then shows "
+                                     "its new version. The update ends the Bluetooth pairing. To use Bluetooth, "
+                                     "remove the controller from Windows' Bluetooth settings and pair it "
+                                     f"again.{saved}")
             self.log.info(f"Firmware {firmware.version_text(self.update_target)} sent.")
         self.read_key = b""                 # read the firmware again when the controller is back
         self.refresh()
@@ -860,7 +861,7 @@ class MainWindow(PortableWindow):
             return
         found = self.current()
         if found is None or self.info is None:
-            self.browse_pane.status.setText("The controller is gone: connect it again, then pick the file.")
+            self.browse_pane.status.setText("The controller is gone. Connect it again, then pick the file.")
             return
         try:
             data = picked.read_bytes()
@@ -872,7 +873,7 @@ class MainWindow(PortableWindow):
             self.browse_pane.status.setText(f"{picked.name} is not sent: {problem}")
             return
         if found.bus != "usb":
-            self.browse_pane.status.setText("The update needs the USB cable: connect the controller with it.")
+            self.browse_pane.status.setText("The update needs the USB cable. Connect the controller with it.")
             return
         browse.remember(self.settings.qsettings, BROWSED, picked.parent)
         self.leave_browser()
@@ -896,7 +897,7 @@ class MainWindow(PortableWindow):
         if found is None:
             text = "The DualSense Edge's profiles show here."
         elif not edge:
-            text = f"The {found.name} has no profiles: only the DualSense Edge has them."
+            text = f"The {found.name} has no profiles. Only the DualSense Edge has them."
         elif not self.reading or self.info is None:
             text = self.read_problem or NOT_READ
         else:
@@ -947,7 +948,7 @@ class MainWindow(PortableWindow):
         if profile is None:
             status.setText("Put the focus on a profile first.")
         elif profile.slot not in profiles.WRITE_REPORTS:
-            status.setText(f"Fn + {profile.slot} is the default profile: the app does not change it.")
+            status.setText(f"Fn + {profile.slot} is the default profile. The app does not change it.")
         elif self.updating:
             status.setText(UPDATING)
         elif found is None or found.bus != "usb":
@@ -1053,7 +1054,7 @@ class MainWindow(PortableWindow):
         if not self._profile_ready(profile):
             return
         if profile.empty:
-            self.profiles_pane.status.setText(f"Fn + {profile.slot} holds no profile: there is nothing to clear.")
+            self.profiles_pane.status.setText(f"Fn + {profile.slot} holds no profile. There is nothing to clear.")
             return
         if self.confirm != "clear" or self.confirm_data != (profile.slot,):
             self.confirm, self.confirm_data = "clear", (profile.slot,)
@@ -1291,7 +1292,7 @@ class MainWindow(PortableWindow):
     def exit_app(self) -> None:
         """View: the app closes, but not while the firmware update runs (the BC250 app's rule)."""
         if self.updating:
-            self.firmware_pane.status.setText("The update is still running: the app closes once it is done.")
+            self.firmware_pane.status.setText("The update is still running. The app closes once it is done.")
             self.show_pane(self.firmware_pane)
             return
         self.close()

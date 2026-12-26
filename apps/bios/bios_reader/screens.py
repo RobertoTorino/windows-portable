@@ -20,8 +20,8 @@ SOURCES = {DEVICE: "this device", FILE: "the file", DEFAULT: "the default"}
 TITLE = 48                      # characters of a page's title
 # Pages a BIOS holds for a moment that may never come, said beside their title (owner, 01-11-2026: the PCI page read
 # as an error on the device): by the module they come from.
-NOTES = {"PciOutOfResourceSetupPage": "AMI's page for a boot that runs out of PCI resources: the BIOS shows it only "
-                                      "then, and every BIOS file holds it; it is not an error on this device"}
+NOTES = {"PciOutOfResourceSetupPage": "AMI's page for a boot that runs out of PCI resources. The BIOS shows it "
+                                      "only then, and every BIOS file holds it. It is not an error on this device."}
 
 
 @dataclass

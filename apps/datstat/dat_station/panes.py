@@ -54,7 +54,7 @@ def features(questions: int, categories: int) -> tuple[Feature, ...]:
         Feature("quiz", "triangle", TRIANGLE, "PlayStation Quiz", "PlayStation Quiz",
                 f"{questions:,} questions in {categories} categories, against the clock. Perfect rounds earn trophies."),
         Feature("history", "circle", CIRCLE, "PlayStation History", "PlayStation History",
-                "Every console since 1994: what it sold, how many titles, and its legacy."),
+                "Every console since 1994, with what it sold, how many titles it has, and its legacy."),
         Feature("versions", "cross", CROSS, "System Version History", "System Versions",
                 "Every system software release, from the PS1 to the PS5 and the Portal."),
         Feature("regions", "square", SQUARE, "Region Codes Explained", "Region Codes",
@@ -344,11 +344,11 @@ class HistoryPane(SplitPane):
 # --- System Version History -------------------------------------------------------------------------------------
 
 VERSIONS_INFO = (
-    "Every system software release of every PlayStation, from the Android app's data: its release date, its notes "
-    "and, where the data has them, its region, model, color, size and hardware facts.\n\n"
-    "The d-pad goes down the systems; the versions of the one with the focus show beside the list. The A button (or "
-    "right) goes into the versions, where up and down scroll them; B goes back to the list. The PlayStation 6 entry "
-    "is a placeholder until there is one.")
+    "Every system software release of every PlayStation, from the Android app's data. You see its release date and "
+    "its notes. Where the data has them, you also see its region, model, color, size and hardware facts.\n\n"
+    "The d-pad goes down the systems. The versions of the one with the focus show beside the list. The A button "
+    "(or right) goes into the versions, where up and down scroll them. B goes back to the list. The PlayStation 6 "
+    "entry is a placeholder until there is one.")
 
 
 def short_title(page: versions.Page) -> str:
@@ -413,10 +413,11 @@ class VersionsPane(SplitPane):
 # --- Region Codes Explained -------------------------------------------------------------------------------------
 
 REGIONS_INFO = (
-    "Per PlayStation, what the prefix of a title ID says about the market and the publisher (PPSA, ELJM, BCES, SLUS, "
-    "…), in a table, and for the PS1 and PS2 what the last digit of the model number says about the region.\n\n"
-    "The d-pad goes down the consoles; the codes of the one with the focus show beside the list. The A button (or "
-    "right) goes into the text, where up and down scroll it; B goes back to the list.")
+    "What the codes of each PlayStation mean, in a table. The prefix of a title ID says something about the market "
+    "and the publisher (PPSA, ELJM, BCES, SLUS, …). For the PS1 and PS2, the last digit of the model number says "
+    "something about the region.\n\n"
+    "The d-pad goes down the consoles. The codes of the one with the focus show beside the list. The A button (or "
+    "right) goes into the text, where up and down scroll it. B goes back to the list.")
 
 
 def table_text(table: regions.Table) -> str:
@@ -454,12 +455,15 @@ class RegionsPane(SplitPane):
 # --- PS News ----------------------------------------------------------------------------------------------------
 
 NEWS_INFO = (
-    "The latest announcements from the PlayStation.Blog feed, newest first; the line under the list says when the "
-    "one with the focus was posted. The A button opens the post in your browser. X opens PlayStation's Upcoming "
-    "Games page, RB its New Releases in the PlayStation Store, Y loads the feed again.\n\n"
-    "Only links to PlayStation's own sites (playstation.com, blog.playstation.com, store.playstation.com) are "
-    "opened; anything else in the feed is blocked, and the status line says so. The feed needs a network "
-    "connection: the page loads it when you open it, never before.")
+    "The latest announcements from the PlayStation.Blog feed, newest first. The line under the list says when the "
+    "one with the focus was posted.\n\n"
+    "• A opens the post in your browser.\n"
+    "• X opens PlayStation's Upcoming Games page.\n"
+    "• RB opens its New Releases in the PlayStation Store.\n"
+    "• Y loads the feed again.\n\n"
+    "The app opens only links to PlayStation's own sites: playstation.com, blog.playstation.com and "
+    "store.playstation.com. It blocks anything else in the feed, and the status line says so. The feed needs a "
+    "network connection. The page loads it when you open it, never before.")
 NEWS_SUMMARY = "Announcements, release-date news, and new PlayStation releases."
 
 
@@ -485,10 +489,10 @@ class NewsPane(FeaturePane):
 # --- Scores & Trophies ------------------------------------------------------------------------------------------
 
 SCORES_INFO = (
-    "Your best quiz score, the top ten rounds with their category, round and time, and the trophies. Every finished "
-    "round of a saved game adds a score; a perfect round (every answer right, the round complete) adds a Perfect "
-    "trophy. The quick quiz adds nothing.\n\n"
-    "The X button clears every score and trophy: press it twice within five seconds. It cannot be undone.")
+    "Your best quiz score, the top ten rounds with their category, round and time, and the trophies. Every "
+    "finished round of a saved game adds a score. A perfect round adds a Perfect trophy. That is a complete round "
+    "with every answer right. The quick quiz adds nothing.\n\n"
+    "The X button clears every score and trophy. Press it twice within five seconds. You cannot undo it.")
 
 
 def when(value: str) -> str:
@@ -518,10 +522,10 @@ class ScoresPane(FeaturePane):
         row.setSpacing(px(16))
         self.top = ListArea()
         self.trophies = ListArea()
-        self.top_empty = text_label("No scores yet. Play a round of the quiz: every finished round of a saved game "
+        self.top_empty = text_label("No scores yet. Play a round of the quiz. Every finished round of a saved game "
                                     "is listed here.", BODY + 1, color=DIM, wrap=True)
-        self.trophies_empty = text_label("No trophies yet. A perfect round (every answer right, the round complete) "
-                                         "earns one.", BODY + 1, color=DIM, wrap=True)
+        self.trophies_empty = text_label("No trophies yet. A complete round with every answer right earns one.",
+                                         BODY + 1, color=DIM, wrap=True)
         for title, area, empty in ((f"Top {TOP}", self.top, self.top_empty),
                                    ("Trophies", self.trophies, self.trophies_empty)):
             column = QVBoxLayout()

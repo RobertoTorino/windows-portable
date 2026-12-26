@@ -17,6 +17,14 @@ def test_a_long_hint_is_listed_and_a_short_one_is_not():
     assert [(p.line, p.kind) for p in text_check.check_hints("apps/x/window.py", source)] == [(2, "long hint")]
 
 
+def test_a_list_in_a_window_is_no_long_sentence():
+    """An info window has plain text: its lists are lines that start with "• " (26-12-2026)."""
+    items = "".join(f"\n• The Y button of this card: it reads the list again, number {n}." for n in range(6))
+    assert text_check.check_rules("apps/x/panes.py", 1, f"The card does all of this for you:{items}\n\nThat is all.") == []
+    chained = text_check.check_rules("apps/x/panes.py", 1, "This is a list:\n• Read: it reads one; it writes one.")
+    assert [p.kind for p in chained] == ["semicolon"]
+
+
 def test_only_python_files_have_hints():
     assert text_check.check_hints("docs/apps/ssd.md", "hint_label") == []
 

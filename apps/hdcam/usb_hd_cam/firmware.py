@@ -111,7 +111,7 @@ def check(data: bytes) -> None:
     if not data:
         raise FirmwareError("The file is empty.")
     if len(data) > MAX_SIZE:
-        raise FirmwareError(f"The file is {len(data) // 1024} KiB: too large for the camera's firmware.")
+        raise FirmwareError(f"The file is {len(data) // 1024} KiB. That is too large for the camera's firmware.")
     found = known(data)
     if found and found.model != MODEL:
         raise FirmwareError(f"This is the firmware of another camera ({found.name}).")
@@ -132,7 +132,7 @@ def take(source: Path, home: Path | None = None) -> Path:
     try:
         size = source.stat().st_size
         if size > MAX_SIZE:
-            raise FirmwareError(f"The file is {size // 1024} KiB: too large for the camera's firmware.")
+            raise FirmwareError(f"The file is {size // 1024} KiB. That is too large for the camera's firmware.")
         data = source.read_bytes()
     except OSError as error:
         raise FirmwareError(f"The file could not be read: {error.strerror or error}.") from None

@@ -4,7 +4,7 @@
 
 Every test of the suite, by test folder: the test file, the test, how many cases a parametrized test runs, the time it took when that was 0.1 s or more, and what it checks (its docstring's first sentence, else its name). `tools/all_tests.py` writes this page from the tests, and CI fails when it is not the list of the tests as they are. The cases and the times are of one local pytest run of each folder (`tools/all_tests.py --run`), without the container and package setup each CI job has first; a test added since has none yet.
 
-1939 test functions (1939 cases counting the parametrized ones) in 22 test folders, and 17 installer tests.
+1940 test functions (1940 cases counting the parametrized ones) in 22 test folders, and 17 installer tests.
 
 ## Summary
 
@@ -31,8 +31,8 @@ Every test of the suite, by test folder: the test file, the test, how many cases
 | [dev/textcheck](#devtextcheck) | 2 | 21 |  |
 | [dev/website](#devwebsite) | 2 | 27 |  |
 | [portal](#portal) | 7 | 100 |  |
-| [tools](#tools) | 41 | 259 |  |
-| **All** | | **1939** | **0 s** |
+| [tools](#tools) | 41 | 260 |  |
+| **All** | | **1940** | **0 s** |
 
 The pytest runs together take the time above. The rest of a local CI run is the setup of each job (a venv on Python 3.12 with the job's own packages, once per test folder) and the jobs that are not pytest: the installer tests, the repository's rules and the portal's zip. A push runs the jobs of what it changed, not all of them.
 
@@ -1889,7 +1889,7 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 
 ## tools
 
-259 tests in 41 files.
+260 tests in 41 files.
 
 | File | Test | Cases | Time | What it checks |
 |---|---|---|---|---|
@@ -2135,6 +2135,7 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 | `test_tag_release.py` | `test_a_tag_goes_to_its_suite_by_its_prefix` |  |  | Two suites: the one without a TAG_PREFIX takes the plain tags, wp- tags are windows-portable's. |
 | `test_tag_release.py` | `test_a_suite_in_a_repository_of_its_own_is_tagged_there` |  |  | Cloned into the checkout as its folder (owner, 13-11-2026): the tag is made in the suite's repository, on its HEAD, pushed to its origin, and Nexus's repository gets none. |
 | `test_text_check.py` | `test_a_long_hint_is_listed_and_a_short_one_is_not` |  |  | A long hint is listed and a short one is not. |
+| `test_text_check.py` | `test_a_list_in_a_window_is_no_long_sentence` |  |  | An info window has plain text: its lists are lines that start with "• " (26-12-2026). |
 | `test_text_check.py` | `test_only_python_files_have_hints` |  |  | Only python files have hints. |
 | `test_text_check.py` | `test_what_a_powershell_script_prints_is_text` |  |  | What a powershell script prints is text. |
 | `test_text_check.py` | `test_a_button_is_no_article` |  |  | A button is no article. |

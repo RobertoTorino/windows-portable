@@ -118,7 +118,7 @@ class Preview(QObject):
         self.stop()
         device = _device()
         if device is None:
-            return "Windows does not list the webcam: look for the camera again on the Camera card."
+            return "Windows does not list the webcam. Look for the camera again on the Camera card."
         found = next((f for f in device.videoFormats() if f.resolution().width() == mode.width
                       and f.resolution().height() == mode.height and round(f.maxFrameRate()) == mode.fps), None)
         if found is None:
@@ -156,7 +156,7 @@ class Preview(QObject):
     def _silent(self) -> None:
         if self.running and self.frames == 0:
             self.stop()
-            self.failed.emit("The camera sends nothing in this mode: choose another with LB or RB.")
+            self.failed.emit("The camera sends nothing in this mode. Choose another with LB or RB.")
 
     def _error(self, _error, text: str) -> None:
         self.stop()

@@ -212,7 +212,7 @@ def framed(slot: str, parts: tuple[bytes, ...]) -> list[bytes]:
 
 def _slot(slot: str) -> int:
     if slot not in WRITE_REPORTS:
-        raise ProfileError(f"Fn + {slot} is the default profile; the app does not change it")
+        raise ProfileError(f"Fn + {slot} is the default profile. The app does not change it")
     return SLOTS.index(slot)
 
 

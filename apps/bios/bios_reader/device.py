@@ -177,9 +177,9 @@ def installed_bios(firmware: Firmware | None = None, store: Path = DRIVER_STORE)
         others.append(path.name)
     if others:
         raise DeviceError(f"Windows keeps another version of this device's BIOS ({', '.join(others)}), not the one "
-                          "it runs: the X button picks the file of that one.")
-    raise DeviceError("Windows keeps no copy of the BIOS this device runs (its maker did not deliver it through "
-                      "Windows Update): the X button picks the maker's file.")
+                          "it runs. The X button picks the file of that one.")
+    raise DeviceError("Windows keeps no copy of the BIOS this device runs, because its maker did not deliver it "
+                      "through Windows Update. The X button picks the maker's file.")
 
 
 def manufacturer(read: Callable[[str], str] | None = None) -> str:
@@ -251,8 +251,7 @@ def _enable_privilege() -> None:
             raise DeviceError(f"Looking up {PRIVILEGE}: {ctypes.FormatError(ctypes.get_last_error()).strip()}")
         ok = advapi.AdjustTokenPrivileges(token, False, ctypes.byref(privileges), 0, None, None)
         if not ok or ctypes.get_last_error() == ERROR_NOT_ALL_ASSIGNED:
-            raise DeviceError("This process has no right to read the firmware's variables: it needs an "
-                              "administrator.")
+            raise DeviceError("This process has no right to read the firmware's variables. It needs an administrator.")
     finally:
         kernel.CloseHandle(token)
 
@@ -377,7 +376,7 @@ def read_settings(keys: Iterable[Key], folder: Path,
         except OSError as error:
             raise DeviceError(f"Windows did not start the read: {error}.") from error
         if code == ERROR_CANCELLED:
-            raise DeviceError("Windows' prompt was declined: the settings were not read.")
+            raise DeviceError("Windows' prompt was declined, so the settings were not read.")
         if code == NO_PRIVILEGE:
             raise DeviceError("Windows did not give the read an administrator's rights.")
         if code != READ:

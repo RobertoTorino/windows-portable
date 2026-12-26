@@ -338,60 +338,70 @@ class SuitePane(Pane):
         bottom (owner, 30-10-2026)."""
         parts = [f"The update brings:\n{self.brings}"] if self.brings else []
         parts += [
-            "Wallpaper: a picture behind the tiles, in every app of the suite (each from its next start). The A button "
-            "picks the next: Off (the plain dark background), Built-in (the suite's own picture), then each of your "
-            "own pictures, by file name.",
-            f"Your own pictures go in {WALLPAPER_FOLDER} (paste it in File Explorer's address bar): {PICTURE_RULES}. A "
-            "picture is cropped to the screen, never stretched.",
+            "Wallpaper: a picture behind the tiles, in every app of the suite. Each app shows it from its next "
+            "start. The A button picks the next one:\n"
+            "• Off, the plain dark background\n"
+            "• Built-in, the suite's own picture\n"
+            "• each of your own pictures, by file name",
+            f"Your own pictures go in {WALLPAPER_FOLDER}. Paste that in File Explorer's address bar. They must be "
+            f"{PICTURE_RULES}. A picture is cropped to the screen, never stretched.",
         ]
         if self.refused:
             parts.append("Not used: " + "; ".join(f"{name} ({why})" for name, why in self.refused.items()) + ".")
         parts += [f"Transparency: how much of the dark background lies over the wallpaper, so the text stays easy to "
                   f"read. The A button adds {VEIL_STEP} %, up to {VEIL_MAX} %, then starts at 0 %.",
                   "Sound: the portal's intro sound and a short one on each controller button, for the suite.",
-                  "Music: a track that plays quietly, over and over, while the portal is in front. It is apart from "
-                  "Sound: either can be off while the other is on. The A button picks the next: Off, Built-in (the "
-                  "portal's own track), then each of your own tracks, by file name. Your own tracks go in "
-                  f"{MUSIC_FOLDER} (paste it in File Explorer's address bar): {MUSIC_RULES}.",
-                  "Clock: the time at the top in 24 hours (17:04) or 12 hours (5:04 PM). Seconds: with or without them. "
-                  "Time zone: CET is Amsterdam time (CEST in summer), or UTC; its name follows the time. The A button "
-                  "switches each.",
-                  "Location: a place, whose weather shows at the top before the date: its symbol and the temperature, "
-                  "looked up again every 15 minutes. The A button opens its page: type part of the name (R3 opens "
-                  "Windows' touch keyboard) and A searches; the d-pad picks a place and A takes it, or Off for none. "
-                  "Weather data by Open-Meteo.com."]
+                  "Music: a track that plays quietly, over and over, while the portal is in front. It is apart "
+                  "from Sound, so either can be off while the other is on. The A button picks the next one: Off, "
+                  "Built-in (the portal's own track), then each of your own tracks, by file name. Your own tracks "
+                  f"go in {MUSIC_FOLDER}. Paste that in File Explorer's address bar. They must be {MUSIC_RULES}.",
+                  "Clock: the time at the top in 24 hours (17:04) or 12 hours (5:04 PM).\n"
+                  "Seconds: with or without them.\n"
+                  "Time zone: Amsterdam time (CET, in summer CEST) or UTC. Its name follows the time.\n"
+                  "The A button switches each.",
+                  "Location: a place, whose weather shows at the top before the date. You see its symbol and the "
+                  "temperature, looked up again every 15 minutes. The A button opens its page. Type part of the "
+                  "name, and A searches. R3 opens Windows' touch keyboard. The d-pad picks a place and A takes it, "
+                  "or Off for none. Weather data by Open-Meteo.com."]
         if self.mode.isVisibleTo(self):
             parts.append("Performance mode: the ROG XBOX Ally X's mode, as Armoury Crate's Command Center offers them. "
                          "The A button opens its page.")
         if self.screen_row.isVisibleTo(self):
-            parts.append("Screen: the screen the portal is on, with a second screen attached (a TV or a monitor). The A "
-                         "button, or LT on any page, moves it to the next screen: the portal starts again there, sized "
-                         "for it, after a download or an install has finished. The suite's apps open on that screen "
-                         "from then on, while it is attached. Win + Shift + the left or right arrow key, shown at the "
-                         "bottom left, moves a window of the suite as well.")
-        parts.append("PC screen only, Duplicate, Extend and Second screen only: Windows' display setting, as Win + P "
-                     "names and sets it, for everything on the handheld; the portal then starts again, sized for its "
-                     "screen. PC screen only: the handheld's screen only, and its speakers. Duplicate: the same "
-                     "picture on both screens, XBOX mode too. Extend: both screens, the second one beside the "
-                     "handheld's; XBOX mode stays on the main screen. Second screen only: the second screen only (a TV "
-                     "or a monitor), so XBOX mode, the portal, the games and the sound are all there, and the "
-                     "handheld's screen goes dark. XBOX mode runs on the main screen only: with Extend the second "
-                     "screen stays empty in XBOX mode. Exiting the portal sets PC screen only again, and so does the "
-                     "next sign-in after a restart, when one of the others was set here.")
-        parts.append("Start at sign-in: the portal starts by itself, full screen, each time you sign in to Windows (a "
-                     "shortcut in your Startup folder, in your own account). The A button asks first: press A again "
-                     "within five seconds to turn it on. A turns it off again. Only the installed portal can start at "
-                     "sign-in; uninstalling the suite takes the shortcut away.")
-        parts.append("XBOX mode ↔ Desktop: Windows' switch between XBOX mode and the desktop (Win + F11), either way. "
-                     "Coming back to XBOX mode after the desktop, Windows may ask whether to restart for better "
-                     "performance: its own question, answered with the controller.")
-        parts.append("The icons beside the categories start Steam (its library in Big Picture), the XBOX app, "
-                     "XBOX mode or the desktop (Win + F11), Armoury Crate and its Command Center (the mouse over one "
-                     "shows its name): a tap, or the d-pad up from the tiles and A. Command Center opens with Ctrl + "
-                     "Alt + C, a shortcut you set once in Armoury Crate SE's settings. A program that is not on this "
-                     "device shows its initials, and says so when pressed.")
-        parts.append("With a second screen in Extend, drag the portal by its top (the name or the clock) toward the "
-                     "other screen, with a finger or the mouse, and it moves there, as LT does.")
+            parts.append("Screen: the screen the portal is on, when a second screen is attached, such as a TV or a "
+                         "monitor. The A button, or LT on any page, moves it to the next screen. The portal starts "
+                         "again there, sized for it. When a download or an install runs, that finishes first. The "
+                         "suite's apps open on that screen from then on, while it is attached. Win + Shift + the "
+                         "left or right arrow key, shown at the bottom left, moves a window of the suite as well.")
+        parts.append("PC screen only, Duplicate, Extend and Second screen only: Windows' display setting for "
+                     "everything on the handheld, as Win + P names and sets it. The portal then starts again, "
+                     "sized for its screen.\n"
+                     "• PC screen only: the handheld's screen only, and its speakers.\n"
+                     "• Duplicate: the same picture on both screens, XBOX mode too.\n"
+                     "• Extend: both screens, the second one beside the handheld's. XBOX mode runs on the main "
+                     "screen only, and the second screen stays empty in it.\n"
+                     "• Second screen only: the TV or monitor only. XBOX mode, the portal, the games and the sound "
+                     "are all there, and the handheld's screen goes dark.\n"
+                     "When you set one of the others here, exiting the portal sets PC screen only again. So does "
+                     "the next sign-in after a restart.")
+        parts.append("Start at sign-in: the portal starts by itself, full screen, each time you sign in to "
+                     "Windows. It uses a shortcut in your Startup folder, in your own account. The A button asks "
+                     "first. Press A again within five seconds to turn it on. A turns it off again. Only the "
+                     "installed portal can start at sign-in. Uninstalling the suite takes the shortcut away.")
+        parts.append("XBOX mode ↔ Desktop: Windows' switch between XBOX mode and the desktop (Win + F11), either "
+                     "way. When you come back to XBOX mode, Windows may ask whether to restart for better "
+                     "performance. That is its own question, and you answer it with the controller.")
+        parts.append("The icons beside the categories start these:\n"
+                     "• Steam, with its library in Big Picture\n"
+                     "• the XBOX app\n"
+                     "• XBOX mode or the desktop (Win + F11)\n"
+                     "• Armoury Crate\n"
+                     "• its Command Center\n"
+                     "Tap one, or press the d-pad up from the tiles and then A. The mouse over one shows its name. "
+                     "Command Center opens with Ctrl + Alt + C, a shortcut you set once in Armoury Crate SE's "
+                     "settings. A program that is not on this device shows its initials, and says so when you "
+                     "press it.")
+        parts.append("With a second screen in Extend, you can also drag the portal to the other screen, with a "
+                     "finger or the mouse. Drag it by its top, the name or the clock. It moves there, as LT does.")
         parts += ["Every setting is kept for the next start.",
                   "The buttons at the bottom: A changes the setting with the focus. Y looks for a newer portal on "
                   "GitHub (Check again), or downloads and installs it (Update to x.y.z). RT opens "
@@ -454,9 +464,9 @@ class PlacePane(Pane):
         super().__init__(parent)
         self.column.addWidget(text_label("Location", NAME, QFont.Weight.ExtraBold))
         self.column.addSpacing(px(6))
-        self.column.addWidget(text_label("Part of the place's name, then A to search; Y goes to the list, with Off "
-                                         "for no weather. Weather data by Open-Meteo.com.", BODY + 1, color=DIM,
-                                         wrap=True))
+        self.column.addWidget(text_label("Type part of the place's name, then press A to search. Y goes to the "
+                                         "list, with Off for no weather. Weather data by Open-Meteo.com.", BODY + 1,
+                                         color=DIM, wrap=True))
         self.column.addSpacing(px(12))
         self.field = QLineEdit()
         self.field.setFont(font(BODY + 2))
@@ -521,21 +531,24 @@ class ModePane(Pane):
         self.status = text_label("", BODY + 1, QFont.Weight.DemiBold, AMBER, wrap=True)
         self.column.addWidget(self.status)
         self.info.info = "\n\n".join([
-            "The ROG XBOX Ally X's performance modes, as Armoury Crate's Command Center offers them. Each row shows the "
-            "mode's watt limits on the power source the device is on now: sustained, slow and fast. Armoury Crate "
-            "keeps one set for the charger and one for the battery.",
-            "Silent: the least power, the coolest and the quietest. Performance: the middle. Turbo: the most power; on "
-            "battery it drains the battery fastest, and in a game that already reaches its frame cap it buys nothing. "
-            "Windows: back to Windows' own Balanced power plan, with Windows' power mode left as you chose it.",
-            "The A button sets the mode with the focus: its power plan and Windows' power mode, at once, and its watt "
-            "limits through the helper. The letter in the header, before the battery (S, P, T or W), is read from the "
-            "plan and the power mode.",
-            "Watt limits: only an administrator may write the watts, so a small helper does, installed once with "
-            "Windows' administrator prompt (the A button on Install). It also sets the mode picked here again a few "
-            "seconds after the charger is plugged in or out, after Armoury Crate has set its own, and after a "
-            "restart, once you sign in. The A button on "
-            "Installed removes it, with the same prompt; uninstalling the suite removes it too. Without it, a mode "
-            "set here leaves the watts as Armoury Crate set them.",
+            "The ROG XBOX Ally X's performance modes, as Armoury Crate's Command Center offers them. Each row "
+            "shows the mode's sustained, slow and fast watt limits, on the power source the device is on now. "
+            "Armoury Crate keeps one set for the charger and one for the battery.",
+            "• Silent: the least power, the coolest and the quietest.\n"
+            "• Performance: the middle.\n"
+            "• Turbo: the most power. On battery it drains the battery fastest. In a game that already reaches its "
+            "frame cap it buys nothing.\n"
+            "• Windows: back to Windows' own Balanced power plan. Windows' power mode stays as you chose it.",
+            "The A button sets the mode with the focus. Its power plan and Windows' power mode change at once, and "
+            "the helper sets its watt limits. The letter in the header, before the battery (S, P, T or W), is read "
+            "from the plan and the power mode.",
+            "Watt limits: only an administrator may write the watts, so a small helper does. The A button on "
+            "Install installs it once, with Windows' administrator prompt. It also sets the mode you picked here "
+            "again, after Armoury Crate has set its own:\n"
+            "• a few seconds after you plug the charger in or out\n"
+            "• after a restart, once you sign in\n"
+            "The A button on Installed removes it, with the same prompt. Uninstalling the suite removes it too. "
+            "Without it, a mode set here leaves the watts as Armoury Crate set them.",
             "Command Center keeps its own record of the mode, so it may show another mode after a change here.",
             "The buttons at the bottom: A sets the mode with the focus, or installs or removes the helper. Menu (☰) shows this. B goes back to Settings. "
             "View (⧉) exits the portal."])

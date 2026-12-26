@@ -266,7 +266,7 @@ def test_no_update_while_steam_runs_or_over_bluetooth_or_when_up_to_date(qapp, t
     window.settings.set_latest({0x0044: 0x0217}, "2026-11-05 12:00")
     window.firmware_card.setFocus()
     window.act("accept")
-    assert window.firmware_pane.status.text() == "The update needs the USB cable: connect the controller with it."
+    assert window.firmware_pane.status.text() == "The update needs the USB cable. Connect the controller with it."
     window.close()
 
 
@@ -348,7 +348,7 @@ def test_the_edges_profiles_created_edited_and_cleared(qapp, tmp_path):
     assert window.profiles_pane.list.focused() == "Triangle"
     assert window.legend.items[:4] == [("A", "Edit"), ("X", "Clear"), ("Y", "Back up"), ("LT", "Read again")]
     window.act("accept")                                        # the default profile: never changed
-    assert window.profiles_pane.status.text() == "Fn + Triangle is the default profile: the app does not change it."
+    assert window.profiles_pane.status.text() == "Fn + Triangle is the default profile. The app does not change it."
     window.act("down")                                          # Square, empty
     assert window.legend.items[0] == ("A", "Create")
     window.act("accept")

@@ -61,7 +61,7 @@ PS1_INTRO = """\
 • SCxx: first-party, SLxx: third-party"""
 
 PS1_FOOTER = """\
-The PS1/PS2 mapping above follows Sony’s long–running product–code pattern.
+The PS1/PS2 mapping above follows Sony’s long-running product-code pattern.
 Hardware region codes are recognized by the last digit of the PlayStation model number:
 0: Japan (Japanese boot ROM, NTSC:J region, NTSC Video, 100 V PSU).
 1: USA/Canada (English boot ROM, NTSC:U/C region, NTSC Video, 120 V PSU).

@@ -551,9 +551,9 @@ class Setup:
                              if not req.fallback else
                              "Could not look up HelixSR {0}: {1}".format(FALLBACK_VERSION, release.error))
         if not release.asset_url:
-            raise HelixError("HelixSR {0} has no zip to download; see {1}".format(release.version, release.url))
+            raise HelixError("HelixSR {0} has no zip to download. See {1}".format(release.version, release.url))
         if not 1 <= version_tuple(release.version)[0] <= SUPPORTED_MAJOR:
-            raise HelixError("HelixSR {0} is not supported yet: this app sets up HelixSR up to {1}.x.".format(
+            raise HelixError("HelixSR {0} is not supported yet. This app sets up HelixSR up to {1}.x.".format(
                 release.version, SUPPORTED_MAJOR))
         for folder in (req.work_dir, req.helix_data):
             free = free_mb(folder)
@@ -590,7 +590,7 @@ class Setup:
             raise HelixError("Could not read the pinned download of {0} from the release's {1}.".format(
                 ", ".join(unread), SETUP_SCRIPT))
         if "dlss" not in pins and req.dlss_file is None:
-            self.say("Could not read the pinned NVIDIA DLL from the release; the builder downloads it itself.")
+            self.say("Could not read the pinned NVIDIA DLL from the release. The builder downloads it itself.")
         downloads: dict[str, Path] = {}
         if needed:
             self.stage("Downloading {0} at the same time".format(", ".join(p.label for p in needed)))
@@ -637,7 +637,7 @@ class Setup:
         if self._cancelled():
             raise Aborted("cancelled")
         if code != 0:
-            raise HelixError("HelixSR's builder exited with code {0}; the log has its output.".format(code))
+            raise HelixError("HelixSR's builder exited with code {0}. The log has its output.".format(code))
         # HelixSR 1.8+ builds the network into its DLL; older releases leave the two files next to it.
         missing = payload_status(payload).missing()
         if missing:

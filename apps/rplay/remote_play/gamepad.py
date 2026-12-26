@@ -275,8 +275,8 @@ class Sdl:
         try:
             lib = ctypes.CDLL(path)
         except OSError as error:
-            raise GamepadError("SDL3 (SDL3.dll) is not there, so controllers cannot be read: install the app "
-                               "again.") from error
+            raise GamepadError("SDL3 (SDL3.dll) is not there, so controllers cannot be read. "
+                               "Install the app again.") from error
         c = ctypes
         for name, result, args in [
             ("SDL_SetHint", c.c_bool, [c.c_char_p, c.c_char_p]),

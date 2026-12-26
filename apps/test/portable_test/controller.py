@@ -36,15 +36,20 @@ TAP_MS = 300
 # as one code (back_buttons.py, owner's Ally X 28-10-2026). The text is behind the information icon at the pane's top
 # right: two lines of it did not fit the 720 px high screen
 BACK_TITLE = "M1, M2 and Command Center"
-BACK_BUTTONS = ("M1 and M2 light the M1/M2 chip: Armoury Crate reports either of them the same way, so Windows "
-                "cannot tell them apart. By default they are Armoury Crate's own modifiers: held with A a screenshot, "
-                "with Y a recording, with Up the on-screen keyboard. To use them as two buttons, map them in Armoury "
-                "Crate (Settings, Configure, M1 or M2: untick Secondary Function and choose a button); they then "
-                "light that button here. The Command Center button lights Command when it is let go after a short "
-                "press, Armoury after a long one (Armoury Crate). The XBOX button lights XBOX; while Steam runs, it also "
-                "opens Steam (Steam's Settings, Controller: Guide Button Focuses Steam).")
-NO_BACK_BUTTONS = ("The back buttons of an ASUS handheld show here as M1/M2. This handheld reports none: map its back "
-                   "buttons to a controller button in its maker's app, and they light that button.")
+BACK_BUTTONS = ("M1 and M2 light the M1/M2 chip. Armoury Crate reports either of them the same way, so Windows "
+                "cannot tell them apart.\n\n"
+                "By default, they are Armoury Crate's own modifiers. Hold one of them with:\n"
+                "• A for a screenshot\n"
+                "• Y for a recording\n"
+                "• Up for the on-screen keyboard\n\n"
+                "You can also use them as two buttons. In Armoury Crate, open Settings, Configure, M1 or M2. "
+                "Uncheck Secondary Function and choose a button. They then light that button here.\n\n"
+                "The Command Center button lights when you let it go. A short press lights Command, a long one "
+                "lights Armoury (Armoury Crate).\n\n"
+                "The XBOX button lights XBOX. While Steam runs, it also opens Steam. The setting for that is in "
+                "Steam's Settings, Controller: Guide Button Focuses Steam.")
+NO_BACK_BUTTONS = ("The back buttons of an ASUS handheld show here as M1/M2. This handheld reports none. Map its "
+                   "back buttons to a controller button in its maker's app, and they light that button.")
 
 
 class Chip(QLabel):
@@ -333,9 +338,9 @@ class ControllerPane(Pane):
 FACE_COLORS = {"a": ("Green", (0, 255, 0)), "b": ("Red", (255, 0, 0)), "x": ("Blue", (0, 0, 255)),
                "y": ("Yellow", (255, 200, 0))}
 TILT = 0.5                      # a stick this far from the middle lights its ring
-LIGHTS_HINT = "A, B, X and Y light both sticks in their color; a stick moved or pressed lights its own ring."
-NO_LIGHTS = ("Stick lights: Windows reports none it can set. Where the controller has them (the ROG XBOX Ally's "
-             f"rings around the sticks), switch Dynamic Lighting on in {lights.SETTINGS}, with the controller "
-             "listed and on, then start the test again.")
-NOT_IN_FRONT = ("Windows lets the app set them only while its window is in front: close what is over it (Armoury "
-                "Crate's overlay, Steam's), then start the test again.")
+LIGHTS_HINT = "A, B, X and Y light both sticks in their color. A stick you move or press lights its own ring."
+NO_LIGHTS = ("Stick lights: Windows reports none it can set. The ROG XBOX Ally has them, as rings around the sticks. "
+             f"If your controller has them, switch Dynamic Lighting on in {lights.SETTINGS}. Check that the "
+             "controller is listed and on, then start the test again.")
+NOT_IN_FRONT = ("Windows lets the app set them only while its window is in front. Close what is over it, such as "
+                "Armoury Crate's or Steam's overlay, then start the test again.")

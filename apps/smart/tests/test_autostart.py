@@ -27,7 +27,7 @@ def test_the_shortcut_starts_the_program_minimized(tmp_path):
 
 def test_only_the_installed_program_starts_with_windows(tmp_path):
     assert autostart.program() is None                              # the tests run from the checkout
-    with pytest.raises(RuntimeError, match="install it"):
+    with pytest.raises(RuntimeError, match="Install it"):
         autostart.set_enabled(True, tmp_path, make=lambda *a, **k: None)
     assert not autostart.enabled(tmp_path)
 

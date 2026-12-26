@@ -131,4 +131,4 @@ def load(boot: Camera, firmware: bytes, bandwidth: str, *, open_device: Callable
     if ready is None:
         return Outcome(False, f"The firmware was sent, but the camera did not come back as a webcam within "
                               f"{timeout_s:.0f} s. Unplug it and plug it in again, then try once more.")
-    return Outcome(True, f"The {ready.name} is ready: apps list it as \"{ready.webcam}\".", ready)
+    return Outcome(True, f"The {ready.name} is ready. Apps list it as \"{ready.webcam}\".", ready)

@@ -61,31 +61,32 @@ SOUND_OFF_KEY = "look/sound_off"   # the suite's: when Sound was switched off (t
 SOUND_MS = 2_000                # how often the portal reads where Windows plays the sound (5 ms a read on the Ally X)
 NOTICE_MS = 8_000               # how long a Windows notification shows
 LOADER = "loader"               # Game Loader's key in apps.toml: RT opens it
-LOADER_MISSING = "Game Loader is not installed: press A on its tile to install it, then RT opens it."
+LOADER_MISSING = "Game Loader is not installed. Press A on its tile to install it, then RT opens it."
 LOADER_BUSY = "Game Loader is being installed or updated: RT opens it when that is done."
-STEAM_MISSING = "Steam is not installed on this device: install it from store.steampowered.com, then this button opens it."
-ONE_SCREEN = "There is one screen: attach a TV or a monitor, then LT moves the portal to it."
+STEAM_MISSING = ("Steam is not installed on this device. Install it from store.steampowered.com, then this button "
+                 "opens it.")
+ONE_SCREEN = "There is one screen. Attach a TV or a monitor, then LT moves the portal to it."
 DRAG_PX = 120                   # a drag of the portal's top this far (or let go on another screen) moves it
 NOT_HERE = "{name} is not on this device."
-COMMAND_CENTER = ("Ctrl + Alt + C pressed for Command Center: if it does not open, set that shortcut once in Armoury "
-                  "Crate SE's settings.")
+COMMAND_CENTER = ("Ctrl + Alt + C pressed for Command Center. If it does not open, set that shortcut once in "
+                  "Armoury Crate SE's settings.")
 # The portal at every sign-in (owner, 07-11-2026: "the user should acknowledge"): a shortcut in the Startup folder,
 # turned on with a second press
 AUTOSTART_LINK = f"{APP_NAME}.lnk"
 AUTOSTART_ASK = ("Start at sign-in: the portal will start by itself, full screen, each time you sign in to Windows. "
                  "Press A again within five seconds to turn it on.")
-AUTOSTART_ON = "Start at sign-in is on: the portal starts each time you sign in to Windows."
+AUTOSTART_ON = "Start at sign-in is on. The portal starts each time you sign in to Windows."
 AUTOSTART_OFF = "Start at sign-in is off."
-AUTOSTART_CHECKOUT = "Only the installed portal can start at sign-in: this one runs from the checkout."
+AUTOSTART_CHECKOUT = "Only the installed portal can start at sign-in. This one runs from the checkout."
 DISPLAY_SWITCH = Path(os.environ.get("SystemRoot") or r"C:\Windows") / "System32" / "DisplaySwitch.exe"   # Win + P
 NO_WINDOW = 0x08000000          # CREATE_NO_WINDOW
 # Windows' display setup as Win + P names it (owner, 07-11-2026): what each row says once it is set
 PC_SCREEN = "/internal"
 ON_HANDHELD = ("PC screen only: Windows shows its picture on the handheld's screen only, and plays the sound on its "
                "speakers.")
-ON_BOTH = ("Duplicate: Windows shows the same picture on both screens, XBOX mode too; the sound goes to the second "
+ON_BOTH = ("Duplicate: Windows shows the same picture on both screens, XBOX mode too. The sound goes to the second "
            "screen. PC screen only switches back.")
-ON_EXTEND = ("Extend: Windows uses both screens, the second one beside the handheld's; XBOX mode stays on the main "
+ON_EXTEND = ("Extend: Windows uses both screens, the second one beside the handheld's. XBOX mode stays on the main "
              "screen. PC screen only switches back.")
 ON_SECOND = ("Second screen only: Windows shows its picture on the second screen only, XBOX mode, the games and the "
              "sound too. PC screen only switches back.")
@@ -93,7 +94,7 @@ ON_SECOND = ("Second screen only: Windows shows its picture on the second screen
 # shortcut in the user's Startup folder sets PC screen only at the next sign-in, while another one is set here
 STARTUP_LINK = "Windows Portable Suite - PC screen only.lnk"
 SETTLE_MS = 4000                # Windows' display switch settles in this time: then the portal starts again, sized
-SWITCHED_MODE = ("XBOX mode or the desktop, as Win + F11 switches: the same row switches back. Coming back to XBOX "
+SWITCHED_MODE = ("XBOX mode or the desktop, as Win + F11 switches. The same row switches back. Coming back to XBOX "
                  "mode, Windows may ask to restart for better performance.")
 
 
@@ -602,7 +603,8 @@ class MainWindow(PortableWindow):
         elif self.helper is None or not self.helper.installed():
             self.mode_message = (f"{mode.name} set: its power plan and power mode. The watts stay as Armoury Crate set "
                                  "them until the helper is installed (Watt limits).")
-            self.log.info(f"Operating mode: {mode.name} (its power plan and power mode; no helper for the watts).")
+            self.log.info(f"Operating mode: {mode.name}. Its power plan and power mode are set. There is no helper "
+                          "for the watts.")
         else:
             since, _ = self.helper.result()
             error = self.helper.request(mode)
@@ -660,7 +662,7 @@ class MainWindow(PortableWindow):
         else:
             installed = what[1]
             if self.helper.installed() == installed:
-                self.mode_message = ("The helper is installed: a mode set here sets its watts too." if installed
+                self.mode_message = ("The helper is installed. A mode set here sets its watts too." if installed
                                      else "The helper is removed: Armoury Crate sets the watts again.")
                 self.log.info(f"Operating Mode helper {'installed' if installed else 'removed'}.")
             elif late:
@@ -882,9 +884,9 @@ class MainWindow(PortableWindow):
         pane.show_places(result)
         if result:
             pane.rows[0].setFocus()
-            pane.status.setText("The d-pad picks a place, A takes it; Y goes back to the name.")
+            pane.status.setText("The d-pad picks a place, and A takes it. Y goes back to the name.")
         else:
-            pane.status.setText("No place by that name: try another spelling, then A.")
+            pane.status.setText("No place by that name. Try another spelling, then press A.")
         self.update_legend()
 
     def place_toggle(self) -> None:
@@ -1427,8 +1429,8 @@ class MainWindow(PortableWindow):
             self.sources.forget(entry)
             self.say(entry.key, f"{entry.name} is removed.")
         else:
-            self.say(entry.key, f"The {pending.action} of {entry.name} ended with exit status {status or '?'}: "
-                                "its window shows what happened.")
+            self.say(entry.key, f"The {pending.action} of {entry.name} ended with exit status {status or '?'}. Its "
+                                "window shows what happened.")
         self.log.info(f"{pending.action.capitalize()} of {entry.name}: exit status {status or '?'}.")
         if self.stack.currentWidget() is self.details_pane and not is_installed(entry):
             self.on_back()
@@ -1667,7 +1669,7 @@ class MainWindow(PortableWindow):
             self.confirm_timer.stop()
             try:
                 self.shortcut(link, Path(self.exe), description="The Windows Portable Suite's portal, at every "
-                              "sign-in: its Settings page turns it off")
+                                                                "sign-in. Its Settings page turns it off")
             except (OSError, RuntimeError) as exc:
                 self.say("", f"Start at sign-in could not be turned on: {exc}")
                 self.log.error(f"Start at sign-in: {link.name} not written: {exc}")

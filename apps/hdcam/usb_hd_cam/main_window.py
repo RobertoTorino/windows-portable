@@ -35,8 +35,7 @@ from .panes import FullPicture, InfoPane, ListPane, PicturePane
 STATUS_MS = 30_000              # the header's time and battery
 CONFIRM_MS = 5000               # View, while the app keeps the picture, asks for a second press within this
 RECORDING_MS = 1000             # the recording's time, under the full-screen picture
-KEPT = ("The picture stays right while USB HD Cam is open: leave it open in the background while you use the "
-        "camera.")
+KEPT = ("The picture stays right while USB HD Cam is open. Leave it open in the background while you use the camera.")
 CARDS_WIDTH = 520
 BANDWIDTH_KEY = "bandwidth"     # the setting: loader.BANDWIDTHS
 MODE_KEY = "mode"               # the setting: the Picture card's mode (Mode.key)
@@ -44,47 +43,55 @@ GRAY_KEY = "black_and_white"    # the setting: the full-screen picture in black 
 BROWSED = "firmware"            # the browser's folder kept for next time (browse.remember)
 BANDWIDTH_NAMES = {
     "full": "Full: what the firmware asks for, every mode at its full rate",
-    "reduced": "Reduced: for a USB controller that refuses full; the three largest side-by-side modes give no picture",
+    "reduced": "Reduced: for a USB controller that refuses full. The three largest side-by-side modes give no picture",
 }
 
 CAMERA_INFO = (
-    "The PS5 HD Camera has no memory of its own: it starts as a boot loader (\"USB Boot\") and needs its firmware "
-    "each time it is plugged in, as a PlayStation sends it. Then it is an ordinary webcam, \"USB Camera-OV580\", for "
-    "OBS, a browser, Discord or any other app.\n\n"
-    "The A button does the next step. The first time on a USB port, Allow access gives the boot loader Microsoft's own "
-    "WinUSB driver, which ships with Windows: Windows asks for an administrator once. That is the app's only "
-    "administrator step; another USB port asks once more. Then Load the firmware sends it; the camera comes back as "
-    "a webcam within a second and stays one until it is unplugged.\n\n"
-    "Then the app sets the camera's exposure to automatic: left to itself, the camera keeps a very short exposure and "
-    "its picture is close to black. Windows switches an unused camera off, and the camera forgets the setting, so "
-    "the app keeps the camera open while it runs: leave USB HD Cam open in the background while you use the camera "
-    "in OBS, a browser or Discord. The camera has no microphone.\n\n"
-    "The video needs a USB 3 port (5 Gbit/s). A PS4 Camera on Sony's adapter is found, but its firmware is not this "
-    "app's yet.")
+    "The PS5 HD Camera has no memory of its own. It starts as a boot loader (\"USB Boot\") and needs its firmware "
+    "each time you plug it in. The firmware is the software inside the camera, and a PlayStation sends it the same "
+    "way. Then it is an ordinary webcam, \"USB Camera-OV580\", for OBS, a browser, Discord or any other app.\n\n"
+    "The A button does the next step:\n"
+    "• Allow access, the first time on a USB port. It gives the boot loader Microsoft's own WinUSB driver, which "
+    "ships with Windows. Windows asks for an administrator once. Another USB port asks once more. The app needs an "
+    "administrator for nothing else.\n"
+    "• Load the firmware sends it. The camera comes back as a webcam within a second and stays one until you "
+    "unplug it.\n\n"
+    "Then the app sets the camera's exposure to automatic. Left to itself, the camera keeps a very short exposure "
+    "and its picture is close to black. Windows switches an unused camera off, and the camera forgets the setting. "
+    "So the app keeps the camera open while it runs. Leave USB HD Cam open in the background while you use the "
+    "camera in OBS, a browser or Discord.\n\n"
+    "The camera has no microphone. The video needs a USB 3 port (5 Gbit/s). The app finds a PS4 Camera on Sony's "
+    "adapter, but it cannot load that camera's firmware yet.")
 PICTURE_INFO = (
-    "The camera's picture, as other apps get it. The A button starts it full screen; the B button stops it and comes "
-    "back here. LB and RB choose the mode before or the next one, here and full screen: one camera's picture first, "
-    "from the largest, then both cameras side by side, as the camera sends them for depth. Only the modes that give a "
-    "picture are listed. Other apps can show the camera meanwhile.")
+    "The camera's picture, as other apps get it. The A button starts it full screen. The B button stops it and "
+    "comes back here.\n\n"
+    "LB and RB choose the mode before or the next one, here and full screen. First come the modes with one "
+    "camera's picture, from the largest. Then come both cameras side by side, as the camera sends them for depth. "
+    "Only the modes that give a picture are listed. Other apps can show the camera meanwhile.")
 FULL_INFO = (
-    "The A button saves a screenshot, the X button starts a recording and stops it, the Y button switches between "
-    "black and white and color. RT zooms in and LT out (up to 4x); the d-pad, the left stick or a finger moves the "
-    "zoomed picture. Screenshots and recordings are what the screen shows, zoom and black and white included: "
-    "screenshots go to your Pictures folder, recordings (MP4, at most 30 frames a second) to your Videos folder, each "
-    "in a USB HD Cam folder. LB and RB change the mode while nothing is recorded. The B button ends the full screen; "
-    "other apps get the camera's own color picture throughout.")
+    "• A saves a screenshot.\n"
+    "• X starts a recording and stops it.\n"
+    "• Y switches between black and white and color.\n"
+    "• RT zooms in and LT out, up to 4x. The d-pad, the left stick or a finger moves the zoomed picture.\n"
+    "• LB and RB change the mode while nothing is recorded.\n"
+    "• B ends the full screen.\n\n"
+    "Screenshots and recordings are what the screen shows, zoom and black and white included. Screenshots go to "
+    "your Pictures folder. Recordings go to your Videos folder, as MP4 with at most 30 frames a second. Each has a "
+    "USB HD Cam folder there. Other apps get the camera's own color picture throughout.")
 FIRMWARE_INFO = (
-    "The camera's firmware is Sony's, so the suite does not ship it. The A button downloads the file the app knows, "
-    f"21.01-03.20.00.04 from {firmware.PINNED.source}, and uses it only when its SHA-256 is the expected one. The X "
-    "button picks a file of your own (a .bin) with the controller; the app says whether it knows it. The file is kept "
-    "in the suite's folder and used for every load.")
+    "The camera's firmware is Sony's, so the suite does not ship it. The A button downloads the file the app "
+    f"knows, 21.01-03.20.00.04 from {firmware.PINNED.source}. The app uses it only when its SHA-256 is the expected "
+    "one.\n\n"
+    "The X button picks a file of your own (a .bin) with the controller. The app says whether it knows it. The "
+    "file is kept in the suite's folder and used for every load.")
 BANDWIDTH_INFO = (
-    "The firmware asks the USB controller for the most video bandwidth USB 3 has. Some controllers refuse it; then "
-    "the largest modes give no picture. Reduced asks for two thirds: every one-camera mode still runs at its full "
-    "rate, side by side up to 2560 x 800 at 30 fps. The file stays as it is; only the copy sent changes. It counts "
-    "from the next load: unplug the camera and plug it in again, then load it.")
+    "The firmware asks the USB controller for the most video bandwidth USB 3 has. Some controllers refuse it, and "
+    "then the largest modes give no picture.\n\n"
+    "Reduced asks for two thirds. Every one-camera mode still runs at its full rate. Side by side goes up to 2560 "
+    "x 800 at 30 fps. The file stays as it is. Only the copy the app sends changes.\n\n"
+    "It counts from the next load. Unplug the camera and plug it in again, then load it.")
 BROWSE_INFO = (
-    "Find the firmware file. The A button opens the folder the focus is on, or takes the file; the B button goes a "
+    "Find the firmware file. The A button opens the folder the focus is on, or takes the file. The B button goes a "
     "level up, and from the places back to the Firmware card. The places are your usual folders and every drive.")
 
 
@@ -173,7 +180,7 @@ class MainWindow(PortableWindow):
         cards = QVBoxLayout(column)
         cards.setContentsMargins(0, 0, 0, 0)
         cards.setSpacing(px(12))
-        self.camera_card = Card("Camera", "Plug it in, then the A button: the app does the next step.")
+        self.camera_card = Card("Camera", "Plug it in, then press the A button. The app does the next step.")
         self.picture_card = Card("Picture", "The camera's picture, in each mode that gives one.")
         self.firmware_card = Card("Firmware", "")
         self.bandwidth_card = Card("Bandwidth", "")
@@ -184,8 +191,8 @@ class MainWindow(PortableWindow):
         body.addWidget(column)
         body.addSpacing(px(16))
         self.panes = QStackedWidget()
-        self.camera_pane = InfoPane("Camera", "The PS5 HD Camera as Windows sees it: a boot loader until it has its "
-                                    "firmware, then a webcam.", CAMERA_INFO, "Look for it")
+        self.camera_pane = InfoPane("Camera", "The PS5 HD Camera as Windows sees it. It is a boot loader until it "
+                                              "has its firmware, then a webcam.", CAMERA_INFO, "Look for it")
         self.picture_pane = PicturePane("Picture", PICTURE_INFO, preview.PictureView())
         self.firmware_pane = InfoPane("Firmware", "Sony's firmware for the camera, sent each time it is plugged in.",
                                       FIRMWARE_INFO, "Download")
@@ -357,7 +364,7 @@ class MainWindow(PortableWindow):
         found = self.camera
         if found is not None and found.state == camera.NO_DRIVER:
             self.step = "allow"
-            self.camera_pane.status.setText("Windows asks for an administrator: its prompt may be behind this "
+            self.camera_pane.status.setText("Windows asks for an administrator. Its prompt may be behind this "
                                             "window. The app installs only Microsoft's WinUSB driver.")
             self.log.info("Allow access: asking Windows for an administrator.")
             self.camera_worker.start(lambda: self.allow(found.instance))
@@ -469,11 +476,11 @@ class MainWindow(PortableWindow):
         slow = (" It is on a port slower than USB 3: the video needs USB 3 (5 Gbit/s), so plug it into another "
                 "port." if found.slow else "")
         if found.state == camera.NO_DRIVER:
-            return "The boot loader has no driver yet: the A button allows access, once for this USB port." + slow
+            return "The boot loader has no driver yet. The A button allows access, once for this USB port." + slow
         if found.state == camera.BOOT_LOADER:
             return "The A button loads the firmware." + slow
         if found.state == camera.PS4:
-            return "This is a PS4 Camera on Sony's adapter: the app does not load its firmware yet."
+            return "This is a PS4 Camera on Sony's adapter. The app does not load its firmware yet."
         return f"Apps list it as \"{found.webcam or 'USB Camera-OV580'}\"." + slow
 
     def show_camera(self) -> None:
@@ -524,12 +531,12 @@ class MainWindow(PortableWindow):
         picture; LB and RB start it again in another mode."""
         found = self.camera
         if found is None or found.state != camera.READY_STATE:
-            self.say("The camera is not a webcam yet: the A button on the Camera card makes it one first.")
+            self.say("The camera is not a webcam yet. The A button on the Camera card makes it one first.")
             return
         self.show_picture()
         chosen = self.mode()
         if chosen is None:
-            self.say("Windows does not list the webcam: look for the camera again on the Camera card.")
+            self.say("Windows does not list the webcam. Look for the camera again on the Camera card.")
             return
         problem = self.live.start(chosen)
         if problem:
@@ -567,7 +574,7 @@ class MainWindow(PortableWindow):
         if self.panes.currentWidget() is not self.picture_pane or not self.modes:
             return
         if self.recording.busy:
-            self.say("Stop the recording first (the X button): a video keeps one mode.")
+            self.say("Stop the recording first (the X button). A video keeps one mode.")
             return
         chosen = self.mode()
         at = self.modes.index(chosen) if chosen in self.modes else 0
@@ -648,7 +655,7 @@ class MainWindow(PortableWindow):
         if self.look.pan(dx, dy):
             self.draw_picture()
         elif self.look.zoom == 1.0:
-            self.say("Zoom in first (RT): at 1x the whole picture shows.")
+            self.say("Zoom in first (RT). At 1x the whole picture shows.")
 
     def zoom(self, delta: int) -> None:
         """RT in, LT out, the mouse wheel either way: the next zoom, around the middle of what shows."""
@@ -694,7 +701,7 @@ class MainWindow(PortableWindow):
             return
         chosen = self.mode()
         if not self.live.running or chosen is None:
-            self.say("There is no picture to record: choose a mode that gives one with LB or RB.")
+            self.say("There is no picture to record. Choose a mode that gives one with LB or RB.")
             return
         path = record.new_path(self.videos(), ".mp4")
         problem = self.recording.start(path, chosen.width, chosen.height)
@@ -817,7 +824,7 @@ class MainWindow(PortableWindow):
         self.show_bandwidth()
         self.bandwidth_pane.status.setText("It counts from the next load." if not (
             self.camera and self.camera.state == camera.READY_STATE) else
-            "It counts from the next load: unplug the camera, plug it in again and load it.")
+            "It counts from the next load. Unplug the camera, plug it in again and load it.")
         self.log.info(f"Bandwidth: {key}.")
 
     def exit_app(self) -> None:
@@ -827,8 +834,8 @@ class MainWindow(PortableWindow):
             self.close_asked = True
             self.confirm_timer.start()
             (self.full.status if self.full_screen else self.camera_pane.status).setText(
-                "Press View again to exit: the recording stops and is saved." if self.recording.busy else
-                "Press View again to exit: the camera's picture goes dark when the app closes.")
+                "Press View again to exit. The recording stops and is saved." if self.recording.busy else
+                "Press View again to exit. The camera's picture goes dark when the app closes.")
             self.update_legend()
             return
         self.close()
