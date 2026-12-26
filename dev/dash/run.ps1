@@ -2,7 +2,7 @@
 # Starts Nexus Dashboard on Windows with the checkout's Windows venv and bc250_core from core\, as run.sh does on
 # Linux.
 #
-#   dev\dash\run.ps1 [--suite NAME]   # open the window (on the suite named)
+#   dev\dash\run.ps1   # open the window
 #   dev\dash\install.ps1              # Start-menu entry and Desktop shortcut for this checkout
 $ErrorActionPreference = 'Stop'
 $app = $PSScriptRoot
@@ -19,6 +19,6 @@ if (-not (Test-Path -LiteralPath $python)) {
     exit 1
 }
 Set-Location -LiteralPath $app
-$env:PYTHONPATH = Join-Path $repo 'core'
+$env:PYTHONPATH = (Join-Path $repo 'core') + ';' + (Join-Path $repo 'dev\shared')
 & $python -m nexus_dashboard @args
 exit $LASTEXITCODE

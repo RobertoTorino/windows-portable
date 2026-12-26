@@ -6,21 +6,21 @@
 
 # Nexus Dashboard
 
-One door to the tools for working on the suites. Its tiles start the Nexus apps of the checkout, each in a window
-of its own ([Nexus Release Tool](../nrt), [Nexus Installer Tests](../itests),
-[Nexus Sound Lab](../sounds)), and open the tools of the suite chosen in the header: the portal's and the apps' video tours, and the category icons.
-A Nexus app: it runs from the checkout it lives in and has no releases of its own.
+One door to the tools for working on the suite. The Development tab starts [Nexus Release Tool](../nrt),
+[Nexus Installer Tests](../itests) and [Nexus Sound Lab](../sounds), and opens the portal's and the apps' video tours and
+the category icons. The Test local apps tab starts the portal, the apps and the wiki as they are in this checkout. A Nexus
+app: it runs from the checkout it lives in and has no releases of its own.
 
 ## Start it
 
-From the repository's root, with the checkout's venv for the system (see the root CLAUDE.md):
+On Windows, from the repository's root, with the checkout's venv (`.venv-windows`):
 
-| | Linux | Windows (PowerShell) |
-|---|---|---|
-| Open it | `dev/dash/run.sh` | `dev\dash\run.ps1` |
-| Menu entry and Desktop icon | `dev/dash/install.sh` | `powershell -ExecutionPolicy Bypass -File dev\dash\install.ps1` |
+| | PowerShell |
+|---|---|
+| Open it | `dev\dash\run.ps1` |
+| Start-menu entry and Desktop shortcut | `powershell -ExecutionPolicy Bypass -File dev\dash\install.ps1` |
 
-Both installers take `--no-desktop-shortcut`, `--uninstall` and `--uninstall --purge` (the settings too). Nothing is
+The installer takes `--no-desktop-shortcut`, `--uninstall` and `--uninstall --purge` (the settings too). Nothing is
 copied: the entry starts the app of the checkout you installed it from.
 
 ## License

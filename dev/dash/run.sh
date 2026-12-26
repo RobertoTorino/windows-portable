@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Starts Nexus Dashboard with the dev venv of this OS, as ./test.sh picks it, on the checkout it lives in.
 #
-#   dev/dash/run.sh [--suite NAME]   # open the window (on the suite named)
+#   dev/dash/run.sh   # open the window
 #   dev/dash/install.sh        # app menu entry and Desktop icon for this checkout (Linux; install.ps1 on Windows)
 set -euo pipefail
 APP=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
@@ -26,4 +26,4 @@ if [[ -z "$PY" ]]; then
 fi
 [[ -n "$PY" ]] || die "No venv for this OS in $REPO: see CLAUDE.md or ./test.sh for how to create one."
 cd "$APP"
-PYTHONPATH="$REPO/core${PYTHONPATH:+:$PYTHONPATH}" exec "$PY" -m nexus_dashboard "$@"
+PYTHONPATH="$REPO/core:$REPO/dev/shared${PYTHONPATH:+:$PYTHONPATH}" exec "$PY" -m nexus_dashboard "$@"

@@ -1,3 +1,11 @@
+Changelog: 26-12-2026 02:40:00
+
+Added. The dashboard opens full screen in the look of a Big Picture view: big tiles in two tabs, Development and Test local
+apps. The arrow keys and a controller work it, and Escape or B closes it.
+Fixed. The video tours run in Git Bash, found through git. The bash on PATH is often WSL's, where they could not run.
+Breaking. The choice of a suite is gone, with Close issues and Dev app versions. This repository is one suite.
+tools/dev_versions.py still sets a development app's version.
+
 Changelog: 26-12-2026 01:16:37
 
 Fixed. A click on the icon in the header opens the suite's wiki. It opened the Nexus page, which is gone.

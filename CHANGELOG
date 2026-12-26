@@ -1,3 +1,12 @@
+Changelog: 26-12-2026 02:40:00
+
+Added. tools/check-release.ps1, the device test of a release, puts your own install back when you close the tested portal,
+with the apps you had. On a device without the suite it removes what the test installed. --keep keeps the tested portal.
+New are status, restore and remove. A test of it runs with those of the tools (test_check_release_ps1.py).
+Added. tools/pin_app.py pins a released app in portal/apps.toml by hand. Nexus Release Tool uses the same code.
+Added. dev/shared holds what the Nexus apps share beside core, so core and the apps need no release for it. CI tests it,
+Nexus Release Tool and Nexus Dashboard on Windows.
+
 Changelog: 26-12-2026 01:16:37
 
 Added. .github/workflows/docs.yml builds the wiki from main and publishes it on this repository's GitHub Pages, as the

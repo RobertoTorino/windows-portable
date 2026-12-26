@@ -57,7 +57,7 @@ def test_a_matrix_from_a_plan_job_is_read_by_running_it(tmp_path):
 def test_the_jobs_of_ci_yml():
     """ci.yml's jobs: the Linux ones (core, the tools, dev/, the repository's rules) run here, the Windows ones not."""
     jobs = {j.name: j for j in ci_local.load_jobs(CI)}
-    assert {"versions", "shell", "docs", "nexus-tools/core", "nexus-tools/tools", "nexus-tools/dev/nrt"} <= set(jobs)
+    assert {"versions", "shell", "docs", "nexus-tools/core", "nexus-tools/tools", "nexus-tools/dev/sounds"} <= set(jobs)
     assert jobs["nexus-tools/core"].matrix == {"dir": "core"} and jobs["nexus-tools/core"].runs_here
     assert not jobs["nexus-release-tool-installer"].runs_here
     names = [j.name for j in ci_local.all_jobs(SUITE)]
@@ -73,8 +73,7 @@ def test_expressions_and_selection():
     assert [j.name for j in ci_local.selected(jobs, ["nexus-tools/tools"])] == ["nexus-tools/tools"]
     assert [j.name for j in ci_local.selected(jobs, ["shell"])] == ["shell"]
     assert [j.name for j in ci_local.selected(jobs, ["nexus-tools"])] == [
-        "nexus-tools/core", "nexus-tools/tools", "nexus-tools/dev/dash", "nexus-tools/dev/itests",
-        "nexus-tools/dev/nrt", "nexus-tools/dev/sounds"]
+        "nexus-tools/core", "nexus-tools/tools", "nexus-tools/dev/itests", "nexus-tools/dev/sounds"]
     assert ci_local.selected(jobs, []) == jobs
 
 

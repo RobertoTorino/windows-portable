@@ -1,24 +1,20 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The file edits of a release, for the window in main_window.py (and on their own: tools/nrt.sh --list lists
+"""The file edits of a release, for the window in main_window.py (and on their own: dev\\nrt\\run.ps1 --list lists
 the apps). Nothing here commits, tags or pushes; it prints the git commands for that instead. It needs no PyQt6 and
 no bc250_core, so it also runs with the system python3.
 
-A release has two steps, because an app's checksum only exists once GitHub has built its release:
-
-1. Release apps: the new VERSION, every copy that tools/check_versions.py checks, and a "Release x.y.z." CHANGELOG entry.
-   The version offered first follows semantic versioning from the CHANGELOG entries since the last tag: one that
-   starts with Breaking. asks for a major release, Added. for a minor one, Fixed. for a patch.
-   Commit, push, tag <app>-v<x.y.z>, push the tag: release.yml builds the tarball and SHA256SUMS.
-2. Pin and release Portal: pin each released app in portal/apps.toml (tag and sha256: pin_text()), bump portal/VERSION at
-   least as much as tools/check_manifest.py asks, and a CHANGELOG entry listing the pins. Commit, test on a board
-   (check-release.sh local), then push and tag portal-v<x.y.z>, and check the published release
-   (check-release.sh release).
+A release is one action of the window, Start new release (flow.py writes it with the edits here): each part's new
+VERSION, every copy tools/check_versions.py checks and a "Release x.y.z." CHANGELOG entry, the new tags in
+portal/apps.toml (their sha256 is the release workflow's) and the portal's version, at least what
+tools/check_manifest.py asks. The version offered first follows semantic versioning from the CHANGELOG entries
+since the last tag: one that starts with Breaking. asks for a major release, Added. for a minor one, Fixed. for a
+patch. A part whose only changes since its tag are those edits (release_only) needs no release.
 
 A withdrawal (owner's decisions, 13-10-2026): an app release that must not be used any more (privacy, security, any
 reason) is marked withdrawn in portal/apps.toml with the reason, and on GitHub (a pre-release titled "Withdrawn: ...",
 so no update check offers it; the release itself stays). The next portal release shows the app as not available and
-removes it from the boards that have it. Test it on a board with Test withdrawal before that portal is pushed."""
+removes it from the devices that have it. Test it on a device with Test withdrawal before that portal is released."""
 
 from __future__ import annotations
 
@@ -38,15 +34,14 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-CHECKOUT = Path(__file__).resolve().parents[3]        # dev/nrt/nexus_release_tool/plan.py: the checkout (Nexus)
-TOOLS = CHECKOUT / "tools"              # the Nexus tools (check_versions.py, stage_app.py, suites.py)
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)     # a background command shows no console window
+
+CHECKOUT = Path(__file__).resolve().parents[3]        # dev/nrt/nexus_release_tool/plan.py: the checkout, the suite
+TOOLS = CHECKOUT / "tools"              # the suite's tools (check_versions.py, stage_app.py, suites.py)
 TAG_SCRIPT = "tools/tag-release.sh"     # tags only a pushed HEAD that holds the version: never one before the bump
-CI_LOCAL = "tools/ci-local.sh"          # CI's jobs here, in a container (Linux): the push only when they pass
-VERSIONS_CHECK = "tools/check_versions.py"                        # the Nexus tools' check, every suite
-# A suite's own tools, in its tools/ (check_script() and manifest_check() give the path in the checkout): the
-# board checks of a portal release and the manifest check.
-CHECK_SCRIPT = "tools/check-release.sh"
-WINDOWS_CHECK_SCRIPT = "tools/check-release.ps1"    # a Windows suite's, on the handheld
+VERSIONS_CHECK = "tools/check_versions.py"
+# The device checks of a portal release (local|release|draft|remove), in PowerShell.
+CHECK_SCRIPT = "tools/check-release.ps1"
 MANIFEST_CHECK = "tools/check_manifest.py"
 CHECKOUT_ONLY = ".checkout-only"        # an app folder with this marker runs from the checkout and is never released
 _VERSION = re.compile(r"^\d+\.\d+\.\d+$")
@@ -62,182 +57,32 @@ def _load(name: str, folder: Path = TOOLS):
 
 check_versions = _load("check_versions")
 stage_app = _load("stage_app")
-nexus_suites = _load("suites")
+suite_tools = _load("suites")
+check_manifest = _load("check_manifest")    # the manifest's parser and the pin tool, as the portal reads apps.toml
+pin_app = _load("pin_app")
 
 
-def suites(root: Path = CHECKOUT) -> list[str]:
-    """The suites in the checkout *root*, by name: each folder directly under it with portal/apps.toml
-    (tools/suites.py); [] when *root* is laid out as a suite itself (the repositories the tests make). Not a suite
-    in a repository of its own, cloned into the checkout as its folder (owner, 13-11-2026): the commits, tags and
-    releases this tool makes are this repository's."""
-    return [p.name for p in nexus_suites.of_repository(root) if p != root]
+def check_line(root: Path, *words: str) -> str:
+    """The check script with *words* (its mode and a tag), as the terminal runs it: a PowerShell line, which
+    starts a script with & and quotes a path in single quotes."""
+    script = str(root / CHECK_SCRIPT)
+    return " ".join(["&", "'" + script.replace("'", "''") + "'", *words])
 
 
-def suite_dir(root: Path, suite: str | None = None) -> Path:
-    """The folder of the named suite, or the default suite of this repository (tools/suites.py: the one suite, or
-    the one whose tags have no prefix; never a suite in a repository of its own); *root* itself when it is laid out
-    as a suite (the repositories the tests make), or holds no suite of its own (Nexus since 14-11-2026)."""
-    if suite:
-        return root / suite
-    own = [folder for folder in nexus_suites.of_repository(root) if folder != root]
-    plain = [folder for folder in own if not nexus_suites.tag_prefix(folder)]
-    return own[0] if len(own) == 1 else plain[0] if len(plain) == 1 else root
+def tag_prefix(root: Path) -> str:
+    """What the suite's release tags start with (its TAG_PREFIX, tools/suites.py): "wp-"."""
+    return suite_tools.tag_prefix(root)
 
 
-# The manifest's parser is a suite's (its portal reads its manifest): each suite's own tools/check_manifest.py,
-# loaded when a suite is released. check_manifest is the one for a suite without its own; None in a checkout
-# without a suite (the BC250 Bazzite Suite left Nexus for a repository of its own, 14-11-2026).
-check_manifest = None
-_manifest_tools: dict[Path, object] = {}
-REPO_URL = "https://github.com/RobertoTorino/windows-portable"      # this repository: its releases, runs and SHA256SUMS
-_PIN_TAG = re.compile(r"^(?P<app>[a-z0-9-]+)-v\d+\.\d+\.\d+$")
+def manifest_path(root: Path) -> Path:
+    return root / "portal" / "apps.toml"
 
 
-def fetch_sha256_of(tag: str, asset: str = "") -> str:
-    """The checksum of the release's *asset* (default <tag>.tar.gz) in its SHA256SUMS on GitHub."""
-    asset = asset or f"{tag}.tar.gz"
-    url = f"{REPO_URL}/releases/download/{tag}/SHA256SUMS"
-    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "nexus-release-tool"}),
-                                timeout=30) as response:
-        sums = response.read().decode("utf-8", "replace")
-    for line in sums.splitlines():
-        parts = line.split()
-        if len(parts) == 2 and parts[1].lstrip("*") == asset:
-            return parts[0].lower()
-    raise SystemExit(f"{url} does not list {asset}")
-
-
-def pin_text(text: str, app: str, tag: str, sha256: str) -> str:
-    """apps.toml with the tag and sha256 of [apps.<app>] replaced; comments and layout stay (a table without a
-    sha256 line, a new app before its first release, gets one after its tag line)."""
-    start = re.search(rf"^\[apps\.{re.escape(app)}\]\s*$", text, re.M)
-    if start is None:
-        raise SystemExit(f"apps.toml has no [apps.{app}]")
-    following = re.search(r"^\[", text[start.end():], re.M)
-    end = start.end() + following.start() if following else len(text)
-    block = text[start.end():end]
-    block, count = re.subn(r'^tag = ".*"$', f'tag = "{tag}"', block, count=1, flags=re.M)
-    if count != 1:
-        raise SystemExit(f"[apps.{app}] has no tag line")
-    block, count = re.subn(r'^sha256 = ".*"$', f'sha256 = "{sha256}"', block, count=1, flags=re.M)
-    if count != 1:
-        block = re.sub(r'^(tag = ".*"\n)', rf'\g<1>sha256 = "{sha256}"\n', block, count=1, flags=re.M)
-    return text[:start.end()] + block + text[end:]
-
-
-def tag_prefix(root: Path, suite: str | None = None) -> str:
-    """What the suite's release tags start with (its TAG_PREFIX, tools/suites.py): "wp-" for the Windows Portable
-    Suite, "" for the BC250 suite."""
-    return nexus_suites.tag_prefix(suite_dir(root, suite))
-
-
-def manifest_tools(root: Path, suite: str | None = None):
-    """The check_manifest module that reads the suite's apps.toml and counts its portal bumps: the suite's own
-    tools/check_manifest.py (a suite with a tag prefix has a manifest of its own: wp-<app>-v<x.y.z> tags, its own
-    categories); check_manifest for a suite without one. SystemExit when there is neither."""
-    folder = suite_dir(root, suite) / "tools"
-    if not (folder / "check_manifest.py").is_file() or (check_manifest is not None and not tag_prefix(root, suite)):
-        if check_manifest is None:
-            raise SystemExit(f"{folder.parent.name} has no tools/check_manifest.py")
-        return check_manifest
-    key = folder.resolve()
-    if key not in _manifest_tools:
-        spec = importlib.util.spec_from_file_location(f"check_manifest_{key.parent.name}", folder / "check_manifest.py")
-        module = importlib.util.module_from_spec(spec)
-        sys.modules[spec.name] = module
-        spec.loader.exec_module(module)
-        _manifest_tools[key] = module
-    return _manifest_tools[key]
-
-
-def rel(root: Path, *parts: str, suite: str | None = None) -> str:
-    """A path in the suite's folder, relative to *root* (as git names it): "bc250-bazzite/portal/apps.toml"."""
-    return (suite_dir(root, suite) / Path(*parts)).relative_to(root).as_posix()
-
-
-def check_script(root: Path, suite: str | None = None) -> str:
-    """The suite's board checks of a portal release (check-release.sh local|release|draft), relative to the checkout;
-    a Windows suite's are check-release.ps1 (local|release|draft|installer), run on the handheld."""
-    if suite_system(root, suite) == "windows":
-        return rel(root, *WINDOWS_CHECK_SCRIPT.split("/"), suite=suite)
-    return rel(root, *CHECK_SCRIPT.split("/"), suite=suite)
-
-
-def suite_system(root: Path, suite: str | None = None) -> str:
-    """The system the suite is made for and tested on: "bazzite" or "windows" (its SYSTEM file)."""
-    return nexus_suites.system(suite_dir(root, suite))
-
-
-def tests_here(root: Path, suite: str | None = None, platform: str | None = None) -> bool:
-    """Whether the suite's release checks run on this computer (*platform*, sys.platform's): a Bazzite suite's on
-    Linux (the board), a Windows suite's on Windows (the handheld)."""
-    return ((platform or sys.platform) == "win32") == (suite_system(root, suite) == "windows")
-
-
-def portal_run_script(root: Path, suite: str | None = None) -> str:
-    """A Windows suite has no check-release.sh: its portal is tried on the handheld from the checkout, with its
-    portal/run.ps1 (it installs the pinned apps from their GitHub releases). That path, relative to the checkout; ""
-    for a suite tested on the board with check-release.sh."""
-    if nexus_suites.system(suite_dir(root, suite)) != "windows":
-        return ""
-    return rel(root, "portal", "run.ps1", suite=suite)
-
-
-def manifest_check(root: Path, suite: str | None = None) -> str:
-    """The suite's manifest check (check_manifest.py), relative to the checkout."""
-    return rel(root, *MANIFEST_CHECK.split("/"), suite=suite)
-
-
-def manifest_checks(root: Path, only: list[str] | None = None) -> list[str]:
-    """The suites' manifest checks, as the commit runs them: every suite's, or those in *only* (touched_suites())."""
-    names = suites(root) or ([None] if (root / "portal" / "apps.toml").is_file() else [])   # none: no suite here
-    return [manifest_check(root, suite) for suite in names if only is None or suite in only]
-
-
-def touched_suites(root: Path, paths: list[str]) -> list[str] | None:
-    """The suites whose folder holds one of *paths* (the root's copy of apps.toml, portal/, counts for the suite it
-    copies): the commit checks those alone, as each suite's CI checks only its own (owner, 28-10-2026: a Windows
-    check never holds a Bazzite commit). None in a checkout without suite folders: every check then."""
-    names = suites(root)
-    if not names:
-        return None
-    return [name for name in names
-            if any(p.startswith(f"{name}/") or (p.startswith("portal/") and manifest_copy(root, name) is not None)
-                   for p in paths)]
-
-
-def staged_suites(root: Path) -> list[str] | None:
-    """touched_suites() of what is staged: the suites the commit changes."""
-    return touched_suites(root, (git(root, "diff", "--cached", "--name-only") or "").splitlines())
-
-
-def version_checks(only: list[str] | None = None) -> list[str]:
-    """check_versions.py as the commit runs it: every suite (*only* None), else each suite in *only* with core and
-    dev/ (--suite), or core and dev/ alone (--nexus) when the commit touches no suite."""
-    if only is None:
-        return [VERSIONS_CHECK]
-    return [f"{VERSIONS_CHECK} --suite {name}" for name in only] or [f"{VERSIONS_CHECK} --nexus"]
-
-
-def manifest_path(root: Path, suite: str | None = None) -> Path:
-    return suite_dir(root, suite) / "portal" / "apps.toml"
-
-
-def manifest_copy(root: Path, suite: str | None = None) -> Path | None:
-    """The root's copy of apps.toml, for the portals installed before the suite moved into bc250-bazzite/ (they
-    read it at a tag for their update notice); check_manifest.py keeps it identical. None once the owner removed it,
-    while the checkout is laid out as a suite, or for a suite that is not the first (the copy is the BC250 suite's)."""
-    copy = root / "portal" / "apps.toml"
-    first = suite_dir(root)
-    return copy if first != root and suite_dir(root, suite) == first and copy.is_file() else None
-
-
-def write_manifest(root: Path, text: str, suite: str | None = None) -> list[Path]:
-    """Writes apps.toml, and the root's copy while there is one. Returns the files written."""
-    paths = [manifest_path(root, suite)] + [p for p in [manifest_copy(root, suite)] if p]
-    for path in paths:
-        path.write_bytes(text.encode("utf-8"))
-    return paths
+def write_manifest(root: Path, text: str) -> list[Path]:
+    """Writes apps.toml. Returns the files written."""
+    path = manifest_path(root)
+    path.write_bytes(text.encode("utf-8"))
+    return [path]
 
 
 def version_tuple(version: str) -> tuple[int, int, int]:
@@ -265,12 +110,12 @@ def check_new_version(current: str, new: str, released: bool) -> str:
 def git_run(root: Path, *args: str) -> subprocess.CompletedProcess:
     """git *args in *root*, finished: its exit code, what it printed and what it said (stderr), for a caller that
     shows git's own words when it failed. git() is the same with only the output."""
-    # UTF-8, as git writes it: Windows' own encoding (cp1252) garbled every é and × of a CHANGELOG read at a tag, so
-    # its entries no longer matched and step 1 counted them all as new. No optional locks: the build pill's poll runs
+    # UTF-8, as git writes it, whatever the locale says: another encoding garbled every é and × of a CHANGELOG read at
+    # a tag, so its entries no longer matched and the release counted them all as new. No optional locks: the build pill's poll runs
     # git status here, which otherwise takes .git/index.lock to refresh the index, and a poll that came while the
     # Commands tab ran git add -A or git commit made that fail ("Unable to create .git/index.lock: File exists").
     return subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, encoding="utf-8",
-                          errors="replace", env={**os.environ, "GIT_OPTIONAL_LOCKS": "0"})
+                          errors="replace", env={**os.environ, "GIT_OPTIONAL_LOCKS": "0"}, creationflags=NO_WINDOW)
 
 
 def git(root: Path, *args: str) -> str | None:
@@ -278,19 +123,9 @@ def git(root: Path, *args: str) -> str | None:
     return result.stdout if result.returncode == 0 else None
 
 
-def checkout_stamp(root: Path) -> str:
-    """The checkout's last commit and its time in Amsterdam ("c109b51 · 15-10-2026 03:46"): Nexus Release Tool is never
-    released, so its VERSION stays put and this says which code runs. "" outside a git checkout."""
-    out = (git(root, "log", "-1", "--format=%h %ct") or "").split()
-    if len(out) != 2 or not out[1].isdigit():
-        return ""
-    when = amsterdam_now(datetime.datetime.fromtimestamp(int(out[1]), datetime.timezone.utc))
-    return f"{out[0]} · {when:%d-%m-%Y %H:%M}"
-
-
 def all_tags(root: Path) -> list[str]:
     """Every tag of the checkout, read once: load_units() picks each unit's from it, as one git process per unit
-    made the window slow on Windows (owner, 27-10-2026), where starting a process takes some 20 ms."""
+    made the window slow (owner, 27-10-2026)."""
     return (git(root, "tag", "--list") or "").split()
 
 
@@ -330,7 +165,7 @@ def _under(path: str, folders: list[str]) -> bool:
 
 class History:
     """The commits since the units' last tags, read once for every unit instead of two git processes per unit
-    (owner, 01-11-2026: the window was slow, a refresh started some 135 git processes, 20 ms each on Windows). One
+    (owner, 01-11-2026: the window was slow, a refresh started some 135 git processes). One
     git log from the common ancestor of the tags to HEAD gives each commit, its parents and its files; a unit's
     commits since its tag are the ones of that log not reachable from the tag's commit. A file those commits
     touched counts as changed only when it still differs from the tag (one git cat-file and one git ls-files for
@@ -390,7 +225,7 @@ class History:
         result = subprocess.run(["git", "cat-file", "--batch-check"], cwd=self.root, capture_output=True,
                                 text=True, encoding="utf-8", errors="replace",
                                 input="".join(f"{spec}\n" for spec in specs),
-                                env={**os.environ, "GIT_OPTIONAL_LOCKS": "0"})
+                                env={**os.environ, "GIT_OPTIONAL_LOCKS": "0"}, creationflags=NO_WINDOW)
         at_tag: dict[str, str] = {}
         for spec, line in zip(specs, result.stdout.splitlines()):
             parts = line.split()
@@ -410,14 +245,10 @@ class History:
 
 # --- The units -------------------------------------------------------------------------------------------------
 
-# Nexus's own version (owner, 28-10-2026): the root VERSION, bumped like an app's with a "Release x.y.z." entry in
-# the root CHANGELOG. Never tagged here: nexus-index.yml publishes GitHub's Latest release as nexus-v<VERSION>.
-NEXUS = "nexus"
-
 @dataclass
 class Unit:
     key: str                            # "gpu", "portal", "core"
-    path: str                           # "bc250-bazzite/apps/gpu", relative to the checkout
+    path: str                           # "apps/gpu", relative to the checkout
     version: str
     last_tag: str | None                # newest <key>-v* tag; None for core (bundled, never tagged)
     commits: int | None                 # commits touching the folder since that tag
@@ -427,25 +258,15 @@ class Unit:
     in_apps: list[str] = field(default_factory=list)  # core only: the apps whose release would carry its changes
     current: bool = False               # core only: nothing it ships changed since its VERSION was last bumped
     standalone: bool = False            # apps only: released separately, never pinned in the portal
-    prefix: str = ""                    # the suite's tag prefix: "wp-" makes wp-test-v0.1.0
-    released_as: str = ""               # nexus only: the version of the root CHANGELOG's newest "Release x.y.z."
-    suite_releases: list[str] = field(default_factory=list)   # nexus only: the suites' releases since that version
+    prefix: str = ""                    # the suite's tag prefix: "wp-" makes wp-gpu-v0.1.0
 
     @property
     def needs_release(self) -> bool:
-        """Something it ships changed since its last tag (or it was never released). Core is never released; Nexus
-        when its CHANGELOG has entries since its last release (changed holds them), when a suite has a release since
-        then (suite_releases: the Nexus index lists them, so its number moves too), or it never had one."""
-        if self.kind == "nexus":
-            return not self.released_as or bool(self.changed) or bool(self.suite_releases)
+        """Something it ships changed since its last tag (or it was never released). Core is never released."""
         return self.kind != "core" and (self.last_tag is None or bool(self.changed))
 
     @property
     def release_reason(self) -> str:
-        if self.kind == "nexus":
-            n = len(self.changed or [])
-            parts = ([f"{n} CHANGELOG entr{'ies' if n != 1 else 'y'}"] if n else []) + self.suite_releases
-            return "first release" if not self.released_as else f"yes: {', '.join(parts)}" if parts else "no"
         if self.kind == "core":
             n = len(self.in_apps)
             releases = f"{n} app release{'s' if n != 1 else ''}"
@@ -463,7 +284,7 @@ class Unit:
 
     @property
     def kind(self) -> str:
-        return self.key if self.key in ("core", "portal", NEXUS) else "app"
+        return self.key if self.key in ("core", "portal") else "app"
 
     @property
     def tag(self) -> str:
@@ -472,23 +293,21 @@ class Unit:
 
     @property
     def tag_head(self) -> str:
-        """What its tags start with, before the version: "gpu-v", "wp-test-v"."""
+        """What its tags start with, before the version: "wp-gpu-v"."""
         return f"{self.prefix}{self.key}-v"
 
     @property
     def released(self) -> bool:
-        if self.kind == "nexus":                # its tag is the index workflow's: released once its entry is written
-            return self.released_as == self.version
         return self.last_tag == self.tag
 
 
-def shipped_sources(root: Path, key: str, path: str, suite: str | None = None) -> list[str]:
+def shipped_sources(root: Path, key: str, path: str) -> list[str]:
     """The source paths a release of *key* is made from, as tools/stage_app.py stages it."""
     paths = [path]
     if key != "core" and stage_app.uses_core(root / path):
         paths.append("core/bc250_core")
-    if key not in ("core", "portal") and (suite_dir(root, suite) / "docs" / "apps" / f"{key}.md").is_file():
-        paths.append(rel(root, "docs", "apps", f"{key}.md", suite=suite))
+    if key not in ("core", "portal") and (root / "docs" / "apps" / f"{key}.md").is_file():
+        paths.append(f"docs/apps/{key}.md")
     return paths
 
 
@@ -520,7 +339,7 @@ def read_blobs(root: Path, specs: list[str]) -> dict[str, str | None]:
     if not specs:
         return {}
     result = subprocess.run(["git", "cat-file", "--batch"], cwd=root, input="".join(f"{s}\n" for s in specs).encode(),
-                            capture_output=True)
+                            capture_output=True, creationflags=NO_WINDOW)
     out, at, found = result.stdout, 0, {}
     for spec in specs:
         end = out.find(b"\n", at)
@@ -552,35 +371,29 @@ def bad_tags(root: Path, units: list[Unit]) -> list[str]:
     return out
 
 
-def load_units(root: Path = CHECKOUT, suite: str | None = None) -> list[Unit]:
-    """Core, the suite's portal and its apps, each with its version, tags and pin (*suite*: a folder name from
-    suites(); None: the first suite). In a checkout without a suite (Nexus since 14-11-2026) core and the Nexus
-    release alone."""
+def load_units(root: Path = CHECKOUT) -> list[Unit]:
+    """Core, the portal and the apps, each with its version, tags and pin."""
     pins = {}
-    has_suite = manifest_path(root, suite).is_file()
-    prefix = tag_prefix(root, suite)
+    tools = check_manifest
+    prefix = tag_prefix(root)
     every_tag, new_files = all_tags(root), untracked(root)        # once, not per unit: see all_tags()
-    if has_suite:
-        tools = manifest_tools(root, suite)
-        try:
-            for entry in tools.manifest.load(manifest_path(root, suite)):
-                pins[entry.key] = entry
-        except (OSError, tools.manifest.ManifestError):
-            pass
+    try:
+        for entry in tools.manifest.load(manifest_path(root)):
+            pins[entry.key] = entry
+    except (OSError, tools.manifest.ManifestError):
+        pass
     units = []
-    folders = [("core", "core")] + ([(NEXUS, ".")] if (root / "VERSION").is_file() else [])
-    if has_suite:
-        folders += [("portal", rel(root, "portal", suite=suite))]
-        folders += [(p.name, rel(root, "apps", p.name, suite=suite))
-                    for p in sorted((suite_dir(root, suite) / "apps").iterdir())
-                    if (p / "VERSION").is_file() and not (p / CHECKOUT_ONLY).is_file()]
+    folders = [("core", "core"), ("portal", "portal")]
+    apps = root / "apps"                # a suite without an app yet has no such folder
+    folders += [(p.name, f"apps/{p.name}") for p in (sorted(apps.iterdir()) if apps.is_dir() else [])
+                if (p / "VERSION").is_file() and not (p / CHECKOUT_ONLY).is_file()]
     for key, path in folders:
         version = (root / path / "VERSION").read_text(encoding="utf-8").strip()
-        tags = tags_of(root, key, prefix, every_tag) if key not in ("core", NEXUS) else []
+        tags = tags_of(root, key, prefix, every_tag) if key != "core" else []
         last = tags[-1] if tags else None
         unit = Unit(key, path, version, last, None,
                     standalone=(root / path / ".standalone").is_file(),
-                    prefix="" if key in ("core", NEXUS) else prefix)
+                    prefix="" if key == "core" else prefix)
         if key in pins:
             unit.pinned_tag, unit.pinned_sha = pins[key].tag, pins[key].sha256
         units.append(unit)
@@ -588,9 +401,9 @@ def load_units(root: Path = CHECKOUT, suite: str | None = None) -> list[Unit]:
     # Each unit's two git questions (commits since its tag, files changed since it) are answered from one reading of
     # the history (History: a handful of git processes for all of them, not two per unit; owner, 01-11-2026: the
     # window was slow). A unit without a tag keeps its own count, every commit of its folder.
-    tagged = [u for u in units if u.kind != NEXUS and u.last_tag]
+    tagged = [u for u in units if u.last_tag]
     history = History(root, [u.last_tag for u in tagged])
-    sources = {u.key: shipped_sources(root, u.key, u.path, suite) for u in tagged}
+    sources = {u.key: shipped_sources(root, u.key, u.path) for u in tagged}
     wanted = {}
     for unit in tagged:
         unit.commits, wanted[unit.last_tag] = history.touched(unit.last_tag, unit.path, sources[unit.key])
@@ -599,69 +412,54 @@ def load_units(root: Path = CHECKOUT, suite: str | None = None) -> list[Unit]:
         paths = sources[unit.key]
         new = [f for f in new_files if _under(f, paths)]
         changed = differing[unit.last_tag] | {f for f in history.uncommitted if _under(f, paths)} | set(new)
-        unit.changed = sorted(f for f in changed if f and is_shipped(f))
+        shipped = sorted(f for f in changed if f and is_shipped(f))
+        written = release_only(root, unit, shipped)
+        unit.changed = [f for f in shipped if f not in written]
     for unit in units:
-        if unit.kind != NEXUS and not unit.last_tag:
+        if not unit.last_tag:
             unit.commits = commits_since(root, None, unit.path)
     # Core is never tagged: it ships inside each app that imports it, so its changes are the core files those
     # apps' releases would carry.
     core = units[0]
-    carriers = [u for u in units if u.kind not in ("core", NEXUS) and any(f.startswith("core/") for f in u.changed or [])]
+    carriers = [u for u in units if u.kind != "core" and any(f.startswith("core/") for f in u.changed or [])]
     core.in_apps = [u.key for u in carriers]
     core.changed = sorted({f for u in carriers for f in u.changed or [] if f.startswith("core/")})
     core.current = core_is_current(root, new_files)
-    for unit in units:
-        if unit.kind == NEXUS:
-            text = (root / "CHANGELOG").read_text(encoding="utf-8") if (root / "CHANGELOG").is_file() else ""
-            unit.released_as = last_release(text)
-            unit.changed = [b.split("\n", 1)[0] for b in new_entries(root, unit)] if unit.released_as else []
-            unit.suite_releases = suite_releases(root) if unit.released_as else []
     return units
 
 
-NEW_SUITE = "new suite "
-
-
-def suite_releases(root: Path) -> list[str]:
-    """The suites' releases since Nexus's last version, as their tags ("wp-test-v1.3.0"): every app and portal, of
-    every suite, whose VERSION differs from what it was in the last commit that changed the root VERSION, tagged
-    already or still to be (the working tree counts). Latest, the Nexus index, lists every suite's newest portal and
-    is made anew after each release, so its number has to move with them (owner, 28-10-2026: a Latest that still said
-    v0.3.0 after a suite's release looked as if nothing had changed). [] while the root VERSION is changed and not
-    committed (the bump that takes them in), or never committed. A suite that came since is listed as "new suite
-    <folder>"."""
-    if git(root, "diff", "--quiet", "HEAD", "--", "VERSION") is None:
-        return []
-    base = (git(root, "log", "-1", "--format=%H", "--", "VERSION") or "").strip()
-    if not base:
-        return []
-    out = git(root, "diff", "--name-only", base, "--", ":(glob)**/apps/*/VERSION", ":(glob)**/portal/VERSION") or ""
-    new = [f"{NEW_SUITE}{p.name}" for p in nexus_suites.of_repository(root)     # not one of another repository
-           if p != root and git(root, "cat-file", "-e", f"{base}:{p.relative_to(root).as_posix()}/portal/apps.toml")
-           is None]
-    found = []
-    for path in out.split():
-        folder = root / path.rsplit("/", 1)[0]
-        version_file = root / path
-        if not version_file.is_file() or (folder / CHECKOUT_ONLY).is_file():
+def release_only(root: Path, unit: Unit, files: list[str]) -> set[str]:
+    """Of *files* (changed since the unit's last tag), those that hold only what the release tools write: VERSION and
+    its copies (check_versions.py's) whose only change is the version, and the CHANGELOG when its entries since the
+    tag are all tool entries ("Release x.y.z.", "Withdrawn: ..."). They ship nothing new, so they need no release
+    (owner, 15-11-2026: a portal bump with nothing else in it was released as a second portal of the same apps)."""
+    if not unit.last_tag:
+        return set()
+    tagged = unit.last_tag[len(unit.tag_head):]
+    found = set()
+    for name in files:
+        path = root / name
+        if not path.is_file():
             continue
-        suite = next((p for p in nexus_suites.suites(root) if folder.is_relative_to(p)), root)
-        prefix = nexus_suites.tag_prefix(suite)
-        key = "portal" if folder.name == "portal" else folder.name
-        found.append(f"{prefix}{key}-v{version_file.read_text(encoding='utf-8').strip()}")
-    return new + sorted(found)
+        if path.name == "CHANGELOG" and Path(name).parent.as_posix() == Path(unit.path).as_posix():
+            old = set(changelog_entries(git(root, "show", f"{unit.last_tag}:{name}") or ""))
+            new = [entry_body(e) for e in changelog_entries(path.read_text(encoding="utf-8")) if e not in old]
+            if all(b.startswith(TOOL_ENTRIES) for b in new if b):
+                found.add(name)
+            continue
+        if unit.version == tagged or not (path.name == "VERSION" or check_versions.version_pattern(path)):
+            continue
+        old_text = git(root, "show", f"{unit.last_tag}:{name}")
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        if old_text is not None and text.replace(unit.version, tagged) == old_text:
+            found.add(name)
+    return found
 
 
 _RELEASE = re.compile(r"^Release (\d+\.\d+\.\d+)\.")
-
-
-def last_release(changelog: str) -> str:
-    """The version of the newest "Release x.y.z." entry of a CHANGELOG; "" without one."""
-    for entry in changelog_entries(changelog):
-        found = _RELEASE.match(entry_body(entry))
-        if found:
-            return found[1]
-    return ""
 
 
 def core_is_current(root: Path, new_files: list[str] | None = None) -> bool:
@@ -677,14 +475,10 @@ def core_is_current(root: Path, new_files: list[str] | None = None) -> bool:
 # --- Edits -----------------------------------------------------------------------------------------------------
 
 def set_version(root: Path, unit: Unit, new: str) -> list[Path]:
-    """Writes *new* to the unit's VERSION and to every copy check_versions.py checks; returns the changed files.
-    Nexus's VERSION has no copies: its folder is the whole checkout, whose copies are the other units'."""
+    """Writes *new* to the unit's VERSION and to every copy check_versions.py checks; returns the changed files."""
     folder = root / unit.path
     changed = [folder / "VERSION"]
     (folder / "VERSION").write_bytes(f"{new}\n".encode())
-    if unit.kind == NEXUS:
-        unit.version = new
-        return changed
     for path in sorted(folder.rglob("*")):
         parts = path.relative_to(folder).parts
         if not path.is_file() or "tests" in parts or "target" in parts:
@@ -702,7 +496,7 @@ def set_version(root: Path, unit: Unit, new: str) -> list[Path]:
 
 
 def amsterdam_now(now: datetime.datetime | None = None) -> datetime.datetime:
-    """Europe/Amsterdam time without a tz database (Windows has none): CET, CEST from the last Sunday of March to
+    """Europe/Amsterdam time without a tz database: CET, CEST from the last Sunday of March to
     the last Sunday of October, switching at 01:00 UTC."""
     utc = (now or datetime.datetime.now(datetime.timezone.utc)).astimezone(datetime.timezone.utc)
 
@@ -739,27 +533,6 @@ def release_text(version: str, notes: str) -> str:
     return f"Release {version}." + (f" {notes.strip()}" if notes.strip() else "")
 
 
-def nexus_notes(notes: str, releases: list[str]) -> str:
-    """The notes of Nexus's release entry: what was entered, else what the suites brought since its last version
-    ("Brings wp-portal-v1.3.0."), so the entry says why the index moved."""
-    if notes.strip() or not releases:
-        return notes
-    new = [r.removeprefix(NEW_SUITE) for r in releases if r.startswith(NEW_SUITE)]
-    tags = [r for r in releases if not r.startswith(NEW_SUITE)]
-    parts = ([f"the new suite{'s' if len(new) != 1 else ''} {', '.join(new)}"] if new else []) + tags
-    return f"Brings {', '.join(parts)}."
-
-
-def bump_nexus(root: Path, version: str, notes: str = "", base: str = "origin/main") -> str:
-    """Nexus's version and its release entry, as step 1's Apply of the nexus row writes them; the entry's text."""
-    nexus = next(u for u in load_units(root) if u.kind == NEXUS)
-    text = release_text(version, nexus_notes(notes, suite_releases(root)))
-    if version != nexus.version:
-        set_version(root, nexus, version)
-    add_changelog_entry(root, nexus, text, base=base)
-    return text
-
-
 # --- The kind of change: semantic versioning (owner, 15-10-2026) -----------------------------------------------
 
 # A CHANGELOG entry starts with the kind of change it is; a release takes the highest kind since its last tag.
@@ -778,27 +551,6 @@ def changelog_entries(text: str) -> list[str]:
 
 def entry_body(entry: str) -> str:
     return entry.split("\n", 1)[1].strip() if "\n" in entry else ""
-
-
-def newest_entry(root: Path, unit: Unit) -> str:
-    """The text of the newest entry of the unit's CHANGELOG (without its Changelog: line); "" without one."""
-    path = root / unit.path / "CHANGELOG"
-    entries = changelog_entries(path.read_text(encoding="utf-8")) if path.is_file() else []
-    return entry_body(entries[0]) if entries else ""
-
-
-def release_version(body: str) -> str:
-    """The version of a release entry ("Release x.y.z. ..."); "" for any other entry."""
-    found = _RELEASE.match(body.strip())
-    return found[1] if found else ""
-
-
-def newest_entry_pushed(root: Path, unit: Unit, base: str = "origin/main") -> bool:
-    """Whether the newest entry of the unit's CHANGELOG is in *base* (the last push) already: history."""
-    path = root / unit.path / "CHANGELOG"
-    entries = changelog_entries(path.read_text(encoding="utf-8")) if path.is_file() else []
-    pushed = git(root, "show", f"{base}:{Path(unit.path).as_posix()}/CHANGELOG") if entries else None
-    return bool(entries) and entries[0] in changelog_entries(pushed or "")
 
 
 def change_word(body: str) -> str:
@@ -838,8 +590,6 @@ def new_entries(root: Path, unit: Unit, blobs: dict[str, str | None] | None = No
 
     if unit.kind == "core":
         return since(unit.path, None)
-    if unit.kind == NEXUS:                      # the root CHANGELOG since its last "Release x.y.z." entry
-        return since(unit.path, None, "Release ")
     entries = since(unit.path, unit.last_tag) if unit.last_tag else []
     if unit.last_tag and any(f.startswith("core/") for f in unit.changed or []):
         entries += since("core", unit.last_tag)
@@ -864,28 +614,22 @@ def suggested_level(entries: list[str]) -> tuple[str, str]:
 
 
 def _tagged_version(unit: Unit) -> str:
-    """The version of the unit's last tag, where the next version counts from; its VERSION without a tag (Nexus:
-    its last release)."""
-    if unit.kind == NEXUS and unit.released_as:
-        return unit.released_as
+    """The version of the unit's last tag, where the next version counts from; its VERSION without a tag."""
     return unit.last_tag[len(unit.tag_head):] if unit.last_tag else unit.version
 
 
 def version_choices(root: Path, unit: Unit, blobs: dict[str, str | None] | None = None) -> tuple[list[str], str]:
-    """The versions step 1 offers for the unit, the one semantic versioning gives first, and why. Breaking. ->
+    """The versions the release offers for the unit, the one semantic versioning gives first, and why. Breaking. ->
     major, Added. -> minor, otherwise patch, counted from the last tag. A VERSION bumped further already, never
     tagged, comes first; a first release is offered as it is."""
     nexts = list(next_versions(unit.version).values())
     if unit.kind == "core" and unit.current:
         return [unit.version] + nexts, f"{unit.version} already holds core's changes"
-    if unit.kind == NEXUS and not unit.released_as or unit.kind not in ("core", NEXUS) and unit.last_tag is None:
+    if unit.kind != "core" and unit.last_tag is None:
         return [unit.version] + nexts, "the first release"
     level, why = suggested_level(new_entries(root, unit, blobs))
-    if unit.kind == NEXUS:
-        level, why = nexus_level(level, why, unit.suite_releases)
     suggested = next_versions(_tagged_version(unit))[level]
-    reason = f"{level}: {why}" + (f" since {unit.last_tag}" if unit.last_tag else
-                                  f" since Release {unit.released_as}" if unit.released_as else "")
+    reason = f"{level}: {why}" + (f" since {unit.last_tag}" if unit.last_tag else "")
     released = unit.released or unit.kind == "core"
     choices = [suggested, unit.version, *nexts]
     if version_tuple(unit.version) > version_tuple(suggested):
@@ -895,30 +639,19 @@ def version_choices(root: Path, unit: Unit, blobs: dict[str, str | None] | None 
     return choices, reason
 
 
-def nexus_level(level: str, why: str, releases: list[str]) -> tuple[str, str]:
-    """Nexus's level with its suites' releases since its last version (owner, 28-10-2026): a new suite is major, a
-    suite's release minor; the higher of that and its own CHANGELOG's."""
-    if not releases:
-        return level, why
-    new = [r.removeprefix(NEW_SUITE) for r in releases if r.startswith(NEW_SUITE)]
-    tags = [r for r in releases if not r.startswith(NEW_SUITE)]
-    reasons = ([why] if why != "no CHANGELOG entries" else []) +         ([f"new suite{'s' if len(new) != 1 else ''} {', '.join(new)}"] if new else []) +         ([f"the suites' releases {', '.join(tags)}"] if tags else [])
-    return max(level, "major" if new else "minor", key=LEVELS.index), ", ".join(reasons)
-
-
-def portal_suggestion(root: Path, portal: Unit, suite: str | None = None) -> tuple[str, str]:
+def portal_suggestion(root: Path, portal: Unit) -> tuple[str, str]:
     """The portal's next version by semantic versioning since its last tag, and why: its own CHANGELOG entries, and
     what changed in apps.toml since that tag (an app added or removed: minor; the largest app bump it pins), as
-    tools/check_manifest.py counts it. A portal never tagged is offered as it is, as step 1 offers a first release
+    tools/check_manifest.py counts it. A portal never tagged is offered as it is, as an app's first release is
     (owner, 28-10-2026)."""
     if portal.last_tag is None:
         return portal.version, "the first release"
     level, why = suggested_level(new_entries(root, portal))
     reason = f"{level}: {why}" + (f" since {portal.last_tag}" if portal.last_tag else "")
-    old = git(root, "show", f"{portal.last_tag}:{rel(root, 'portal', 'apps.toml', suite=suite)}") \
+    old = git(root, "show", f"{portal.last_tag}:portal/apps.toml") \
         if portal.last_tag else None
     if old is not None:
-        need, what = manifest_tools(root, suite).required_bump(old, manifest_path(root, suite).read_text(
+        need, what = check_manifest.required_bump(old, manifest_path(root).read_text(
             encoding="utf-8"))
         if need > LEVELS.index(level) + 1:
             level = LEVELS[need - 1]
@@ -926,30 +659,28 @@ def portal_suggestion(root: Path, portal: Unit, suite: str | None = None) -> tup
     return next_versions(_tagged_version(portal))[level], reason
 
 
-def write_portal_bump(root: Path, suite: str | None, base: str, version: str) -> tuple[list[Path], str]:
+def write_portal_bump(root: Path, base: str, version: str) -> tuple[list[Path], str]:
     """The portal's version written with its CHANGELOG entry (the pins and the withdrawals that changed since
-    *base*): step 1's Apply writes the least CI accepts this way, the Commit step's offer the version it offers.
+    *base*): the Commit step's offer writes the version it offers this way.
     The paths changed and the entry's text."""
-    portal = next(u for u in load_units(root, suite) if u.kind == "portal")
+    portal = next(u for u in load_units(root) if u.kind == "portal")
     changed = set_version(root, portal, version)
-    text = portal_text(version, changed_pins(root, base, suite), "", changed_withdrawals(root, base, suite))
+    text = portal_text(version, changed_pins(root, base), "", changed_withdrawals(root, base))
     add_changelog_entry(root, portal, text, base=base)
     return changed, text
 
 
-def portal_offer(root: Path, base: str, suite: str | None = None) -> tuple[str, str, str] | None:
+def portal_offer(root: Path, base: str) -> tuple[str, str, str] | None:
     """What the Commit step offers when its manifest check would refuse the commit (owner, 02-11-2026: it only
-    refused, and the bump was step 1's or step 2's): the portal version to write, why that one, and what changed
-    in apps.toml. The version is step 2's suggestion (the portal's CHANGELOG entries count: a Breaking entry makes
+    refused): the portal version to write, why that one, and what changed
+    in apps.toml. The version is portal_suggestion's (the portal's CHANGELOG entries count: a Breaking entry makes
     it major) or the least the check accepts, whichever is higher. None when no bump is needed."""
-    if not manifest_path(root, suite).is_file():
-        return None                         # no suite in this checkout: no portal to bump
-    version = (suite_dir(root, suite) / "portal" / "VERSION").read_text(encoding="utf-8").strip()
-    minimum, why = portal_minimum(root, base, version, suite)
+    version = (root / "portal" / "VERSION").read_text(encoding="utf-8").strip()
+    minimum, why = portal_minimum(root, base, version)
     if not minimum or minimum == version:
         return None
-    portal = next(u for u in load_units(root, suite) if u.kind == "portal")
-    suggested, reason = portal_suggestion(root, portal, suite)
+    portal = next(u for u in load_units(root) if u.kind == "portal")
+    suggested, reason = portal_suggestion(root, portal)
     if version_tuple(suggested) > version_tuple(minimum):
         return suggested, reason, why
     return minimum, "the least the manifest check accepts", why
@@ -984,54 +715,45 @@ def set_withdrawn(text: str, key: str, reason: str) -> str:
     return "".join(lines[:start] + block + lines[end:])
 
 
-def withdrawable(root: Path, units: list[Unit], suite: str | None = None) -> list[Unit]:
-    """The apps a portal pins that can be withdrawn: never the required one (Bazzite Test, always installed); none
-    in a checkout without a suite."""
-    if not manifest_path(root, suite).is_file():
-        return []
-    required = {e.key for e in manifest_tools(root, suite).manifest.load(manifest_path(root, suite)) if e.required}
+def withdrawable(root: Path, units: list[Unit]) -> list[Unit]:
+    """The apps a portal pins that can be withdrawn: never the required one (Windows Portable Test, always installed)."""
+    required = {e.key for e in check_manifest.manifest.load(manifest_path(root)) if e.required}
     return [u for u in units if u.kind == "app" and not u.standalone and u.pinned_tag and u.key not in required]
 
 
-def withdrawn_reason(root: Path, key: str, suite: str | None = None) -> str:
-    entries = manifest_tools(root, suite).manifest.load(manifest_path(root, suite))
+def withdrawn_reason(root: Path, key: str) -> str:
+    entries = check_manifest.manifest.load(manifest_path(root))
     return next((e.withdrawn for e in entries if e.key == key), "")
 
 
-def withdraw(root: Path, unit: Unit, reason: str, now: datetime.datetime | None = None,
-             suite: str | None = None) -> list[Path]:
+def withdraw(root: Path, unit: Unit, reason: str, now: datetime.datetime | None = None) -> list[Path]:
     """Marks the app's pinned release withdrawn (or, with no reason, takes that back) in apps.toml, with a CHANGELOG
     entry in the app. Returns the files changed."""
-    path = manifest_path(root, suite)
-    paths = write_manifest(root, set_withdrawn(path.read_text(encoding="utf-8"), unit.key, reason), suite)
+    path = manifest_path(root)
+    paths = write_manifest(root, set_withdrawn(path.read_text(encoding="utf-8"), unit.key, reason))
     text = (f"Withdrawn: {unit.pinned_tag}. {reason.strip()}" if reason.strip() else
             f"Withdrawal of {unit.pinned_tag} taken back.")
     return [*paths, add_changelog_entry(root, unit, text, now)]
 
 
-def changed_withdrawals(root: Path, base: str, suite: str | None = None) -> list[tuple[str, str]]:
+def changed_withdrawals(root: Path, base: str) -> list[tuple[str, str]]:
     """(tag, reason) of the apps withdrawn since *base*: what the portal release that follows withdraws."""
-    old_text = git(root, "show", f"{base}:{rel(root, 'portal', 'apps.toml', suite=suite)}") or ""
-    tools = manifest_tools(root, suite)
+    old_text = git(root, "show", f"{base}:portal/apps.toml") or ""
+    tools = check_manifest
     old = {e.key: e.withdrawn for e in tools.manifest.parse(old_text)} if old_text else {}
-    new = tools.manifest.load(manifest_path(root, suite))
+    new = tools.manifest.load(manifest_path(root))
     return [(e.tag, e.withdrawn) for e in new if e.withdrawn and not old.get(e.key)]
 
 
-def withdraw_commands(tag: str, reason: str, now: datetime.datetime | None = None, run_script: str = "") -> str:
+def withdraw_commands(tag: str, reason: str, now: datetime.datetime | None = None) -> str:
     """What stays the owner's: mark the GitHub release (it stays, as a pre-release, so no update check offers it),
-    then the portal release that removes the app from the boards. *run_script*: a Windows suite's portal/run.ps1
-    (portal_run_script()), its test on the handheld."""
+    then the portal release that removes the app from the devices."""
     date = amsterdam_now(now).strftime("%d-%m-%Y")
     notes = f"Withdrawn on {date}: {reason.strip()} Do not install this release."
     test = [
-        "# 2. Test it on the handheld with the app installed: start the portal from this checkout. It must say the",
-        "#    app is not available any more and remove it. Take back undoes the mark after a test.",
-        f"powershell -NoProfile -ExecutionPolicy Bypass -File {run_script} --windowed",
-    ] if run_script else [
-        "# 2. Test it on a BC-250 with the app installed: Test withdrawal, tab Test on this board (check-release.sh",
-        "#    local). The portal must show the app as \"App not available\" and remove it. Take back undoes the",
-        "#    mark after a test.",
+        "# 2. Test it on a computer with the app installed: Test withdrawal on this tab (check-release.ps1 local).",
+        "#    The portal must show the app as \"App not available\" and remove it. Take back undoes the mark after",
+        "#    a test.",
     ]
     return "\n".join([
         "# 1. Mark the release withdrawn on GitHub (it stays; a pre-release is offered by no update check):",
@@ -1040,94 +762,46 @@ def withdraw_commands(tag: str, reason: str, now: datetime.datetime | None = Non
         "",
         *test,
         "",
-        "# 3. Then a portal release (2. Pin and release Portal: Bump portal, at least a minor version): it lists the",
-        "#    withdrawal in its CHANGELOG entry; commit, push and tag it as usual.",
+        "# 3. Then a portal release (the release tab, from Commit your changes: its Commit bumps the portal): it lists",
+        "#    the withdrawal in its CHANGELOG entry.",
     ])
 
 
-# --- Step 2: pins and the portal -------------------------------------------------------------------------------
+# --- The pins and the portal -----------------------------------------------------------------------------------
 
-def pin_candidates(units: list[Unit]) -> list[Unit]:
-    """Apps whose current VERSION is not pinned with a checksum yet: tagged ones and ones still to be tagged or built,
-    so step 2 shows them from Apply on and Pin waits for their builds (owner, 28-10-2026)."""
-    return [u for u in units if u.kind == "app" and not u.standalone
-            and (u.pinned_tag != u.tag or not u.pinned_sha)]
-
-
-def applied(root: Path, unit: Unit) -> bool:
-    """Whether step 1's Apply already wrote this unit's release: its newest CHANGELOG entry is "Release <VERSION>."
-    ("Version <VERSION>." for core) and that version is not tagged yet. Apply then has nothing new for it."""
-    if unit.released:
-        return False
-    try:
-        entries = changelog_entries((root / unit.path / "CHANGELOG").read_text(encoding="utf-8"))
-    except OSError:
-        return False
-    if not entries:
-        return False
-    body = entry_body(entries[0])
-    return body.startswith(f"Release {unit.version}.") or body.startswith(f"Version {unit.version}.")
-
-
-def pin(root: Path, unit: Unit, sha256: str, suite: str | None = None) -> None:
-    text = manifest_path(root, suite).read_text(encoding="utf-8")
-    write_manifest(root, pin_text(text, unit.key, unit.tag, sha256.lower()), suite)
+def pin(root: Path, unit: Unit, sha256: str) -> None:
+    text = manifest_path(root).read_text(encoding="utf-8")
+    write_manifest(root, pin_app.pin(text, unit.key, unit.tag, sha256.lower()))
     unit.pinned_tag, unit.pinned_sha = unit.tag, sha256.lower()
 
 
-def follow_unreleased_pin(root: Path, unit: Unit, suite: str | None = None) -> bool:
-    """When apps.toml pins a tag of this app that was never released, CI only accepts it while it matches VERSION:
-    move the pin to the new version (sha256 empty). True when apps.toml changed; that push then needs a portal bump."""
-    if unit.kind != "app" or not unit.pinned_tag or unit.pinned_tag == unit.tag \
-            or unit.pinned_tag in tags_of(root, unit.key, unit.prefix):
-        return False
-    text = manifest_path(root, suite).read_text(encoding="utf-8")
-    write_manifest(root, pin_text(text, unit.key, unit.tag, ""), suite)
-    unit.pinned_tag, unit.pinned_sha = unit.tag, ""
-    return True
-
-
-def release_asset(tag: str, root: Path = CHECKOUT) -> str:
-    """What a release tag's portal downloads: <tag>.zip for a Windows suite's (tools/build_release.py), <tag>.tar.gz
-    otherwise."""
-    try:
-        folder = nexus_suites.of_tag(tag, root)[0]
-    except LookupError:
-        return f"{tag}.tar.gz"
-    return f"{tag}.zip" if nexus_suites.system(folder) == "windows" else f"{tag}.tar.gz"
-
-
-def fetch_sha256(tag: str) -> str:
-    return fetch_sha256_of(tag, release_asset(tag))
-
-
-def changed_pins(root: Path, base: str, suite: str | None = None) -> list[str]:
+def changed_pins(root: Path, base: str) -> list[str]:
     """The pinned tags that differ from *base*: the app releases this portal release brings."""
-    old_text = git(root, "show", f"{base}:{rel(root, 'portal', 'apps.toml', suite=suite)}") or ""
-    tools = manifest_tools(root, suite)
+    old_text = git(root, "show", f"{base}:portal/apps.toml") or ""
+    tools = check_manifest
     old = {e.key: e.tag for e in tools.manifest.parse(old_text)} if old_text else {}
-    new = tools.manifest.load(manifest_path(root, suite))
+    new = tools.manifest.load(manifest_path(root))
     return [e.tag for e in new if old.get(e.key) != e.tag]
 
 
-def portal_minimum(root: Path, base: str, portal_version: str, suite: str | None = None) -> tuple[str, str]:
+def portal_minimum(root: Path, base: str, portal_version: str) -> tuple[str, str]:
     """The lowest portal version CI accepts (tools/check_manifest.py), and why: apps.toml against the last portal
     release (its tag; a version not tagged yet may still change what it pins), or against *base* (the last push)
     while there is no portal tag; ("", "") when apps.toml is unchanged. That release's version is the starting
     point."""
-    prefix = tag_prefix(root, suite)
-    tools = manifest_tools(root, suite)
+    prefix = tag_prefix(root)
+    tools = check_manifest
     tags = tags_of(root, "portal", prefix)
     ref = tags[-1] if tags else base
-    old_text = git(root, "show", f"{ref}:{rel(root, 'portal', 'apps.toml', suite=suite)}")
-    new_text = manifest_path(root, suite).read_text(encoding="utf-8")
+    old_text = git(root, "show", f"{ref}:portal/apps.toml")
+    new_text = manifest_path(root).read_text(encoding="utf-8")
     if old_text is None:
         return "", ""
     need, why = tools.required_bump(old_text, new_text)
     if need <= 0:
         return "", why
     start = ref[len(f"{prefix}portal-v"):] if tags else \
-        (git(root, "show", f"{base}:{rel(root, 'portal', 'VERSION', suite=suite)}") or portal_version).strip()
+        (git(root, "show", f"{base}:portal/VERSION") or portal_version).strip()
     bumped = next_versions(start)[tools.LEVELS[need]]
     if version_tuple(portal_version) > version_tuple(start) and \
             tools.bump_level(start, portal_version) >= need:
@@ -1135,41 +809,27 @@ def portal_minimum(root: Path, base: str, portal_version: str, suite: str | None
     return bumped, why
 
 
-# --- The suites' icons and names ---------------------------------------------------------------------------
+# --- The suite's icon and name ---------------------------------------------------------------------------
 
 _CONSTANT = re.compile(r'^(APP_NAME|APP_ID)\s*=\s*"([^"]+)"', re.M)
 
 
-def wiki_icon(folder: Path) -> Path | None:
-    """The icon of the wiki in *folder*: its suite's portal icon (bc250-bazzite/portal/images/bc250-bazzite-suite.webp),
-    else its own drawing at 256 px (nexus/images/nexus-256.png); None without either."""
-    for icon in (folder / "portal" / "images" / f"{folder.name}-suite.webp", folder / "images" / f"{folder.name}-256.png"):
-        if icon.is_file():
-            return icon
-    return None
-
-
-def suite_name(root: Path, suite: str | None = None) -> str:
-    """The suite's name, as its portal calls itself (APP_NAME in portal/<package>/__init__.py: BC250 Bazzite Suite,
-    Windows Portable Suite); its folder's name without one."""
-    folder = suite_dir(root, suite)
-    for init in sorted((folder / "portal").glob("*/__init__.py")):
+def suite_name(root: Path) -> str:
+    """The suite's name, as its portal calls itself (APP_NAME in portal/<package>/__init__.py: Windows Portable Suite);
+    the checkout folder's name without one."""
+    for init in sorted((root / "portal").glob("*/__init__.py")):
         found = _CONSTANT.search(init.read_text(encoding="utf-8"))
         while found and found.group(1) != "APP_NAME":
             found = _CONSTANT.search(init.read_text(encoding="utf-8"), found.end())
         if found:
             return found.group(2)
-    return folder.name
+    return root.name
 
 
-def suite_icon(root: Path, suite: str | None = None) -> Path | None:
-    """The suite's icon: its portal's (wiki_icon()), else its own drawing (windows-portable/icons/
-    windows-portable-256.png) for a suite whose portal has no images yet; None without either."""
-    folder = suite_dir(root, suite)
-    icon = wiki_icon(folder)
-    if icon is not None:
-        return icon
-    return next((p for size in (256, 128) if (p := folder / "icons" / f"{folder.name}-{size}.png").is_file()), None)
+def suite_icon(root: Path) -> Path | None:
+    """The suite's icon: its portal's (portal/images/windows-portable-suite.webp); None without one."""
+    portal = sorted((root / "portal" / "images").glob("*-suite.webp"))
+    return portal[0] if len(portal) == 1 else None
 
 
 # --- GitHub Actions: did the push build? -----------------------------------------------------------------------
@@ -1177,7 +837,7 @@ def suite_icon(root: Path, suite: str | None = None) -> Path | None:
 RUNS_URL = "https://api.github.com/repos/{repo}/actions/runs?per_page={page}"
 RUNS_PAGE = 30
 HEAD_RUNS_URL = "https://api.github.com/repos/{repo}/actions/runs?head_sha={sha}&per_page=100"
-TAG_RUNS_URL = "https://api.github.com/repos/{repo}/actions/runs?branch={tag}&per_page=5"   # a tag's runs: its release
+WORKFLOW_RUNS_URL = "https://api.github.com/repos/{repo}/actions/workflows/{file}/runs?branch=main&per_page=10"
 ACTIONS_URL = "{repo_url}/actions"
 OK_CONCLUSIONS = ("success", "skipped", "neutral")
 
@@ -1194,7 +854,9 @@ class BuildRun:
     title: str                          # the commit message's first line
     jobs_url: str = ""                  # its jobs on GitHub's API (fetch_jobs)
     started: float = 0.0                # seconds since the epoch; 0 when GitHub does not say
-    file: str = ""                      # its workflow's file: "ci.yml", "ci-windows-portable.yml"
+    file: str = ""                      # its workflow's file: "ci.yml", "release.yml"
+    attempt: int = 1                    # GitHub's run_attempt: a rerun is the same run, one attempt on
+    ended: float = 0.0                  # when it ended (GitHub's updated_at once completed); 0 while it runs
 
     @property
     def done(self) -> bool:
@@ -1215,7 +877,7 @@ class BuildRun:
 
 
 def repo_slug() -> str:
-    return REPO_URL.removeprefix("https://github.com/")
+    return pin_app.REPO_URL.removeprefix("https://github.com/")
 
 
 def parse_runs(data: object) -> list[BuildRun]:
@@ -1223,7 +885,9 @@ def parse_runs(data: object) -> list[BuildRun]:
     return [BuildRun(str(r.get("name") or ""), str(r.get("head_branch") or ""), str(r.get("status") or ""),
                      str(r.get("conclusion") or ""), str(r.get("html_url") or ""), str(r.get("head_sha") or ""),
                      str(r.get("display_title") or ""), str(r.get("jobs_url") or ""),
-                     epoch(r.get("run_started_at")), str(r.get("path") or "").split("@")[0].rsplit("/", 1)[-1])
+                     epoch(r.get("run_started_at")), str(r.get("path") or "").split("@")[0].rsplit("/", 1)[-1],
+                     int(r.get("run_attempt") or 1),
+                     epoch(r.get("updated_at")) if r.get("status") == "completed" else 0.0)
             for r in runs if isinstance(r, dict)]
 
 
@@ -1233,9 +897,6 @@ def epoch(text: object) -> float:
         return datetime.datetime.fromisoformat(str(text).replace("Z", "+00:00")).timestamp()
     except ValueError:
         return 0.0
-
-
-GH_FALLBACK = "/home/linuxbrew/.linuxbrew/bin/gh"   # Homebrew's gh on Bazzite: not on PATH when started from the menu
 
 
 @dataclass(frozen=True)
@@ -1285,10 +946,11 @@ def github_token(run=subprocess.run) -> str:
     with _token_lock:
         if _token is None:
             token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or ""
-            gh = shutil.which("gh") or (GH_FALLBACK if os.access(GH_FALLBACK, os.X_OK) else "")
+            gh = shutil.which("gh") or ""
             if not token and gh:
                 try:
-                    out = run([gh, "auth", "token"], capture_output=True, text=True, timeout=10)
+                    out = run([gh, "auth", "token"], capture_output=True, text=True, timeout=10,
+                              creationflags=NO_WINDOW)
                     token = out.stdout.strip() if out.returncode == 0 else ""
                 except (OSError, subprocess.SubprocessError):
                     token = ""
@@ -1302,9 +964,9 @@ def token_warning(token: str) -> str:
     fine-grained or there is none."""
     if not token or token.startswith("github_pat_"):
         return ""
-    return ("The GitHub token on this machine (a gh login or a classic token) reaches every repository of your "
-            "account, not only this one. A fine-grained token for this repository only limits what someone with "
-            "this account can do: github.com, Settings, Developer settings, Fine-grained tokens.")
+    return ("The GitHub token on this machine is a gh login or a classic token. It reaches every repository of "
+            "your account, not just this one. A fine-grained token for just this repository limits what someone "
+            "with this account can do. Make one on github.com under Settings, Developer settings, Fine-grained tokens.")
 
 
 def github_get(url: str, etag: str = "") -> tuple[object | None, str, RateInfo | None]:
@@ -1348,29 +1010,25 @@ def runs_at(url: str, etag: str) -> tuple[list[BuildRun], str, bool, RateInfo | 
     return runs, etag, data is not None, rate
 
 
-def fetch_runs(etag: str = "", sha: str = "", tags: tuple[str, ...] = ()) -> tuple[list[BuildRun] | None, str,
-                                                                                    RateInfo | None]:
+def runs_again(url: str) -> list[BuildRun]:
+    """The runs at *url*, asked with the ETag of the last time: unchanged, they cost no request (runs_at)."""
+    return runs_at(url, _pages.get(url, ("", []))[0])[0]
+
+
+def fetch_runs(etag: str = "", sha: str = "") -> tuple[list[BuildRun] | None, str, RateInfo | None]:
     """The newest workflow runs (newest first), the ETag to send next time and GitHub's hourly limit as it stands;
     runs None when nothing changed since *etag* (github_get). With *sha*, the checkout's HEAD: when the page is
     full and ends on a run of that commit, its older runs are under the page, so they come from GitHub's list of
-    that commit's runs too (one more request, with an ETag of its own). With *tags*, the releases step 2 waits for:
-    a tag whose release run is not among those runs gets its own list (the runs on that ref), so a release
-    published before the page's oldest run still reads as built. A release of 26 apps started 26 Release runs and
-    as many Nexus index runs after the CI runs on its commit, which filled the page, so the CI passes step saw no
-    CI run and never lit, and Pin stayed gray for five releases of the morning that were never pinned (owner,
-    04-11-2026)."""
+    that commit's runs too (one more request, with an ETag of its own). A release of 26 apps started 26 Release runs
+    and as many Nexus index runs after the CI runs on its commit, which filled the page, so the CI passes step saw no
+    CI run and never lit (owner, 04-11-2026)."""
     repo = repo_slug()
     runs, etag, changed, rate = runs_at(RUNS_URL.format(repo=repo, page=RUNS_PAGE), etag)
     more: list[BuildRun] = []
     if sha and len(runs) >= RUNS_PAGE and runs[-1].sha == sha:
         url = HEAD_RUNS_URL.format(repo=repo, sha=sha)
-        found, _etag, found_changed, rate = runs_at(url, _pages.get(url, ("", []))[0])
-        more, changed = more + found, changed or found_changed
-    for tag in tags:
-        if release_run(runs + more, tag) is None:
-            url = TAG_RUNS_URL.format(repo=repo, tag=tag)
-            found, _etag, found_changed, rate = runs_at(url, _pages.get(url, ("", []))[0])
-            more, changed = more + found, changed or found_changed
+        more, _etag, found_changed, rate = runs_at(url, _pages.get(url, ("", []))[0])
+        changed = changed or found_changed
     if not changed:
         return None, etag, rate
     seen = {r.url for r in runs}
@@ -1406,40 +1064,6 @@ def build_state(runs: list[BuildRun]) -> str:
 def just_finished(before: dict[str, BuildRun], runs: list[BuildRun]) -> list[BuildRun]:
     """The runs that were running at the last look (*before*, by url) and have finished now."""
     return [r for r in runs if r.done and r.url in before and not before[r.url].done]
-
-
-def is_release(run: BuildRun) -> bool:
-    """A suite's release workflow: release.yml ("Release"), or release-<suite>.yml for a suite with a tag prefix
-    ("Release Windows Portable"); by its name when GitHub gives no file."""
-    if run.file:
-        return run.file == "release.yml" or (run.file.startswith("release-") and run.file.endswith(".yml"))
-    return run.workflow == "Release" or run.workflow.startswith("Release ")
-
-
-def release_run(runs: list[BuildRun], tag: str) -> BuildRun | None:
-    """The newest release run on *tag* (release.yml or the suite's release-<suite>.yml, which builds and publishes
-    its release); None while GitHub shows none: the tag is not pushed yet, or the run is not among the newest ones
-    any more."""
-    return next((r for r in runs if is_release(r) and r.ref == tag), None)
-
-
-def release_state(runs: list[BuildRun], tag: str) -> str:
-    """"running" while release.yml builds *tag*, "passed" once its tarball is published, "failed" when it did not
-    build it, "" while GitHub shows no run on the tag."""
-    run = release_run(runs, tag)
-    return build_state([run]) if run else ""
-
-
-def finished_releases(announced: set[str], runs: list[BuildRun], tags: list[str]) -> list[BuildRun]:
-    """The Release runs of *tags* (the releases the window waits for) that have finished and were not announced
-    yet (*announced*: their urls). Seen running before or not: a run that starts and ends between two looks, or
-    before the first, counts too, so a release that is ready to pin is announced once, whenever it is seen."""
-    found = []
-    for tag in tags:
-        run = release_run(runs, tag)
-        if run and run.done and run.url not in announced:
-            found.append(run)
-    return found
 
 
 # --- GitHub Actions: the jobs of a run and the step each is at, for the ticker -----------------------------------
@@ -1508,23 +1132,6 @@ def elapsed(seconds: float) -> str:
     return f"{hours}:{rest // 60:02d}:{rest % 60:02d}" if hours else f"{rest // 60}:{rest % 60:02d}"
 
 
-def suite_workflows(root: Path, suite: str | None = None) -> set[str]:
-    """The workflow files that are the suite's own: ci.yml and release.yml for the suite that is the repository itself
-    or has no tag prefix, ci-<suite>.yml and release-<suite>.yml for another (each suite's CI and releases stand
-    apart, owner 27-10-2026)."""
-    if suite_dir(root, suite) == root or not tag_prefix(root, suite):
-        return {"ci.yml", "release.yml"}
-    name = suite_dir(root, suite).name
-    return {f"ci-{name}.yml", f"release-{name}.yml"}
-
-
-def other_suites_workflows(root: Path, suite: str | None = None) -> set[str]:
-    """The workflow files of every suite but *suite*: the ticker leaves their runs out, so it follows the suite
-    being released and Nexus's own workflows (CI Nexus, Manual)."""
-    mine = suite_workflows(root, suite)
-    return {f for name in suites(root) if name != suite for f in suite_workflows(root, name)} - mine
-
-
 def ticker_runs(runs: list[BuildRun]) -> list[BuildRun]:
     """The ticker's runs in its order: those running, then those that failed, then those that passed."""
     return sorted(runs, key=lambda r: 0 if not r.done else 2 if r.passed else 1)
@@ -1568,20 +1175,6 @@ def ticker_details(runs: list[BuildRun], jobs: dict[str, list[BuildJob]], now: f
             step = f", step {job.step_number} of {job.steps}: {job.step}" if job.step and not job.passed else ""
             lines.append(f"    {job.name}: {job.outcome}{step}")
     return "\n".join(lines)
-
-
-def ticker_target(runs: list[BuildRun], jobs: dict[str, list[BuildJob]]) -> str:
-    """What a click on the ticker opens: the job that runs, else the one that failed, else the run that runs or
-    failed, else the newest run; "" without runs."""
-    ordered = ticker_runs(runs)
-    for run in ordered:
-        if run.passed:
-            break
-        listed = jobs.get(run.url) or []
-        pick = next((j for j in listed if j.status == "in_progress"), None) or \
-            next((j for j in listed if j.done and not j.passed), None)
-        return pick.url if pick and pick.url else run.url
-    return ordered[0].url if ordered else ""
 
 
 # --- GitHub's own status: is GitHub up? ------------------------------------------------------------------------
@@ -1645,7 +1238,7 @@ class ClaudeUsage:
 
 
 def claude_dir() -> Path:
-    """Claude Code's folder: CLAUDE_CONFIG_DIR, else ~/.claude (on Windows too)."""
+    """Claude Code's folder: CLAUDE_CONFIG_DIR, else ~/.claude."""
     return Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
 
 
@@ -1723,22 +1316,17 @@ def short_count(n: int) -> str:
 
 # --- The commands for the owner --------------------------------------------------------------------------------
 
-def push_command(linux: bool | None = None) -> str:
+def push_command() -> str:
     """git push, after what GitHub has that this checkout lacks is brought in under its commits (owner, 31-10-2026:
-    the release's Pin ... commit made the pre-push hook refuse the push) and CI's jobs passed here (tools/ci-local.sh
-    runs on Linux only)."""
-    if linux is None:
-        linux = sys.platform.startswith("linux")
-    return f"{pull_command()} && " + (f"{CI_LOCAL} && git push" if linux else "git push")
+    the release's Pin ... commit made the push fail). CI's jobs run on GitHub only, no longer here first
+    (tools/ci-local.sh; owner, 15-12-2026: a release took 25 minutes, and GitHub's CI ran the same jobs again)."""
+    return f"{pull_command()} && git push"
 
 
 def pull_command() -> str:
     """The git pull button: what was pushed from the other machine, with this checkout's own commits put on top of
-    it (--rebase: no merge commit) and its changes not committed yet kept as they are (--autostash). The checkout's
-    git settings come first (tools/git-setup.sh: the hook and the CHANGELOGs' merge driver, which lets an entry
-    written here and one pushed from the other machine merge; owner, 01-11-2026: the pull ended in that conflict
-    every time)."""
-    return "tools/git-setup.sh && git pull --rebase --autostash"
+    it (--rebase: no merge commit) and its changes not committed yet kept as they are (--autostash)."""
+    return "git pull --rebase --autostash"
 
 
 def behind(root: Path, base: str) -> int:
@@ -1753,19 +1341,11 @@ def add_command() -> str:
     return "git add -A && tools/fix-modes.sh && git status --short"
 
 
-def tag_command(tags: list[str]) -> str:
-    """The git tag button: tag-release.sh, which tags only a pushed HEAD that CI passed, and pushes the tags."""
-    return f"{TAG_SCRIPT} {' '.join(tags)}"
-
-
-def commit_command(message: str, base: str, amend: bool = False, python: str = "python3",
-                   manifests: list[str] | None = None, versions: list[str] | None = None) -> str:
-    """The Commit step's git commit: the version check and the suites' manifest checks first (CI's quick ones; *manifests*:
-    their paths, manifest_checks(), every suite's of the checkout by default; *versions*: version_checks(), every
-    suite by default), the commit only when they pass. *amend*: the staged changes join HEAD, with its message."""
-    checks = " && ".join([*(f"{python} {check}" for check in (versions or [VERSIONS_CHECK])),
-                          *(f"{python} {check} --base {shlex.quote(base)}" for check in
-                            (manifest_checks(CHECKOUT) if manifests is None else manifests))])
+def commit_command(message: str, base: str, amend: bool = False, python: str = "python3") -> str:
+    """The Commit step's git commit: the version check and the manifest check (CI's quick ones), the commit only
+    when they pass. *amend*: the staged changes join HEAD, with its message."""
+    checks = (f"{python} {VERSIONS_CHECK} && "
+              f"{python} {MANIFEST_CHECK} --base {shlex.quote(base)}")
     commit = "git commit --amend --no-edit" if amend else f"git commit -m {shlex.quote(message)}"
     return f"{checks} && {commit}"
 
@@ -1781,96 +1361,9 @@ def git_state(root: Path, base: str) -> tuple[bool, bool, int]:
     return unstaged, staged, int(ahead) if ahead.isdigit() else 0
 
 
-def app_commands(tags: list[str], linux: bool | None = None, portal: str = "", amend: bool = False) -> str:
-    """The commands after step 1's Apply. *portal*: the portal version this push also needs (apps.toml changed since
-    the last portal release), which comes first: committed without it, the push fails CI. *amend*: HEAD is the release commit
-    of these tags and is not pushed yet (the bump came after the commit), so the bump joins it."""
-    lines = [f"# First: step 2's Bump portal (portal {portal}), or CI fails on this push; then:"] if portal else []
-    lines += ["git add -A && tools/fix-modes.sh"]
-    lines += ["git commit --amend --no-edit     # HEAD is the release commit, not pushed yet: the bump joins it"] \
-        if amend else [f'git commit -m "Release {", ".join(tags)}"']
-    lines += [push_command(linux)]
-    lines += [f"{TAG_SCRIPT} {' '.join(tags)}     # refuses until the bump is committed and pushed"]
-    lines += ["# when GitHub has built the releases: step 2 (pin and portal)"]
-    return "\n".join(lines)
-
-
-NEXUS_INDEX_NOTE = ("# Nexus {version}: once this push is on main, GitHub's Latest release becomes nexus-v{version} "
-                    "(nexus-index.yml); nothing to tag")
-
-
-def nexus_commands(version: str, linux: bool | None = None) -> str:
-    """The commands after step 1's Apply of Nexus's version alone: commit and push; the index workflow publishes
-    the Latest release as nexus-v<version> when the push changes VERSION."""
-    return "\n".join(["git add -A && tools/fix-modes.sh", f'git commit -m "Release {NEXUS}-v{version}"',
-                      push_command(linux), NEXUS_INDEX_NOTE.format(version=version)])
-
-
-def untagged_releases(units: list[Unit]) -> list[str]:
-    """The tags step 1 still has to push: every portal app whose VERSION has no tag. While there is one, the portal
-    cannot be released (release.yml checks every pinned tag), so a portal bump made now goes into step 1's push."""
-    return [u.tag for u in units if u.kind == "app" and not u.standalone and not u.released]
-
-
-def unpushed_release_commit(root: Path, base: str) -> str:
-    """HEAD's subject when it is a release commit ("Release ...") that *base* does not have yet: the commit step 1's
-    bump can still be amended into. "" otherwise."""
-    if git(root, "merge-base", "--is-ancestor", "HEAD", base) is not None:
-        return ""
-    subject = (git(root, "log", "-1", "--format=%s") or "").strip()
-    return subject if subject.startswith("Release ") else ""
-
-
-def portal_commands(tag: str, linux: bool | None = None, check: str = CHECK_SCRIPT, run_script: str = "") -> str:
-    """Commit, test on a board, and only then push and tag: the tag is what reaches the users' portals. *check*:
-    the suite's check-release.sh, relative to the checkout (check_script()); *run_script*: a Windows suite's
-    portal/run.ps1 instead (portal_run_script()), tried on the handheld."""
-    if run_script:
-        before = [
-            "# 2. Test on the handheld: start the portal from this checkout; it installs the apps apps.toml pins from",
-            "#    their GitHub releases, as the installed portal does:",
-            f"powershell -NoProfile -ExecutionPolicy Bypass -File {run_script} --windowed",
-        ]
-        after = [
-            "# 4. Once GitHub's release workflow has built it: download the published release, then install it on",
-            "#    the handheld as the portal's README says (check SHA256SUMS, Expand-Archive, install.ps1) and start it:",
-            f'gh release download {tag} --dir "$TEMP/{tag}" --clobber',
-        ]
-    else:
-        before = [
-            "# 2. Test on a BC-250 (docs/portal.md, Testing a portal release before its tag): Test updates, or",
-            f"{check} local     # ./install.sh, then bc250-bazzite-suite --source release",
-        ]
-        after = [
-            "# 4. Once GitHub's release workflow has built it: Test release, or",
-            f"{check} release {tag}   # installs and starts the published portal release",
-        ]
-    return "\n".join([
-        "# 1. Commit (no push yet):",
-        "git add -A && tools/fix-modes.sh",
-        f'git commit -m "Release {tag}"',
-        "",
-        *before,
-        "#    The apps whose pin changed show Update: update them, open each one, check that it works.",
-        "#    Something wrong? Fix the app and release a new patch version (step 1), then pin again.",
-        "",
-        "# 3. All good: push, then tag the portal. The tag goes on the commit of step 1, so commit before you tag:",
-        "#    the script refuses while HEAD does not hold the bump.",
-        push_command(linux),
-        f"{TAG_SCRIPT} {tag}",
-        "",
-        *after,
-    ])
-
-
 def main() -> int:
-    """The units of every suite in the checkout, one line each (a line with the suite's name first when there are
-    several): tools/nrt.sh --list."""
-    names = suites(CHECKOUT) or [None]
-    for name in names:
-        if len(names) > 1:
-            print(f"== {name}")
-        list_units(load_units(CHECKOUT, name))
+    """The units of the checkout, one line each: dev\\nrt\\run.ps1 --list."""
+    list_units(load_units(CHECKOUT))
     return 0
 
 
@@ -1878,8 +1371,7 @@ def list_units(units: list[Unit]) -> None:
     for problem in bad_tags(CHECKOUT, units):
         print(f"WARNING: {problem}: delete the tag and tag the commit with the bump ({TAG_SCRIPT})", file=sys.stderr)
     for u in units:
-        since = (f"released {u.released_as}" if u.released_as else "never released") if u.kind == NEXUS else \
-            "never released" if u.last_tag is None and u.kind != "core" else \
+        since = "never released" if u.last_tag is None and u.kind != "core" else \
             f"{u.commits} commits since {u.last_tag}" if u.last_tag else ""
         pinned = f"  pinned {u.pinned_tag}{'' if u.pinned_sha else ' (no sha256)'}" if u.pinned_tag else ""
         needs = f"  needs a release: {u.release_reason}" if u.needs_release else \

@@ -1,91 +1,81 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The dashboard's window: the suite chosen in the header, the tiles (the Nexus apps of the checkout, then the
-suite's tours and icons and Close issues), Test local apps (the suite's portal and apps from the checkout, and the
-wikis), and what happened below. A click on an app's tile starts it with its run script, in its own session, and
-says where its log is; a click on a tool's tile opens its dialog on the chosen suite. A tile is greyed out where it
-does not run here: a Nexus app without the run script of this system, a suite's tours where its scripts need
-the other system, the icons for a suite whose apps take no category icons. Test local apps and Close issues came from Nexus Release
-Tool's Test on this board (owner, 04-11-2026: the release tool is the release, the dashboard the place for working
-on a suite)."""
+"""The dashboard's window, in the portal's Big Picture design (bigview.py): two tabs, Development (the development
+apps of the checkout, then the suite's tours and icons) and Test local apps (the suite's portal and
+apps from the checkout, and its wiki), and what happened below. A click on an app's tile starts it with its run.ps1,
+in a process group of its own, and says where its log is; a click on a tool's tile opens its dialog on the checkout.
+A tile is greyed out where it does not run here: an app without its run.ps1, the tours without their scripts, the
+icons without icons/categories.toml. Test local apps came from Nexus Release Tool's Test on this device (owner, 04-11-2026: the release tool is the release, the dashboard
+the place for working on the suite)."""
 
 from __future__ import annotations
 
-import os
 import socket
 import subprocess
-import sys
 from pathlib import Path
 
-from PyQt6.QtCore import QProcess, QRectF, QSettings, QSize, Qt, QTimer, QUrl
-from PyQt6.QtGui import QColor, QDesktopServices, QIcon, QPainter, QPen, QPixmap
+from PyQt6.QtCore import QEvent, Qt, QTimer, QUrl
+from PyQt6.QtGui import QDesktopServices, QPixmap
 from PyQt6.QtNetwork import QLocalSocket
-from PyQt6.QtWidgets import (QCheckBox, QComboBox, QDialog, QHBoxLayout, QLabel, QListView, QListWidget,
-                             QListWidgetItem, QMainWindow, QMessageBox, QVBoxLayout, QWidget)
+from PyQt6.QtWidgets import (QAbstractButton, QCheckBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QMainWindow,
+                             QMessageBox, QScrollArea, QTabWidget, QVBoxLayout, QWidget)
 
-from bc250_core.appinfo import SUITE_MANUAL_URL
+from nexus_shared.exit_keys import ExitKeys
 from bc250_core.instance import server_name
-from bc250_core.theme import ORANGE
-from bc250_core.widgets import AppHeader, InfoButton, Terminal, hint_label
+from nexus_shared.checkout import checkout_stamp
+from bc250_core.platform import private
+from bc250_core.theme import header_font, muted
+from bc250_core.widgets import InfoButton, Terminal, current_theme
 
-from . import APP_ID, APP_NAME, CHECKOUT, LOGO_PATH, __version__
+from . import APP_NAME, CHECKOUT, LOGO_PATH
 from . import local
-from .checkout import WINDOWS, DevApp, dev_apps, here, start, suite_name, suites
+from .bigview import (GAP, HEADER_GAP, HINT_FONT, KEYS_FONT, MARGIN, MARGIN_BOTTOM, MARGIN_TOP, OUTPUT_H, ROW_GAP,
+                      TILE_W, TITLE_FONT, BigTile, SymbolButton, close_glyph, minimize_glyph, rule_style, scale_for,
+                      tab_style)
+from .checkout import LOG_HOME, DevApp, dev_apps, start
 from .icons import IconsDialog, has_category_icons
-from .issues import IssuesDialog, close_commands, fetch_open_issues, gh_program
 from .tours import RECORD_APP_TOUR, RECORD_TOUR, AppsTourDialog, PortalTourDialog
-from .versions import VersionsDialog
 
-SUITE_KEY = "suite"                     # the chosen suite, in the settings
-ICON_PX = 64
-DEPS_CATALOGS = Path("nexus_deps") / "catalogs"   # Nexus Deps checks a suite with a catalog here (<suite>.toml)
-BADGE_PX = 26                           # the warning in the corner of an app's icon that changes the board
 # Each local app's output, a log per app (the Nexus apps' logs are in checkout.LOG_DIR)
-LOCAL_LOG_DIR = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / APP_ID / "local"
-ABOUT = ("One door to the tools for working on the suites. The first tiles are the Nexus apps of this checkout, "
-         "each a window of its own that keeps running when the dashboard closes: Nexus Release Tool (a release's "
-         "versions, CHANGELOG entries, pins and the board checks), Nexus Installer Tests (a suite's installer tests "
-         "one at a time) and Nexus Sound Lab (short "
-         "sound effects for the windows, made from sliders and saved as WAV).\n\n"
-         "The other tiles work on the suite chosen in the header: Portal video tour and Apps video tour record the "
-         "suite's tours from this checkout (its tools/record-tour.sh and record-app-tour.sh), Convert icons makes "
-         "a category's icons from your images (tools/sync_icons.py). Close issues is the repository's: it lists "
-         "the open issues on GitHub and closes the ones you tick. Dev app versions sets the Nexus apps' versions "
-         "(tools/dev_versions.py). A tile is greyed out where it does not run on "
-         "this system or for this suite.\n\n"
-         "Test local apps, below the tiles: the suite's portal and apps as they are in this checkout, to try them "
-         "before their release, then the suite's wiki and the Nexus page served from the checkout.")
+LOCAL_LOG_DIR = LOG_HOME / "local"
+ABOUT = ("<p>One place for the tools for working on the suite.</p>"
+         "<p>The first tiles are the development apps of this checkout. Each opens a window of its own, which keeps "
+         "running when the dashboard closes.</p><ul>"
+         "<li>Nexus Release Tool works on a release's versions, CHANGELOG entries, pins and the device checks.</li>"
+         "<li>Nexus Installer Tests runs the suite's installer tests one at a time.</li>"
+         "<li>Nexus Sound Lab makes short sound effects for the windows from sliders and saves them as WAV.</li></ul>"
+         "<p>The other tiles work on this checkout.</p><ul>"
+         "<li><b>Portal video tour</b> and <b>Apps video tour</b> record the suite's tours with "
+         "tools/record-tour.sh and record-app-tour.sh, in Git Bash.</li>"
+         "<li><b>Convert icons</b> makes a category's icons from your images with tools/sync_icons.py.</li></ul>"
+         "<p>A tile turns gray where it does not run here.</p>"
+         "<p>The <b>Test local apps</b> tab starts the suite's portal and apps as they are in this "
+         "checkout, so you can try them before their release. Its last icon serves the suite's wiki from the "
+         "checkout.</p>")
 LOCAL_ABOUT = (
-    "Click an app to start it from this checkout, to try it before its release. On Windows an app with a "
-    "<code>run.ps1</code> starts with it, as by hand; otherwise <code>python -m</code> with this venv and the "
-    "checkout's core, as <code>run.sh</code> starts a Nexus app. An app that changes how the board runs "
-    "(an orange <b>!</b> on its icon) asks first; it uses the scripts in the checkout. Each app writes its output "
-    f"to <code>{LOCAL_LOG_DIR}</code>; when it stops with an error, the end of that log shows below. The suite's "
-    "portal is the first icon; when a portal is already open it warns instead, as a second one would only show the "
-    "open one. The last icons are the suite's wiki and the Nexus page: each is served with <code>mkdocs "
-    "serve</code> on a port of its own and opens in the browser with its design panel; it rebuilds on every save. "
-    "With <b>Wikis on the network</b> they are served for the other devices too, on ports of their own; the "
-    "addresses show below.")
+    "Click an app to start it from this checkout and try it before its release. The dashboard starts it with "
+    "<code>python -m</code>, this venv and the checkout's core, as <code>run.ps1</code> starts a development app. "
+    "An app that changes how the device runs has an orange <b>!</b> on its icon. It asks first, and it uses the "
+    f"scripts in the checkout. Each app writes its output to <code>{LOCAL_LOG_DIR}</code>. When it stops with an "
+    "error, the end of that log shows below. The suite's portal is the first icon. When a portal is already open, "
+    "the dashboard warns you instead. A second portal would only show the open one. The last icon is the suite's "
+    "wiki. The dashboard serves it with <code>mkdocs serve</code>, and it opens in the browser with its design "
+    "panel. It rebuilds on every save. With <b>Wiki on the network</b> checked, the other devices can open it too, "
+    "on a port of its own. The addresses show below.")
+TAB_LABELS = ("Development", "Test local apps")
+LOCAL_TAB = 1
+LEGEND = "A / Enter  Open    LB / RB  Tab    B / Esc  Close"     # as the portal's line of the keys
+ARROWS = {Qt.Key.Key_Up: "up", Qt.Key.Key_Down: "down", Qt.Key.Key_Left: "left", Qt.Key.Key_Right: "right"}
+TAB_KEYS = {Qt.Key.Key_PageUp: -1, Qt.Key.Key_Q: -1, Qt.Key.Key_PageDown: 1, Qt.Key.Key_E: 1}
+# A development app's tile drops what its icon already says (owner, 11-12-2026): Nexus Sound Lab is Sound Lab
+NAME_PREFIX, NAME_SUFFIX = "Nexus ", " for Windows"
+TAB_HINTS = ("Click a tile. An app opens in a window of its own, and a tool works on the suite.",
+             "Click an app to start it from this checkout and try it before its release. The last icon serves the "
+             "wiki.")
 
 
-def board_badge(icon: QIcon) -> QIcon:
-    """*icon* with a warning in its lower right corner: the app changes how the board runs. On the icon, not in the
-    label, so a name that wraps never pushes it out of the grid's cell."""
-    pixmap = QPixmap(ICON_PX, ICON_PX)
-    pixmap.fill(Qt.GlobalColor.transparent)
-    painter = QPainter(pixmap)
-    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-    icon.paint(painter, 0, 0, ICON_PX, ICON_PX)
-    corner = QRectF(ICON_PX - BADGE_PX, ICON_PX - BADGE_PX, BADGE_PX, BADGE_PX)
-    painter.setPen(QPen(QColor("white"), 2))
-    painter.setBrush(QColor(ORANGE))
-    painter.drawEllipse(corner.adjusted(1, 1, -1, -1))
-    font = painter.font()
-    font.setBold(True)
-    font.setPixelSize(BADGE_PX - 8)
-    painter.setFont(font)
-    painter.drawText(corner, Qt.AlignmentFlag.AlignCenter, "!")
-    painter.end()
-    return QIcon(pixmap)
+def short_name(name: str) -> str:
+    """*name* on its tile: without Nexus before it and for Windows after it."""
+    return name.removeprefix(NAME_PREFIX).removesuffix(NAME_SUFFIX)
 
 
 def instance_running(app_id: str) -> bool:
@@ -120,16 +110,14 @@ def log_tail(log: Path, lines: int = 20) -> str:
 
 
 def start_local(command: list[str], env: dict[str, str], cwd: Path, log: Path) -> subprocess.Popen:
-    """Starts a local app in its own session, so it keeps running when this window closes; its output goes to *log*."""
+    """Starts a local app in a process group of its own, so it keeps running when this window closes; its output
+    goes to *log*."""
     log.parent.mkdir(parents=True, exist_ok=True)
     with open(log, "wb") as out:
-        if WINDOWS:
-            # No console window, in a group of its own, as checkout.start() starts a Nexus app's run.ps1.
-            return subprocess.Popen(command, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=out,
-                                    stderr=subprocess.STDOUT,
-                                    creationflags=subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP)
+        # No console window, in a group of its own, as checkout.start() starts a development app's run.ps1.
         return subprocess.Popen(command, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=out,
-                                stderr=subprocess.STDOUT, start_new_session=True)
+                                stderr=subprocess.STDOUT,
+                                creationflags=subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP)
 LOGO_ICON = LOGO_PATH
 
 
@@ -142,169 +130,265 @@ class Tile:
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, root: Path = CHECKOUT, settings: QSettings | None = None, suite: str | None = None,
-                 starter=start, open_file=None, start_local=start_local, issues_source=fetch_open_issues):
-        """*settings* keeps the chosen suite (None: this session only); *suite* opens that suite (a folder name);
-        *starter* starts a dev app (checkout.start); *open_file* opens a video (the system's player); *start_local*
-        starts an app or a wiki under Test local apps; *issues_source* reads the open GitHub issues for Close
-        issues."""
+    def __init__(self, root: Path = CHECKOUT, starter=start, open_file=None, start_local=start_local):
+        """*root*: the checkout, which is the suite; *starter* starts a dev app (checkout.start); *open_file* opens a
+        video (its own program); *start_local* starts an app or a wiki under Test local apps."""
         super().__init__()
         self.root = root
-        self.settings = settings
         self.starter = starter
         self.start_local = start_local
-        self.issues_source = issues_source
         self.open_file = open_file or (lambda path: QDesktopServices.openUrl(QUrl.fromLocalFile(str(path))))
         self.setWindowTitle(APP_NAME)
-        self.resize(900, 820)
-        self.suites = suites(root)
-        remembered = str(settings.value(SUITE_KEY, "")) if settings is not None else ""
-        self.suite = suite if suite in self.suites else remembered if remembered in self.suites else \
-            self.suites[0] if self.suites else None
+        self.resize(1280, 800)
         self.apps = dev_apps(root)
+        self.scale = 1.0
+        self.columns = 0                        # the tiles' columns, from the open tab's width
 
+        # The portal's Big Picture structure (owner, 11-12-2026): the title and the line under it from the left edge,
+        # minimize and close at the top right, a line, the tabs, the tiles; what happened under them
         central = QWidget()
-        layout = QVBoxLayout(central)
-        header = AppHeader(LOGO_ICON, APP_NAME, __version__)
-        header.logo.setCursor(Qt.CursorShape.PointingHandCursor)
-        header.logo.setToolTip("Open the suite's wiki")
-        header.logo.clicked.connect(lambda: open_url(SUITE_MANUAL_URL))
-        self.header = header
-        header.add_action(InfoButton(ABOUT, "What this app does"))
-        self.suite_box = QComboBox()
-        for name in self.suites:
-            self.suite_box.addItem(suite_name(root, name), name)
-        self.suite_box.setToolTip("The suite the tours and the icons work on; the Nexus apps are every suite's")
-        if self.suite is not None:
-            self.suite_box.setCurrentIndex(self.suites.index(self.suite))
-        self.suite_box.currentIndexChanged.connect(lambda index: self.choose_suite(self.suite_box.itemData(index)))
-        header.add_second(QLabel("Suite:"))
-        header.add_second(self.suite_box)
-        header.add_second(hint_label("Click a tile: an app opens in a window of its own, a tool on the suite."), 1)
-        layout.addLayout(header)
+        outer = self.outer = QVBoxLayout(central)
+        top = self.top = QHBoxLayout()
+        heading = QVBoxLayout()
+        heading.setSpacing(2)
+        title_row = self.title_row = QHBoxLayout()
+        self.title = QLabel(APP_NAME)
+        title_row.addWidget(self.title)
+        self.stamp = QLabel(checkout_stamp(CHECKOUT))   # the checkout's commit, never a version
+        title_row.addWidget(self.stamp, 0, Qt.AlignmentFlag.AlignVCenter)
+        self.info = InfoButton(ABOUT, "What this app does")
+        title_row.addWidget(self.info, 0, Qt.AlignmentFlag.AlignVCenter)
+        title_row.addStretch(1)
+        heading.addLayout(title_row)
+        self.hint = QLabel()
+        heading.addWidget(self.hint)
+        top.addLayout(heading, 1)
+        self.minimize_button = SymbolButton(minimize_glyph, "Minimize the dashboard.")
+        self.minimize_button.clicked.connect(self.showMinimized)
+        self.close_button = SymbolButton(close_glyph, "Close the dashboard. The apps it started keep running.")
+        self.close_button.clicked.connect(self.close)
+        for button in (self.minimize_button, self.close_button):
+            top.addWidget(button, 0, Qt.AlignmentFlag.AlignTop)
+        outer.addLayout(top)
+        self.rule = QFrame()
+        self.rule.setFixedHeight(1)
+        outer.addWidget(self.rule)
 
-        self.tiles = QListWidget()
-        self.tiles.setViewMode(QListView.ViewMode.IconMode)
-        self.tiles.setIconSize(QSize(ICON_PX, ICON_PX))
-        self.tiles.setGridSize(QSize(150, 120))
-        self.tiles.setResizeMode(QListView.ResizeMode.Adjust)
-        self.tiles.setMovement(QListView.Movement.Static)
-        self.tiles.setWordWrap(True)
-        self.tiles.itemClicked.connect(lambda item: self.click(item.data(Qt.ItemDataRole.UserRole)))
-        self.tiles.setMinimumHeight(2 * 120 + 12)      # two rows of tiles, the window's width or less
-        layout.addWidget(self.tiles)
-
-        local_title = QLabel("Test local apps")
-        local_title.setStyleSheet("font-weight:700;")
-        self.network_box = QCheckBox("Wikis on the network")
-        self.network_box.setToolTip("Serve the wikis on every address of this computer, on ports of their own, so "
-                                    "the other devices on the network (a handheld, a laptop, the TV) open them too; "
-                                    "their addresses show below once a wiki started")
+        # The tabs: the tiles, and Test local apps (owner, 11-12-2026: a tab of its own), a QTabWidget so core's
+        # exit_keys changes them on LB and RB; in its corner, on Test local apps, its "i" and Wiki on the network
+        self.tabs = QTabWidget()
+        self.tabs.setDocumentMode(True)
+        self.tabs.tabBar().setDrawBase(False)
+        self.tabs.tabBar().setExpanding(False)
+        self.tabs.tabBar().setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        corner = QWidget()
+        corner_row = QHBoxLayout(corner)
+        corner_row.setContentsMargins(0, 0, 0, 0)
+        self.local_info = InfoButton(LOCAL_ABOUT, "Test local apps")
+        corner_row.addWidget(self.local_info, 0, Qt.AlignmentFlag.AlignVCenter)
+        self.network_box = QCheckBox("Wiki on the network")
+        self.network_box.setToolTip("Serve the wiki on every address of this computer, on a port of its own. The "
+                                    "other devices on the network can open it too, such as a handheld, a laptop or "
+                                    "the TV. Its addresses show below once it has started")
         self.network_box.toggled.connect(lambda _on: self.fill_local())
-        local_row = QHBoxLayout()
-        local_row.addWidget(local_title)
-        local_row.addWidget(InfoButton(LOCAL_ABOUT, "Test local apps"))
-        local_row.addWidget(hint_label("Click an app to start it from this checkout, to try it before its release; "
-                                       "the last icons serve the wikis."), 1)
-        local_row.addWidget(self.network_box)
-        layout.addLayout(local_row)
-        self.local_apps = QListWidget()
-        self.local_apps.setViewMode(QListView.ViewMode.IconMode)
-        self.local_apps.setIconSize(QSize(ICON_PX, ICON_PX))
-        self.local_apps.setGridSize(QSize(150, 120))
-        self.local_apps.setResizeMode(QListView.ResizeMode.Adjust)
-        self.local_apps.setMovement(QListView.Movement.Static)
-        self.local_apps.setWordWrap(True)
-        self.local_apps.itemClicked.connect(lambda item: self.run_local(item.data(Qt.ItemDataRole.UserRole)))
-        layout.addWidget(self.local_apps, 3)
+        corner_row.addWidget(self.network_box, 0, Qt.AlignmentFlag.AlignVCenter)
+        self.tabs.setCornerWidget(corner, Qt.Corner.TopRightCorner)
+        self.grids: list[QGridLayout] = []
+        for label in TAB_LABELS:
+            content = QWidget()
+            column = QVBoxLayout(content)
+            column.setContentsMargins(4, 8, 4, 8)
+            grid = QGridLayout()
+            grid.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+            column.addLayout(grid)
+            column.addStretch(1)
+            page = QScrollArea()
+            page.setWidgetResizable(True)
+            page.setFrameShape(QFrame.Shape.NoFrame)
+            page.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            page.setStyleSheet("QScrollArea, QScrollArea > QWidget > QWidget { background:transparent; }")
+            page.setWidget(content)
+            page.installEventFilter(self)       # laid out again when the page itself gets its new width
+            self.grids.append(grid)
+            self.tabs.addTab(page, label)
+        outer.addWidget(self.tabs, 1)
+        self.tabs.currentChanged.connect(self._tab_changed)
+        self.tiles: list[BigTile] = []
+        self.local_apps: list[BigTile] = []
         self.running: list[tuple[local.Launch, subprocess.Popen, Path]] = []
         self.waiting: list[str] = []            # servers started, whose page opens once they answer
         self.timer = QTimer(self, interval=1000)
         self.timer.timeout.connect(self.poll)
-        self.closing: list[list[str]] = []      # the gh issue close commands still to run
-        self.closer: QProcess | None = None
 
         self.output = Terminal()
         self.output.setMaximumBlockCount(2000)
-        layout.addWidget(self.output, 1)
+        outer.addWidget(self.output)
+        self.keys = QLabel(LEGEND)                      # what the keys and the buttons do, as the portal's line
+        self.keys.setAlignment(Qt.AlignmentFlag.AlignHCenter)
+        outer.addWidget(self.keys)
         self.setCentralWidget(central)
+        for control in (self.info, self.minimize_button, self.close_button, self.local_info, self.network_box):
+            control.installEventFilter(self)            # the arrow keys move on from it, Enter presses it
         self.fill()
+        self._tab_changed(0)
+        self.set_scale(1.0)
 
-    # --- the suite and the tiles ------------------------------------------------------------------------------
-    @property
-    def suite_dir(self) -> Path | None:
-        return self.root / self.suite if self.suite else None
+    # --- the view -----------------------------------------------------------------------------------------
+    def _tab_changed(self, index: int) -> None:
+        self.hint.setText(TAB_HINTS[index])
+        self.tabs.cornerWidget().setVisible(index == LOCAL_TAB)
+        self.reflow()
+        self.focus_first()
 
-    def choose_suite(self, name: str | None) -> None:
-        if not name or name == self.suite:
+    def current_tiles(self) -> list[BigTile]:
+        return self.local_apps if self.tabs.currentIndex() == LOCAL_TAB else self.tiles
+
+    def focus_first(self) -> None:
+        """The open tab's first tile that runs here, as the portal puts the focus on its first tile."""
+        found = next((tile for tile in self.current_tiles() if tile.isEnabled()), None)
+        if found is not None:
+            found.setFocus(Qt.FocusReason.TabFocusReason)
+
+    def change_tab(self, step: int) -> None:
+        self.tabs.setCurrentIndex((self.tabs.currentIndex() + step) % self.tabs.count())
+
+    def move_focus(self, from_widget: QWidget, direction: str) -> None:
+        """The arrow keys: the focus to the nearest control that way, as the controller moves it (core's
+        exit_keys)."""
+        target = ExitKeys.nearest(self, from_widget, direction)
+        if target is not None:
+            target.setFocus(Qt.FocusReason.TabFocusReason)
+            if target in self.current_tiles():
+                self.tabs.currentWidget().ensureWidgetVisible(target, 0, 24)
+
+    def set_scale(self, scale: float) -> None:
+        """Everything at *scale* of the portal's size: a lower window shows the same view smaller."""
+        self.scale = s = scale
+        theme = current_theme()
+        self.outer.setContentsMargins(round(MARGIN * s), round(MARGIN_TOP * s), round(MARGIN * s),
+                                      round(MARGIN_BOTTOM * s))
+        self.outer.setSpacing(round(ROW_GAP * s))
+        self.top.setSpacing(round(HEADER_GAP * s))
+        self.title_row.setSpacing(round(HEADER_GAP * s))
+        self.title.setStyleSheet(header_font() + f"font-size:{TITLE_FONT.at(s)}px; font-weight:800;")
+        self.stamp.setStyleSheet(f"color:{muted(theme)}; font-size:{HINT_FONT.at(s)}px; font-weight:700;")
+        self.hint.setStyleSheet(f"color:{theme.text}; font-weight:700; font-size:{HINT_FONT.at(s)}px;")
+        self.rule.setStyleSheet(rule_style())
+        self.tabs.tabBar().setStyleSheet(tab_style(s))
+        self.tabs.setStyleSheet("QTabWidget::pane { border:none; }")
+        self.keys.setStyleSheet(f"color:{muted(theme)}; font-size:{KEYS_FONT.at(s)}px; font-weight:700;")
+        self.network_box.setStyleSheet(f"font-size:{HINT_FONT.at(s)}px; font-weight:700;")
+        self.output.setFixedHeight(round(OUTPUT_H * s))
+        for button in (self.minimize_button, self.close_button):
+            button.set_scale(s)
+        for grid in self.grids:
+            grid.setSpacing(round(GAP * s))
+        for tile in (*self.tiles, *self.local_apps):
+            tile.set_scale(s)
+        self.columns = 0
+        self.reflow()
+
+    def reflow(self, force: bool = False) -> None:
+        """The open tab's tiles in as many columns as its width holds."""
+        page = self.tabs.currentWidget()
+        tile, gap = round(TILE_W * self.scale), round(GAP * self.scale)
+        width = page.width() - page.verticalScrollBar().sizeHint().width() - 8
+        columns = max(1, (width + gap) // (tile + gap))
+        grid = self.grids[self.tabs.currentIndex()]
+        if columns == self.columns and grid.count() and not force:
             return
-        self.suite = name
-        if self.settings is not None:
-            self.settings.setValue(SUITE_KEY, name)
-        self.fill()
+        self.columns = columns
+        for one in self.grids:
+            while one.count():
+                one.takeAt(0)
+        for i, found in enumerate(self.current_tiles()):
+            grid.addWidget(found, i // columns, i % columns)
 
-    def tile_list(self) -> list[Tile]:
-        """The tiles in their order: the Nexus apps, then the suite's tools; each with why it is off, when it is."""
-        found = []
-        for app in self.apps:
-            off = "" if app.runs_here else f"{app.name} has no {app.script.name} for this system."
-            catalog = app.folder / DEPS_CATALOGS / f"{self.suite}.toml"
-            if not off and app.key == "deps" and self.suite and not catalog.is_file():
-                off = f"{app.name} has no catalog for {self.suite} yet."
-            found.append(Tile(app.key, app.name, app.icon, f"{app.name} {app.version}: {app.script.name} in "
-                              f"{app.folder}", app, off))
-        suite = self.suite_dir
-        if suite is None:
-            off_tours = off_icons = "No suite in the checkout."
+    def eventFilter(self, watched, event) -> bool:  # noqa: N802 (Qt override)
+        if event.type() == QEvent.Type.Resize and watched is self.tabs.currentWidget():
+            self.reflow()
+        elif event.type() == QEvent.Type.KeyPress and isinstance(watched, QWidget) and watched.window() is self:
+            # As the portal's view: the arrow keys move the focus, Enter presses, Page Up and Page Down (Q and E)
+            # change the tab
+            key = event.key()
+            if key in ARROWS:
+                self.move_focus(watched, ARROWS[key])
+                return True
+            if key in TAB_KEYS:
+                self.change_tab(TAB_KEYS[key])
+                return True
+            if key in (Qt.Key.Key_Return, Qt.Key.Key_Enter) and isinstance(watched, QAbstractButton):
+                watched.click()
+                return True
+        return super().eventFilter(watched, event)
+
+    def resizeEvent(self, event) -> None:  # noqa: N802 (Qt override)
+        super().resizeEvent(event)
+        scale = scale_for(event.size().height())
+        if scale != self.scale:
+            self.set_scale(scale)
         else:
-            system = "Windows" if sys.platform == "win32" else "Linux"
-            name = suite_name(self.root, self.suite)        # the root's folder name would show as "."
-            off_tours = ("" if here(self.root, self.suite) and (suite / RECORD_TOUR).is_file()
-                         else f"{name}'s tours are not recorded on {system}.")
-            off_icons = "" if has_category_icons(suite) else f"{name}'s apps take no category icons."
+            self.columns = 0
+            self.reflow()
+
+    # --- the tiles -----------------------------------------------------------------------------------------
+    def tile_list(self) -> list[Tile]:
+        """The tiles in their order: the development apps, then the suite's tools; each with why it is off, when it
+        is."""
+        found = [Tile(app.key, app.name, app.icon, f"{app.name}: {app.script.name} in {app.folder}", app,
+                      "" if app.runs_here else f"{app.name} has no {app.script.name} for this system.")
+                 for app in self.apps]
+        root = self.root
+        off_tours = "" if (root / RECORD_TOUR).is_file() else f"This checkout has no {RECORD_TOUR.as_posix()}."
+        off_icons = "" if has_category_icons(root) else "This checkout's apps take no category icons."
         found += [
-            Tile("portal-tour", "Portal video tour", LOGO_ICON, "Record the portal's video tour from this checkout: "
-                 "about two minutes, with music, at 1080p or 4K, and the copy on the wiki's Portal Tour page if "
-                 "you like", off=off_tours),
-            Tile("apps-tour", "Apps video tour", LOGO_ICON, "Record a short video tour of each app you tick, from "
-                 "this checkout: about 40 seconds each, with music, at 1080p or 4K", off=off_tours or (
-                     "" if (suite / RECORD_APP_TOUR).is_file() else f"{name} has no record-app-tour.sh.")),
+            Tile("portal-tour", "Portal video tour", LOGO_ICON, "Record the portal's video tour from this checkout. "
+                 "It has music, at 1080p, 1440p or 4K. It can also write the copy on the "
+                 "wiki's Portal Tour page", off=off_tours),
+            Tile("apps-tour", "Apps video tour", LOGO_ICON, "Record a short video tour of each app you check, from "
+                 "this checkout. Each runs about 40 seconds, with music, at 1080p or 4K", off=off_tours or (
+                     "" if (root / RECORD_APP_TOUR).is_file() else
+                     f"This checkout has no {RECORD_APP_TOUR.as_posix()}.")),
             Tile("icons", "Convert icons", LOGO_ICON, "Make a category's icons from new images, and their copies "
                  "in the suite's apps", off=off_icons),
-            Tile("issues", "Close issues", LOGO_ICON, "The open issues on GitHub, such as the weekly Upstream "
-                 "review: tick the ones that are handled, and Run closes them (gh issue close)"),
-            Tile("versions", "Dev app versions", LOGO_ICON, "The Nexus apps' versions: what changed since each "
-                 "one's last version and the version that asks for, set with one click (VERSION, its copies and "
-                 "the CHANGELOG entry)"),
         ]
         return found
 
     def fill(self) -> None:
-        self.tiles.clear()
-        for tile in self.tile_list():
-            item = QListWidgetItem(QIcon(str(tile.icon)) if tile.icon else QIcon(), tile.name)
-            item.setData(Qt.ItemDataRole.UserRole, tile)
-            item.setToolTip(tile.off or tile.tooltip)
-            item.setTextAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
-            if tile.off:
-                item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEnabled)
-            self.tiles.addItem(item)
+        old, self.tiles = self.tiles, [self._tile(tile) for tile in self.tile_list()]
+        self._swap(old, self.tiles)
         self.fill_local()
 
+    def _tile(self, tile: Tile) -> BigTile:
+        found = BigTile(short_name(tile.name), QPixmap(str(tile.icon)) if tile.icon else QPixmap(), tile)
+        found.setToolTip(tile.off or tile.tooltip)
+        found.setEnabled(not tile.off)
+        found.clicked.connect(lambda _=False, t=tile: self.click(t))
+        found.installEventFilter(self)
+        return found
+
     def fill_local(self) -> None:
-        """The icons under Test local apps: the suite's portal, its apps and the wikis, from the checkout."""
-        self.local_apps.clear()
-        if self.suite is None:
-            return
-        for target in local.targets(self.root, self.suite, self.network_box.isChecked()):
-            icon = QIcon(str(target.icon)) if target.icon else QIcon()
-            item = QListWidgetItem(board_badge(icon) if target.changes_board else icon, target.label)
-            item.setData(Qt.ItemDataRole.UserRole, target)
-            item.setToolTip(("\u26a0 Changes how the board runs: it asks first.\n" if target.changes_board else "") +
-                            " ".join(("python -m", target.module, *target.args)) + f" in {target.folder}" +
+        """The icons under Test local apps: the suite's portal, its apps and its wiki, from the checkout."""
+        found = []
+        for target in local.targets(self.root, self.network_box.isChecked()):
+            tile = BigTile(target.name, QPixmap(str(target.icon)) if target.icon else QPixmap(), target,
+                           target.version, target.changes_board)
+            tile.setToolTip(("\u26a0 Changes how the device runs: it asks first.\n" if target.changes_board else "") +
+                            " ".join(("python -m", target.module, *target.args)) + f" in {private(target.folder)}" +
                             (f"\nopens {target.url}" if target.url else ""))
-            item.setTextAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
-            self.local_apps.addItem(item)
+            tile.clicked.connect(lambda _=False, t=target: self.run_local(t))
+            tile.installEventFilter(self)
+            found.append(tile)
+        old, self.local_apps = self.local_apps, found
+        self._swap(old, found)
+
+    def _swap(self, old: list[BigTile], new: list[BigTile]) -> None:
+        """*new* tiles laid out in place of *old*, at the view's scale."""
+        for tile in old:
+            tile.deleteLater()
+        for tile in new:
+            tile.set_scale(self.scale)
+        self.reflow(force=True)
 
     # --- a click ----------------------------------------------------------------------------------------------
     def click(self, tile: Tile) -> None:
@@ -314,49 +398,41 @@ class MainWindow(QMainWindow):
         if tile.app is not None:
             self.run(tile.app)
         elif tile.key == "portal-tour":
-            PortalTourDialog(self.suite_dir, self.open_file, self).exec()
+            PortalTourDialog(self.root, self.open_file, self).exec()
         elif tile.key == "apps-tour":
-            AppsTourDialog(self.suite_dir, self.open_file, self).exec()
+            AppsTourDialog(self.root, self.open_file, self).exec()
         elif tile.key == "icons":
-            IconsDialog(self.root, self.suite, self).exec()
-        elif tile.key == "issues":
-            dialog = IssuesDialog(self, self.issues_source)
-            if dialog.exec() == QDialog.DialogCode.Accepted:
-                self.close_issues(dialog.numbers(), dialog.comment.text())
-        elif tile.key == "versions":
-            VersionsDialog(self.root, self, self.output.appendPlainText).exec()
-            self.apps = dev_apps(self.root)     # the tiles' tooltips name the versions
-            self.fill()
+            IconsDialog(self.root, self).exec()
 
     def run(self, app: DevApp) -> None:
-        """Starts *app* in a window of its own; the suite goes along where the app takes one."""
-        args = ("--suite", self.suite) if app.key in ("nrt", "itests", "deps") and self.suite else ()
+        """Starts *app* in a window of its own."""
         try:
-            self.starter(app, args)
+            self.starter(app)
         except OSError as exc:
             self.output.appendPlainText(f"{app.name}: could not start ({exc})")
             return
-        self.output.appendPlainText(f"{app.name} {app.version} started from {app.folder} (log: {app.log})")
+        self.output.appendPlainText(f"{app.name} started from {private(app.folder)} (log: {private(app.log)})")
 
     # --- Test local apps --------------------------------------------------------------------------------------
     def run_local(self, target: local.Launch) -> None:
         if target.changes_board and QMessageBox.question(
                 self, "Local app test",
-                f"{target.name} changes how the board runs. Like every app of the suite it is software-only and "
-                f"reversible; started from the checkout it uses the scripts in {target.folder}.\n\nStart it?") \
+                f"Start {target.name}?\n\n{target.name} changes how the device runs. Like every app of the suite, "
+                f"it is software-only and reversible. Started from the checkout, it uses the scripts in "
+                f"{private(target.folder)}.") \
                 != QMessageBox.StandardButton.Yes:
             return
         if target.app_id and instance_running(target.app_id):
             QMessageBox.warning(
                 self, "Local app test",
-                f"{target.name} is already open (the installed one, or one started here).\n\nA second one never "
-                "opens: starting it again only brings the open window to the front, so the checkout would not be "
-                f"tested. Close {target.name} first, then click its icon again.")
+                f"{target.name} is already open. It is the installed one, or one started here.\n\nA second one "
+                "never opens. Starting it again only brings the open window to the front, so the checkout would not "
+                f"be tested. Close {target.name} first, then click its icon again.")
             return
         if target.url and answers(target.url):
             # Already up (started here or before): mkdocs would only fail on the taken port.
             open_url(target.url)
-            self.output.appendPlainText(f"{target.label} is already running: opened {target.url}" +
+            self.output.appendPlainText(f"{target.label} is already running, so {target.url} opened." +
                                         (f"\n{target.note}" if target.note else ""))
             return
         command, env = local.launch_command(self.root, target)
@@ -370,8 +446,8 @@ class MainWindow(QMainWindow):
         if target.url:
             self.waiting.append(target.url)
         self.timer.start()
-        self.output.appendPlainText(f"{target.label} started from {target.folder} (log: {log})" +
-                                    (f"; {target.url} opens once it is up" if target.url else "") +
+        self.output.appendPlainText(f"{target.label} started from {private(target.folder)} (log: {private(log)})" +
+                                    (f". {target.url} opens once it is up." if target.url else "") +
                                     (f"\n{target.note}" if target.note else ""))
 
     def poll(self) -> None:
@@ -391,58 +467,6 @@ class MainWindow(QMainWindow):
             else:
                 tail = log_tail(log)
                 self.output.appendPlainText(f"{target.label} stopped with exit code {code}" +
-                                            (f"; the end of {log}:\n{tail}" if tail else "."))
+                                            (f". The end of {log}:\n{tail}" if tail else "."))
         if not self.running:
             self.timer.stop()
-
-    # --- Close issues -----------------------------------------------------------------------------------------
-    def close_issues(self, numbers: list[int], comment: str) -> None:
-        """gh issue close for each ticked issue, one after the other, their output below."""
-        if not numbers:
-            return
-        if self.closer is not None:
-            self.output.appendPlainText("Close issues: the issues ticked before are still being closed.")
-            return
-        gh = gh_program()
-        if not gh:
-            self.output.appendPlainText("Close issues: gh (the GitHub CLI) is not installed; nothing was closed.")
-            return
-        self.closing = close_commands(numbers, comment, gh)
-        self._close_next()
-
-    def _close_next(self) -> None:
-        if not self.closing:
-            self.closer = None
-            return
-        command = self.closing.pop(0)
-        self.output.appendPlainText("$ " + " ".join(["gh", *command[1:]]))
-        self.closer = QProcess(self)
-        self.closer.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
-        self.closer.readyReadStandardOutput.connect(self._closer_output)
-        self.closer.finished.connect(self._closed)
-        self.closer.errorOccurred.connect(       # gh did not start: no finished signal follows
-            lambda error: error == QProcess.ProcessError.FailedToStart and self._closed(-1, None))
-        self.closer.start(command[0], command[1:])
-
-    def _closer_output(self) -> None:
-        if self.closer is not None:
-            text = bytes(self.closer.readAllStandardOutput()).decode(errors="replace").rstrip("\n")
-            if text:
-                self.output.appendPlainText(text)
-
-    def _closed(self, code: int, _status) -> None:
-        if self.closer is None:
-            return
-        self._closer_output()
-        closer, self.closer = self.closer, None
-        closer.deleteLater()
-        if code != 0:
-            self.output.appendPlainText(f"gh stopped with exit code {code}; the issues after it stay open.")
-            self.closing = []
-            return
-        self._close_next()
-
-    def closeEvent(self, event) -> None:
-        if self.closer is not None:                     # a close under way: finished, not cut off
-            self.closer.waitForFinished(10000)
-        super().closeEvent(event)

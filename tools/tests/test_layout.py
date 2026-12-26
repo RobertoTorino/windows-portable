@@ -23,7 +23,7 @@ def _suites() -> list[Path]:
 def _apps() -> list[Path]:
     folders = [suite / "apps" for suite in _suites()] + [SUITE / "dev"]
     return sorted(path for folder in folders if folder.is_dir() for path in folder.iterdir()
-                  if (path / "VERSION").is_file())
+                  if (path / "VERSION").is_file() and path != SUITE / "dev" / "shared")      # a package, no app
 
 
 def _visible(path: Path, app: Path) -> bool:
@@ -137,8 +137,8 @@ def test_every_app_has_tests_and_ci_runs_them():
     own = [suite / ".github" / "workflows" / "ci.yml" for suite in _suites() if (suite / ".git").exists()]
     for workflow in [*sorted((SUITE / ".github" / "workflows").glob("ci*.yml")), *own]:
         text = workflow.read_text(encoding="utf-8")
-        if static := re.search(r"dir: \[([^\]]*)\]", text):
-            listed |= {entry.strip() for entry in static.group(1).replace("\n", " ").split(",")}
+        for static in re.findall(r"dir: \[([^\]]*)\]", text):
+            listed |= {entry.strip() for entry in static.replace("\n", " ").split(",")}
         for name in re.findall(r"tools/ci_matrix\.py (?:--suite (\S+) )?pytest", text):
             assert "dir: ${{ fromJSON(needs.plan.outputs.dirs) }}" in text, workflow.name
             listed |= set(ci_matrix.pytest_dirs(SUITE / name if name else SUITE, SUITE))
@@ -179,12 +179,13 @@ def test_each_suite_has_its_own_ci_and_release_workflows():
 
 
 def test_nexus_checks_have_a_job_of_their_own():
-    """Core, the tools and the Nexus apps in dev/ run in ci.yml's nexus-tools job on Linux, as Nexus's CI ran them;
-    the suite's pytest matrix (tools/ci_matrix.py) runs core and the tools on Windows too, and never dev/."""
+    """Core, the tools and the Nexus apps in dev/ run in ci.yml's nexus-tools job on Linux, as Nexus's CI ran them,
+    or, made for Windows alone, in its nexus-windows job; the suite's pytest matrix (tools/ci_matrix.py) runs core and the tools on Windows too, and never dev/."""
     ci = (SUITE / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     shared = {"core", "tools"} | {f"dev/{p.name}" for p in (SUITE / "dev").iterdir() if (p / "tests").is_dir()}
-    matrix = re.search(r"nexus-tools:.*?dir: \[([^\]]*)\]", ci, re.S).group(1)
-    assert {entry.strip() for entry in matrix.split(",")} == shared
+    listed = [entry.strip() for job in ("nexus-tools", "nexus-windows")
+              for entry in re.search(rf"{job}:\n.*?dir: \[([^\]]*)\]", ci, re.S).group(1).split(",")]
+    assert sorted(listed) == sorted(shared)
     import importlib.util
     spec = importlib.util.spec_from_file_location("ci_matrix", SUITE / "tools" / "ci_matrix.py")
     ci_matrix = importlib.util.module_from_spec(spec)

@@ -3,9 +3,8 @@
 
 from __future__ import annotations
 
-import shlex
 import shutil
-import sys
+import subprocess
 import time
 from pathlib import Path
 
@@ -17,8 +16,14 @@ from PyQt6.QtWidgets import QApplication
 from nexus_release_tool import plan as rp
 from nexus_release_tool.command_line import HISTORY_KEY, CommandLine, command_lines, find_bash, plain
 
-needs_bash = pytest.mark.skipif(not shutil.which("bash") or not sys.platform.startswith("linux"),
-                                reason="runs bash as on the board")
+# The bash the command line runs: on Windows Git Bash, found through git (find_bash)
+needs_bash = pytest.mark.skipif(not find_bash(), reason="needs the bash the command line runs")
+PWD = "pwd -W"                                 # Git Bash's pwd says /tmp/...; pwd -W says C:/Users/...
+
+
+def shown(path: Path) -> str:
+    """*path* as PWD prints it."""
+    return path.as_posix()
 
 
 @pytest.fixture
@@ -44,11 +49,8 @@ def until(condition, seconds: float = 5) -> None:
 
 
 def alive(pid: int) -> bool:
-    """Running, not a zombie waiting to be reaped."""
-    try:
-        return Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0] != "Z"
-    except OSError:
-        return False
+    """Running. *pid* is Git Bash's own number for it, which kill -0 asks about."""
+    return subprocess.run([find_bash(), "-c", f"kill -0 {pid}"], capture_output=True).returncode == 0
 
 
 def type_and_run(pane: CommandLine, command: str) -> None:
@@ -66,14 +68,10 @@ def test_plain_drops_colours_and_progress_returns():
 
 
 def test_the_commands_a_step_shows():
-    """Apply's block: its commands without the comments; a # inside quotes is part of the command."""
-    assert command_lines(rp.app_commands(["alpha-v0.1.1"], linux=True)) == [
-        "git add -A && tools/fix-modes.sh", 'git commit -m "Release alpha-v0.1.1"', f"{rp.pull_command()} && tools/ci-local.sh && git push", f"{rp.TAG_SCRIPT} alpha-v0.1.1"]
-    assert command_lines(rp.app_commands(["alpha-v0.1.1"], linux=False))[2] == f"{rp.pull_command()} && git push"   # no container
-    portal = command_lines(rp.portal_commands("portal-v1.2.0"))
-    assert portal[-1] == f"{rp.CHECK_SCRIPT} release portal-v1.2.0" and not any("#" in c for c in portal)
+    """Retract's block: its commands without the comments; a # inside quotes is part of the command."""
     withdraw = command_lines(rp.withdraw_commands("alpha-v0.1.1", "issue #12  # broken"))
     assert withdraw[0].startswith("gh release edit alpha-v0.1.1") and "issue #12  # broken" in withdraw[0]
+    assert not any(line.startswith("#") for line in withdraw)
 
 
 def test_commands_offered_go_on_the_line_not_run(app, tmp_path):
@@ -89,21 +87,22 @@ def test_commands_offered_go_on_the_line_not_run(app, tmp_path):
 
 
 def test_the_board_checks_go_to_a_terminal(app, tmp_path):
-    """check-release.sh asks for the sudo password and keeps the portal running, which the line cannot do (owner,
-    03-11-2026: run here, sudo asked through KDE's dialog at every one of the installer's 14 calls)."""
+    """check-release.ps1 keeps the portal running until you close it, which the line cannot wait for."""
     from nexus_release_tool.command_line import needs_terminal
-    assert needs_terminal("bc250-bazzite/tools/check-release.sh release portal-v13.1.1") == "check-release.sh"
-    assert needs_terminal("./tools/check-release.sh local") == "check-release.sh"
-    assert needs_terminal("wp\\tools\\check-release.ps1 local") == "check-release.ps1"
+    script = "check-release.ps1"
+    assert needs_terminal(f"tools/{script} release portal-v13.1.1") == script
+    assert needs_terminal(f"./tools/{script} local") == script
     assert needs_terminal("git push") == "" and needs_terminal("") == ""
     launched: list[str] = []
     pane = CommandLine(tmp_path, bash="/bin/bash", terminal=launched.append)
-    command = "bc250-bazzite/tools/check-release.sh release portal-v13.1.1"
+    command = f"tools/{script} release portal-v13.1.1"
     pane.line.setText(command)
     pane.submit()
-    in_checkout = f"cd {shlex.quote(str(tmp_path))} && {command}"   # the terminal opens in the home folder, not here
+    # a PowerShell line, in the checkout: the terminal is PowerShell's and opens in the home folder
+    in_checkout = f"Set-Location -LiteralPath '{tmp_path}'; & 'tools/{script}' release portal-v13.1.1"
+    why = f"Runs in a terminal: {script} keeps the portal running there until you close it"
     assert launched == [in_checkout] and not pane.is_running() and pane.history[-1] == command
-    assert "Runs in a terminal: check-release.sh asks for the sudo password there, once" in pane.output.toPlainText()
+    assert why in pane.output.toPlainText()
     assert pane.run_now(command) and launched == [in_checkout, in_checkout]
     pane_without = CommandLine(tmp_path, bash="")                  # no terminal to hand it to: not refused
     pane_without.line.setText(command)
@@ -126,10 +125,10 @@ def test_without_bash_it_says_so(app, tmp_path, monkeypatch):
 def test_runs_in_the_checkout_and_streams_the_output(app, tmp_path):
     done = []
     pane = CommandLine(tmp_path, finished=lambda: done.append(1))
-    type_and_run(pane, "pwd; echo out; echo err >&2")
+    type_and_run(pane, f"{PWD}; echo out; echo err >&2")
     text = pane.output.toPlainText()
-    assert f"{tmp_path.name} $ pwd; echo out; echo err >&2" in text
-    assert str(tmp_path) in text and "out\n" in text and "err\n" in text
+    assert f"{tmp_path.name} $ {PWD}; echo out; echo err >&2" in text
+    assert shown(tmp_path) in text and "out\n" in text and "err\n" in text
     assert done == [1] and pane.line.text() == ""
     pane.shutdown()
 
@@ -140,8 +139,8 @@ def test_cd_carries_over_and_a_failure_shows_its_code(app, tmp_path):
     pane = CommandLine(tmp_path)
     type_and_run(pane, "cd sub")
     assert pane.cwd == tmp_path / "sub" and pane.prompt.text() == f"{tmp_path.name}/sub $"
-    type_and_run(pane, "pwd")
-    assert pane.output.toPlainText().rstrip().endswith(str(tmp_path / "sub"))
+    type_and_run(pane, PWD)
+    assert pane.output.toPlainText().rstrip().endswith(shown(tmp_path / "sub"))
     type_and_run(pane, "cd nowhere")
     assert pane.cwd == tmp_path / "sub" and "[exit code 1]" in pane.output.toPlainText()
     pane.shutdown()
@@ -175,6 +174,17 @@ def test_stop_interrupts_the_command_and_what_it_started(app, tmp_path):
     assert output[1:] == ["[stopped]"] and pane.run_button.text() == "Run"
     until(lambda: not alive(background))
     pane.shutdown()
+
+
+@needs_bash
+def test_closing_the_window_ends_a_running_command(app, tmp_path):
+    """shutdown() with a command still running: nothing raises, and the command has ended."""
+    pane = CommandLine(tmp_path)
+    pane.line.setText("sleep 30")
+    pane.submit()
+    assert pane.is_running()
+    pane.shutdown()
+    assert not pane.is_running()
 
 
 @needs_bash
@@ -238,27 +248,16 @@ def test_every_command_and_its_output_are_logged(app, tmp_path):
     assert CommandLine(tmp_path, bash="").log_file() is None             # no log_dir: nothing written
 
 
-@pytest.mark.skipif(sys.platform != "win32", reason="Git Bash is Windows'")
-def test_windows_runs_git_bash_whatever_bash_is_on_path(app, tmp_path, monkeypatch):
-    """WSL's bash.exe is often the one on PATH (owner, 26-12-2026: Commit ended in "cd: null directory"): the commands
-    run in Git Bash, in the checkout, and a cd carries over to the next one."""
-    monkeypatch.setattr(shutil, "which", lambda *a, **k: r"C:\Users\x\AppData\Local\Microsoft\WindowsApps\bash.exe")
-    bash = find_bash()
-    assert bash is not None and (Path(bash).parents[1] / "usr").is_dir()          # Git's folder, not Windows' launcher
-    folder = tmp_path / "a folder" / "sub"
-    folder.mkdir(parents=True)
-    pane = CommandLine(tmp_path, bash=bash)
-    type_and_run(pane, f"echo here > note && '{sys.executable}' -c 'print(6 * 7)'")
-    assert pane.last_code == 0 and "42" in pane.output.toPlainText() and (tmp_path / "note").is_file()
-    type_and_run(pane, "cd 'a folder/sub'")
-    assert pane.cwd == folder
-    type_and_run(pane, "echo there > note; exit 3")
-    assert pane.last_code == 3 and (folder / "note").is_file()
-    pane.shutdown()
-
-
-@pytest.mark.skipif(sys.platform != "win32", reason="Git Bash is Windows'")
-def test_windows_without_git_has_no_bash():
-    def no_git(*_args, **_kwargs):
-        raise FileNotFoundError("git")
-    assert find_bash(no_git) is None
+def test_the_logs_of_before_are_deleted(app, tmp_path):
+    """Commit starts a new log (owner, 15-12-2026): every command log goes, and no other file."""
+    logs = tmp_path / "logs"
+    pane = CommandLine(tmp_path, log_dir=logs)
+    pane.clear_logs()                                                   # no folder yet
+    logs.mkdir()
+    for name in ("commands-2026-12-12.log", pane.log_file().name, "notes.log"):
+        (logs / name).write_text("old", encoding="utf-8")
+    pane.clear_logs()
+    assert [path.name for path in logs.iterdir()] == ["notes.log"]
+    pane._log("new")
+    assert pane.log_file().read_text(encoding="utf-8") == "new"
+    CommandLine(tmp_path, bash="").clear_logs()                         # no log_dir: nothing to delete

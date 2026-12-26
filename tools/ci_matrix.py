@@ -47,7 +47,7 @@ def test_folders(folder: Path, root: Path) -> list[str]:
 
 def pytest_dirs(suite: Path, root: Path = ROOT) -> list[str]:
     """The pytest matrix: the suite's folders with tests/; core first for a suite made for Windows. A suite at the
-    root leaves out core and the Nexus apps in dev/ from its folders: the tools job of ci.yml tests them on Linux."""
+    root leaves out core and the Nexus apps in dev/ from its folders: ci.yml's nexus-tools and nexus-windows jobs test them."""
     dirs = [d for d in test_folders(suite, root) if d != "core" and not d.startswith("dev/")]
     return ["core", *dirs] if nexus_suites.system(suite) == "windows" else dirs
 

@@ -1,0 +1,6 @@
+Changelog: 26-12-2026 02:40:00
+
+Added. nexus_shared, what Nexus Release Tool and Nexus Dashboard share beside core: the checkout's commit in the header
+(checkout.py), a Nexus app's data folder (folders.py), an action as a pill (widgets.py), and the keys and the controller for
+a window (exit_keys.py). It is here and not in core, because core is in every app of the suite and a change to it asks for
+a release of each.

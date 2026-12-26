@@ -1,8 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Convert a suite's category icons: a front end for tools/sync_icons.py (the Nexus tool, every suite's since
-02-11-2026) on the suite chosen in the dashboard, the Windows Portable Suite's too since 05-11-2026 (its PNG icons,
-the wide gaming one). A suite whose apps take no category icons (no icons/categories.toml) gets the dialog greyed
-out."""
+"""Convert the suite's category icons: a front end for tools/sync_icons.py of the checkout. A checkout whose apps take
+no category icons (no icons/categories.toml) gets the dialog greyed out."""
 
 from __future__ import annotations
 
@@ -26,8 +24,11 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+from bc250_core.platform import private
 
-SYNC_ICONS = Path("tools") / "sync_icons.py"           # the Nexus tool, from the checkout's root
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)     # a background command shows no console window
+
+SYNC_ICONS = Path("tools") / "sync_icons.py"           # the suite's tool, from the checkout's root
 SIZES = (1024, 512, 256, 128)
 IMAGE_FILTER = "Images (*.png *.webp *.jpg *.jpeg *.bmp *.tif *.tiff);;All files (*)"
 
@@ -56,42 +57,39 @@ def icon_path(suite: Path, category: str, size: int) -> Path:
     return suite / "icons" / category / f"{category}-{size}.{'png' if png else 'webp'}"
 
 
-def convert_commands(root: Path, suite: str, category: str, whole: Path | None,
-                     sizes: dict[int, Path]) -> list[list[str]]:
-    """The tools/sync_icons.py runs (the checkout *root*'s, on the suite named) for one image for every size and
+def convert_commands(root: Path, category: str, whole: Path | None, sizes: dict[int, Path]) -> list[list[str]]:
+    """The tools/sync_icons.py runs (the checkout *root*'s) for one image for every size and
     images for single sizes; the whole set first, so a size picked on its own replaces that size of it. Each run
     also writes the copies to the apps."""
-    base = [sys.executable, str(root / SYNC_ICONS), "--suite", suite, "--category", category]
+    base = [sys.executable, str(root / SYNC_ICONS), "--category", category]
     commands = [base + ["--from", str(whole)]] if whole is not None else []
-    for size in SIZES:
-        if size in sizes:
-            commands.append(base + ["--from", str(sizes[size]), "--size", str(size)])
+    commands.extend(base + ["--from", str(sizes[size]), "--size", str(size)] for size in SIZES if size in sizes)
     return commands
 
 
 class IconsDialog(QDialog):
-    def __init__(self, root: Path, suite: str, parent: QWidget | None = None) -> None:
-        """*root* is the checkout, *suite* the folder name of the suite chosen in the dashboard."""
+    def __init__(self, root: Path, parent: QWidget | None = None) -> None:
+        """*root* is the checkout: the suite."""
         super().__init__(parent)
         self.setWindowTitle("Suite icons")
         self.resize(640, 560)
-        self.root, self.suite = root, suite
-        self.checkout: Path | None = root / suite
+        self.root = root
+        self.checkout: Path | None = root
         layout = QVBoxLayout(self)
         intro = QLabel(
-            "Make a category's icons from your images: one image for every size, or an image for a single size. "
-            "They are scaled, saved as WebP (the 128 px icon as PNG) under the category's names, and copied to "
-            "every app of the category. Images must be square."
+            "Make a category's icons from your images. Pick one image for every size, or an image for a single size. "
+            "Images must be square, and twice as wide as high for a category with wide icons (gaming). The tool scales "
+            "them and saves them under the category's names, in the suite's format. Every app of the category gets a copy."
         )
         intro.setWordWrap(True)
         layout.addWidget(intro)
 
-        suite_row = QHBoxLayout()
-        suite_row.addWidget(QLabel("Suite:"))
-        self.suite_label = QLabel(str(root / suite))
-        self.suite_label.setToolTip("The suite's folder in the checkout, as chosen in the dashboard")
-        suite_row.addWidget(self.suite_label, 1)
-        layout.addLayout(suite_row)
+        checkout_row = QHBoxLayout()
+        checkout_row.addWidget(QLabel("Checkout:"))
+        self.checkout_label = QLabel(str(root))
+        self.checkout_label.setToolTip("The checkout whose icons this dialog converts")
+        checkout_row.addWidget(self.checkout_label, 1)
+        layout.addLayout(checkout_row)
 
         category_row = QHBoxLayout()
         category_row.addWidget(QLabel("Category:"))
@@ -105,7 +103,7 @@ class IconsDialog(QDialog):
         self.previews: dict[int, QLabel] = {}
         self.sizes: dict[int, QLineEdit] = {}
         for row, size in enumerate(SIZES, start=1):
-            self.sizes[size] = self._image_row(grid, row, f"{size} px ({'PNG' if size == 128 else 'WebP'})")
+            self.sizes[size] = self._image_row(grid, row, f"{size} px ({'PNG' if size == 128 or png_icons(root) else 'WebP'})")
             preview = QLabel()
             preview.setFixedSize(48, 48)
             grid.addWidget(preview, row, 0)
@@ -126,7 +124,7 @@ class IconsDialog(QDialog):
         layout.addLayout(buttons)
         for field in (self.whole, *self.sizes.values()):
             field.textChanged.connect(lambda _text: self._update_convert_button())
-        self._set_checkout(root / suite)
+        self._set_checkout(root)
 
     def _image_row(self, grid: QGridLayout, row: int, label: str) -> QLineEdit:
         grid.addWidget(QLabel(label), row, 1)
@@ -145,11 +143,11 @@ class IconsDialog(QDialog):
             field.setText(selected)
 
     def _set_checkout(self, checkout: Path) -> None:
-        """The suite's folder; a suite without category icons gets the dialog greyed out."""
+        """The checkout; one without category icons gets the dialog greyed out."""
         self.category.clear()
         if not has_category_icons(checkout):
             self.checkout = None
-            self.output.setPlainText(f"{checkout.name} has no icons/categories.toml: its apps take no category "
+            self.output.setPlainText(f"{checkout.name} has no icons/categories.toml. Its apps take no category "
                                      "icons, so there is nothing to convert here.")
         else:
             self.checkout = checkout
@@ -164,7 +162,7 @@ class IconsDialog(QDialog):
             preview.setPixmap(pixmap.scaled(48, 48, Qt.AspectRatioMode.KeepAspectRatio,
                                             Qt.TransformationMode.SmoothTransformation) if not pixmap.isNull()
                               else pixmap)
-            preview.setToolTip(str(path) if path is not None else "")
+            preview.setToolTip(private(path) if path is not None else "")
         self._update_convert_button()
 
     def _picked(self) -> tuple[Path | None, dict[int, Path]]:
@@ -182,9 +180,10 @@ class IconsDialog(QDialog):
         whole, sizes = self._picked()
         log = []
         ok = True
-        for command in convert_commands(self.root, self.suite, self.category.currentText(), whole, sizes):
+        for command in convert_commands(self.root, self.category.currentText(), whole, sizes):
             try:
-                result = subprocess.run(command, cwd=self.checkout, capture_output=True, text=True, timeout=300)
+                result = subprocess.run(command, cwd=self.checkout, capture_output=True, text=True, timeout=300,
+                                        creationflags=NO_WINDOW)
             except (OSError, subprocess.TimeoutExpired) as exc:
                 log.append(f"Could not run {SYNC_ICONS}: {exc}")
                 ok = False
@@ -195,7 +194,7 @@ class IconsDialog(QDialog):
                 ok = False
                 break
         if ok:
-            log.append("Done. The icons and their copies in the apps are changed in the checkout; review and commit "
+            log.append("Done. The icons and their copies in the apps changed in the checkout. Review and commit "
                        "them there.")
             for field in (self.whole, *self.sizes.values()):
                 field.clear()

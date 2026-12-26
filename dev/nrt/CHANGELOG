@@ -1,3 +1,16 @@
+Changelog: 26-12-2026 02:40:00
+
+Added. The Release tab shows a release as steps, each a pill, with what is there to do now lit. It times the release
+beside the one before it, and it offers a failed CI run or release run again. The versions are on the Contents tab.
+Added. Remove suite shows what of the suite is installed on this device and removes it.
+Added. An error no code caught shows in a box and goes in the log, and the tool stays open. Before, it closed.
+Added. Start new release can follow CI by itself. It is off: a release starts when you press it. release/autostart=true in
+nexus-release-tool.ini turns it on.
+Fixed. Stop ends everything a command started, also what runs in the background.
+Fixed. The commands use the tool's own Python, not the Microsoft Store's python3.
+Breaking. The columns for several suites are gone, with the tabs that made a release by hand, a tag at a time. This
+repository is one suite, and the Release tab makes the whole release.
+
 Changelog: 26-12-2026 01:35:31
 
 Fixed. The commands run in Git Bash on Windows, found through git. The bash on PATH is often WSL's, which lost the folder,

@@ -61,14 +61,14 @@ jobs:
       - run: mkdocs build --strict -f mkdocs.yml
 
   nexus-tools:
-    # Core, the Nexus tools and the Nexus apps in dev/ on Linux, as Nexus's CI tested them (ci-nexus.yml). Core and
-    # the tools run on Windows too, in the pytest job.
+    # Core, the Nexus tools and two Nexus apps on Linux, as Nexus's CI tested them (ci-nexus.yml). Core and the
+    # tools run on Windows too, in the pytest job. The Nexus apps made for Windows alone are nexus-windows's.
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        dir: [core, tools, dev/dash, dev/itests, dev/nrt, dev/sounds]
+        dir: [core, tools, dev/itests, dev/sounds]
     defaults:
       run:
         working-directory: ${{ matrix.dir }}
@@ -91,6 +91,32 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: python -X faulthandler -m pytest -v tests        # -v: a crash log names the test
+
+  nexus-windows:
+    # Nexus Release Tool, Nexus Dashboard and what they share (dev/shared) work with Git Bash, PowerShell and
+    # Windows' processes, so their tests run there.
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        dir: [dev/dash, dev/nrt, dev/shared]
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: "**/requirements-dev.txt"
+      - name: Install
+        run: python -m pip install -q -r requirements-dev.txt
+      - name: Test
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -X faulthandler -m pytest -v tests
 
   shell:
     runs-on: ubuntu-latest

@@ -24,6 +24,6 @@ if ($args -contains '--list') {
     exit $LASTEXITCODE
 }
 Set-Location -LiteralPath $app
-$env:PYTHONPATH = Join-Path $repo 'core'
+$env:PYTHONPATH = (Join-Path $repo 'core') + ';' + (Join-Path $repo 'dev\shared')
 & $python -m nexus_release_tool @args
 exit $LASTEXITCODE

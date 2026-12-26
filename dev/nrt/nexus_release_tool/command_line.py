@@ -4,7 +4,7 @@
 Each command is its own `bash -lc`, started in the folder the last `cd` left; only that folder carries over, not
 variables. Nothing can be typed into a running command (its input is closed), so a command that asks something gets
 no answer and stops: git is told not to prompt, opens no editor (commit with -m) and pages nothing. Stop (or
-Ctrl+C) interrupts the command and everything it started. The commands a step shows (Apply, Bump portal, Retract)
+Ctrl+C) interrupts the command and everything it started. The commands a step shows (Retract)
 are offered under Commands, one per line, to put on the line, not to run straight away. The steps' pills run
 theirs here too (run_now), and what a step wrote (its log) shows here under a line that names it (note()). With a *log_dir*, every command, its output and how it ended are also written to
 commands-<date>.log there, so what a release step said can be read afterwards (owner, 28-10-2026)."""
@@ -15,24 +15,24 @@ import os
 import re
 import shlex
 import shutil
-import signal
 import datetime
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
-from PyQt6.QtCore import QProcess, QProcessEnvironment, QSettings, Qt, QTimer
+from PyQt6.QtCore import QProcess, QProcessEnvironment, QSettings, Qt
 from PyQt6.QtGui import QTextCursor
 from PyQt6.QtWidgets import QHBoxLayout, QLabel, QLineEdit, QMenu, QPushButton, QToolButton, QVBoxLayout, QWidget
 
 from bc250_core.widgets import Terminal
 
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)     # a background command shows no console window
+
 HISTORY_KEY = "command_line/history"
 HISTORY_MAX = 200
 OUTPUT_MAX_LINES = 5000
-STOP_GRACE_MS = 3000                    # after Stop: this long for a clean exit, then killed
-BREW_BIN = Path("/home/linuxbrew/.linuxbrew/bin")      # Bazzite's brew, on PATH in a terminal but not always here
+STOP_GRACE_MS = 3000                    # the window closes: this long for the stopped command to end, then killed
 # What git would otherwise wait for: a password prompt, an editor, a pager. Their input is closed here.
 NO_PROMPTS = {
     "GIT_TERMINAL_PROMPT": "0",
@@ -42,10 +42,9 @@ NO_PROMPTS = {
     "TERM": "dumb",
 }
 _ANSI = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07]*\x07|\x1b[@-Z\\-_]")
-# Scripts that must run in a terminal: the suite's board checks ask for the sudo password (the portal's installer
-# calls sudo for every copy to /opt) and keep the portal running. Run here, without a terminal, sudo asked through
-# KDE's dialog at every call instead of once (owner, 03-11-2026: "I keep getting this popup").
-ASKS = ("check-release.sh", "check-release.ps1")
+# Scripts that must run in a terminal: the suite's device checks keep the portal running until you close it, which
+# this line cannot wait for.
+ASKS = ("check-release.ps1",)
 
 
 def plain(text: str) -> str:
@@ -73,19 +72,65 @@ def command_lines(text: str) -> list[str]:
 
 
 def find_bash(run=subprocess.run) -> str | None:
-    """bash for the command line. On Windows Git Bash, found through git's own install (<Git>\\mingw64\\libexec\\git-core
-    is git's exec path), never the bash on PATH: that is often WSL's launcher (WindowsApps\\bash.exe), which runs a
-    command in a Linux system of its own and loses its arguments ("cd: null directory", owner, 26-12-2026)."""
-    if sys.platform != "win32":
-        return shutil.which("bash")
+    """bash for the command line: Git Bash, found through git's own install (<Git>\\mingw64\\libexec\\git-core
+    is git's exec path). The bash on PATH is often WSL's launcher (WindowsApps\\bash.exe), which runs a command
+    in a Linux system of its own and not in this checkout."""
     try:
         exec_path = run(["git", "--exec-path"], capture_output=True, text=True, check=True,
-                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.strip()
+                        creationflags=NO_WINDOW).stdout.strip()
     except (OSError, subprocess.CalledProcessError):
         return None
-    folders = Path(exec_path).parents if exec_path else ()
-    bash = folders[2] / "bin" / "bash.exe" if len(folders) > 2 else None
-    return str(bash) if bash is not None and bash.is_file() else None
+    if not exec_path:
+        return None
+    bash = Path(exec_path).parents[2] / "bin" / "bash.exe"
+    return str(bash) if bash.is_file() else None
+
+
+class WindowsJob:
+    """A Windows job object around a process: what the process starts joins it, also a background job whose parent
+    left (Git Bash starts one through a process that ends, so taskkill /T does not find it). end() ends them all;
+    close() lets them go on."""
+
+    PROCESS_SET_QUOTA, PROCESS_TERMINATE = 0x0100, 0x0001
+
+    def __init__(self, pid: int):
+        import ctypes
+        from ctypes import wintypes
+        self.kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        self.kernel32.CreateJobObjectW.restype = wintypes.HANDLE
+        self.kernel32.OpenProcess.restype = wintypes.HANDLE
+        self.kernel32.AssignProcessToJobObject.argtypes = (wintypes.HANDLE, wintypes.HANDLE)
+        self.kernel32.TerminateJobObject.argtypes = (wintypes.HANDLE, wintypes.UINT)
+        self.kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
+        self.handle = self.kernel32.CreateJobObjectW(None, None)
+        if not self.handle:
+            raise OSError(ctypes.get_last_error(), "CreateJobObject failed")
+        process = self.kernel32.OpenProcess(self.PROCESS_SET_QUOTA | self.PROCESS_TERMINATE, False, pid)
+        try:
+            if not process or not self.kernel32.AssignProcessToJobObject(self.handle, process):
+                self.close()
+                raise OSError(ctypes.get_last_error(), "AssignProcessToJobObject failed")
+        finally:
+            if process:
+                self.kernel32.CloseHandle(process)
+
+    def end(self) -> None:
+        if self.handle:
+            self.kernel32.TerminateJobObject(self.handle, 1)
+
+    def close(self) -> None:
+        if self.handle:
+            self.kernel32.CloseHandle(self.handle)
+            self.handle = None
+
+
+def python_shim(folder: Path, python: str = sys.executable) -> Path:
+    """A python3 in *folder* that runs *python*, NRT's own: the python3 on PATH is often the Microsoft Store's
+    alias, which runs nothing. *folder* goes first on the command line's PATH. Returns the folder."""
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "python3").write_text(f"#!/bin/sh\nexec {shlex.quote(Path(python).as_posix())} \"$@\"\n",
+                                    encoding="utf-8", newline="\n")
+    return folder
 
 
 def needs_terminal(command: str) -> str:
@@ -111,6 +156,9 @@ class CommandLine(QWidget):
         self.settings = settings
         self.bash = bash if bash is not None else find_bash()
         self.finished_callback = finished
+        self.output_callback = None             # called with each piece of the running command's output
+        self.output_of_run = ""                 # the running command's output so far, or the last one's
+        self.last_command = ""                  # the command that ran last, with its exit code in last_code
         self.history: list[str] = []
         if settings is not None:
             stored = settings.value(HISTORY_KEY, [])
@@ -120,7 +168,7 @@ class CommandLine(QWidget):
         self.offered: list[str] = []
         self.cwd_file = Path(tempfile.gettempdir()) / f"nexus-release-tool-cwd-{os.getpid()}"
         self.running = ""
-        self.grouped = False                    # the running command has its own process group
+        self.job: WindowsJob | None = None      # the running command's job (WindowsJob)
         self.pid = 0
         self.stopping = False
         self.last_code: int | None = None       # how the last command ended: its exit code, None when stopped
@@ -132,7 +180,7 @@ class CommandLine(QWidget):
         self.prompt.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.line = QLineEdit()
         self.line.setFont(self.output.font())
-        self.line.setPlaceholderText("A command, run with bash in the checkout (Enter); ↑ ↓ for earlier ones")
+        self.line.setPlaceholderText("Type a command to run with bash in the checkout (Enter). ↑ ↓ for earlier ones")
         self.line.returnPressed.connect(self.submit)
         self.line.installEventFilter(self)
         self.commands_button = QToolButton()
@@ -162,14 +210,12 @@ class CommandLine(QWidget):
         self.process.readyReadStandardOutput.connect(self._read)
         self.process.finished.connect(self._done)
         self.process.errorOccurred.connect(self._error)
-        self.kill_timer = QTimer(self, singleShot=True, interval=STOP_GRACE_MS)
-        self.kill_timer.timeout.connect(lambda: self._signal(signal.SIGKILL if hasattr(signal, "SIGKILL") else None))
         self.offer("")
         self._show_state()
         if not self.bash:
             self.line.setEnabled(False)
             self.run_button.setEnabled(False)
-            self.output.setPlainText("No bash found: the command line needs it (on Windows Git Bash, which comes with Git for Windows).")
+            self.output.setPlainText("No bash found: the command line needs it.")
 
     # --- what the steps offer ----------------------------------------------------------------------------------
 
@@ -178,8 +224,8 @@ class CommandLine(QWidget):
         self.offered = command_lines(text)
         self.commands_button.setEnabled(bool(self.offered))
         self.commands_button.setToolTip(
-            "The commands the last step showed: pick one to put it on the line" if self.offered else
-            "Apply, Bump portal and Retract show the commands to run next; they are offered here then")
+            "The commands the last step showed. Pick one to put it on the line" if self.offered else
+            "Retract shows the commands to run next. This menu then offers them")
 
     def _fill_menu(self) -> None:
         menu = self.commands_button.menu()
@@ -241,11 +287,13 @@ class CommandLine(QWidget):
         script = needs_terminal(command)
         if not script or self.terminal is None:
             return False
-        why = (f"{self._prompt_text()} {command}\n→ Runs in a terminal: {script} asks for the sudo password there, "
-               "once, and keeps the portal running. The Commands line cannot take input, so here sudo would ask at "
-               "every call through the desktop's dialog, or fail.\n")
+        why = (f"{self._prompt_text()} {command}\n→ Runs in a terminal: {script} keeps the portal running there "
+               "until you close it, which the Commands line cannot wait for.\n")
+        folder = "'" + str(self.cwd).replace("'", "''") + "'"
+        first, _, rest = command.strip().partition(" ")
+        line = f"Set-Location -LiteralPath {folder}; & '{first}' {rest}".rstrip()   # a PowerShell line
         try:                                    # from this line's folder: the terminal opens in the home folder
-            self.terminal(f"cd {shlex.quote(str(self.cwd))} && {command}")
+            self.terminal(line)
         except RuntimeError as exc:
             why += f"{exc}\n"
         self._append(why)
@@ -257,6 +305,17 @@ class CommandLine(QWidget):
         if self.log_dir is None:
             return None
         return self.log_dir / f"commands-{datetime.date.today():%Y-%m-%d}.log"
+
+    def clear_logs(self) -> None:
+        """Deletes the logs of the commands, today's too: the Commit pill does it first, so the log holds the release
+        being made and nothing older (owner, 15-12-2026)."""
+        if self.log_dir is None:
+            return
+        for old in self.log_dir.glob("commands-*.log"):
+            try:
+                old.unlink()
+            except OSError:
+                pass                            # open in another program: the next Commit deletes it
 
     def _log(self, text: str) -> None:
         path = self.log_file()
@@ -273,47 +332,38 @@ class CommandLine(QWidget):
         self._log(f"\n=== {datetime.datetime.now():%Y-%m-%d %H:%M:%S} in {self.cwd}\n$ {command}\n")
         self._append(f"{self._prompt_text()} {command}\n")
         self.running = command
-        # The folder the command left, for the next one. Git Bash's $PWD is /c/..., which Windows does not take as a
-        # folder; its pwd -W gives C:/...
-        here = "$(pwd -W)" if sys.platform == "win32" else "$PWD"
-        script = f'cd -- "$1" || exit; eval "$2"; rc=$?; printf %s "{here}" > "$3"; exit $rc'
+        self.output_of_run = ""
+        # The folder the command left, for the next one, as Git Bash's pwd -W gives it (C:/...): Windows takes
+        # that as a working folder, where $PWD is /c/...
+        script = 'cd -- "$1" || exit; eval "$2"; rc=$?; printf %s "$(pwd -W)" > "$3"; exit $rc'
         args = ["-lc", script, "bash", str(self.cwd), command, str(self.cwd_file)]
-        program = self.bash
-        setsid = shutil.which("setsid")
-        self.grouped = bool(setsid) and hasattr(os, "killpg")
-        if self.grouped:                        # its own process group: Stop reaches everything it started
-            program, args = setsid, [self.bash, *args]
         self.process.setProcessEnvironment(self._environment())
         self.process.setWorkingDirectory(str(self.cwd))
         self.stopping = False
-        self.process.start(program, args)
+        self.process.start(self.bash, args)
         self.pid = self.process.processId()
+        if self.pid:                            # its job: Stop reaches everything it started
+            try:
+                self.job = WindowsJob(self.pid)
+            except OSError:
+                self.job = None                 # Stop then ends the tree taskkill finds
         self.process.closeWriteChannel()
         self._show_state()
 
     def stop(self) -> None:
-        """Interrupt the command as Ctrl+C in a terminal would; killed if it has not ended a moment later. What it
-        started in the background (which ignores Ctrl+C in a script) ends with it."""
+        """End the command and everything it started, also what runs in the background."""
         if not self.is_running():
             return
         self.stopping = True
-        self._signal(signal.SIGINT)
-        self.kill_timer.start()
+        self._end()
 
-    def _signal(self, sig) -> None:
-        """*sig* to the command's process group; without one (Windows), terminate or kill (*sig* None) bash."""
-        try:
-            if self.grouped:
-                os.killpg(self.pid, sig)
-                return
-        except ProcessLookupError:
-            return
-        except OSError:
-            pass
-        if sig == signal.SIGINT:
-            self.process.terminate()
-        else:
-            self.process.kill()
+    def _end(self) -> None:
+        """Ends the command's job, else the tree taskkill finds."""
+        if self.job is not None:
+            self.job.end()
+        elif self.pid:
+            subprocess.run(["taskkill", "/T", "/F", "/PID", str(self.pid)], capture_output=True, check=False,
+                           creationflags=NO_WINDOW)
 
     def _interrupt(self) -> None:
         """Ctrl+C in the line: stop a running command, else drop what was typed, as a shell does."""
@@ -324,38 +374,47 @@ class CommandLine(QWidget):
 
     def _environment(self) -> QProcessEnvironment:
         env = QProcessEnvironment.systemEnvironment()
+        env.remove("PSModulePath")          # Windows PowerShell makes its own (core's platform.powershell_env)
         for key, value in NO_PROMPTS.items():
             env.insert(key, value)
-        path = env.value("PATH", "")
-        if BREW_BIN.is_dir() and str(BREW_BIN) not in path.split(os.pathsep):
-            env.insert("PATH", path + os.pathsep + str(BREW_BIN) if path else str(BREW_BIN))
+        # python3 is NRT's own Python, not the Store's alias
+        shim = python_shim(self.cwd_file.with_name(self.cwd_file.name + "-bin"))
+        env.insert("PATH", str(shim) + os.pathsep + env.value("PATH", ""))
+        env.insert("PYTHON", sys.executable)
         return env
 
     def _read(self) -> None:
         data = plain(bytes(self.process.readAllStandardOutput()).decode("utf-8", errors="replace"))
         self._append(data)
         self._log(data)
+        self.output_of_run += data
+        if data and self.output_callback:
+            self.output_callback(data)
 
     def _done(self, code: int, status: QProcess.ExitStatus) -> None:
-        self.kill_timer.stop()
         self._read()
+        # Stop ends the command's job, which leaves exit code 1, not 130: stopped all the same
+        stopped = self.stopping
         if self.stopping:
-            self._signal(signal.SIGTERM)            # what it left running in the background
+            self._end()                             # what it left running in the background
             self.stopping = False
+        if self.job is not None:                    # what it left running when it ended by itself goes on
+            self.job.close()
+            self.job = None
         try:
             folder = Path(self.cwd_file.read_text(encoding="utf-8"))
             if folder.is_dir():
                 self.cwd = folder
         except OSError:
             pass
-        self.last_code = None if status == QProcess.ExitStatus.CrashExit else code
+        self.last_code = None if status == QProcess.ExitStatus.CrashExit or stopped else code
         self._log(f"\n=== {'stopped' if self.last_code is None or code == 130 else f'exit code {code}'}"
                   f" at {datetime.datetime.now():%H:%M:%S}\n")
-        if status == QProcess.ExitStatus.CrashExit or code == 130:
+        if status == QProcess.ExitStatus.CrashExit or code == 130 or stopped:
             self._end_line("stopped")
         elif code != 0:
             self._end_line(f"exit code {code}")
-        self.running = ""
+        self.last_command, self.running = self.running, ""
         self._show_state()
         if self.finished_callback:
             self.finished_callback()
@@ -435,3 +494,4 @@ class CommandLine(QWidget):
             self.cwd_file.unlink()
         except OSError:
             pass
+        shutil.rmtree(self.cwd_file.with_name(self.cwd_file.name + "-bin"), ignore_errors=True)   # python_shim's

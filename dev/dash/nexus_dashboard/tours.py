@@ -1,20 +1,21 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Record a suite's video tours: front ends for the suite's tools/record-tour.sh (the portal's tour) and
-tools/record-app-tour.sh (one app's), which run in the background with their output shown. The dialogs take the
-suite's folder in the checkout (the dashboard's chosen suite); they were the Media Tool's until 02-11-2026."""
+tools/record-app-tour.sh (one app's), which run in the background with their output shown. The scripts run in Git
+Bash, as Nexus Release Tool's command line runs them; bash is found through git's own install, never by the bash on
+PATH (WSL's). Each run has no console window and a process group of its own, in a job object, so Stop ends the
+recording with everything it started. The videos go to your Videos folder, the one Windows knows. The dialogs take the
+checkout; they were the Media Tool's until 02-11-2026."""
 
 from __future__ import annotations
 
-import os
-import signal
 import subprocess
-import sys
+import threading
 import tomllib
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from PyQt6.QtCore import QProcess, Qt, QUrl
+from PyQt6.QtCore import QObject, QStandardPaths, Qt, QUrl, pyqtSignal
 from PyQt6.QtGui import QDesktopServices
 from PyQt6.QtWidgets import (
     QCheckBox,
@@ -37,8 +38,8 @@ RECORD_APP_TOUR = Path("tools") / "record-app-tour.sh"
 MANIFEST = Path("portal") / "apps.toml"
 SECONDS = 40                                        # an app's tour, as tools/app_tour.py makes it by default
 SIZES = ("1080p", "1440p", "2160p")                 # the video's size (tools/tour_frames.py); the first is the default
-SIZE_HINT = "1080p for the wiki, 2160p (4K) for YouTube: about four times the time"
-WINDOWS = sys.platform == "win32"                   # the scripts run with Git Bash there, without setsid
+SIZE_HINT = "1080p for the wiki, 2160p (4K) for YouTube, which takes about four times the time"
+NO_BASH = "Git Bash is needed for the tour scripts: install Git for Windows (winget install --id Git.Git)."
 
 
 def size_suffix(size: str) -> str:
@@ -47,12 +48,12 @@ def size_suffix(size: str) -> str:
 
 
 def video_prefix(suite: Path) -> str:
-    """What the suite's tour videos start with: its tag prefix (wp-), or bc250- for the suite without one, as the
-    tour scripts name them."""
+    """What the suite's tour videos start with, as the tour scripts name them: its tag prefix (TAG_PREFIX: wp-),
+    "" without one."""
     try:
-        return (suite / "TAG_PREFIX").read_text(encoding="utf-8").strip() or "bc250-"
+        return (suite / "TAG_PREFIX").read_text(encoding="utf-8").strip()
     except OSError:
-        return "bc250-"
+        return ""
 
 
 def size_options(size: str) -> list[str]:
@@ -62,13 +63,13 @@ def size_options(size: str) -> list[str]:
 
 @dataclass(frozen=True)
 class TourApp:
-    """One program a tour can be made of: an app, or one of the two programs of compute and cores."""
+    """One program a tour can be made of: an app, or one program of an app with two."""
 
     key: str
     name: str
     package: str | None = None                      # only for an app with two programs
     version: str = ""
-    prefix: str = "bc250-"                          # the suite's: what its videos' names start with
+    prefix: str = ""                                # the suite's: what its videos' names start with (video_prefix())
 
     @property
     def label(self) -> str:
@@ -86,27 +87,62 @@ class TourApp:
 
 
 def videos_dir() -> Path:
-    return Path.home() / "Videos"
+    """Your Videos folder, the one Windows knows (also when it was moved), as the tour scripts find it."""
+    return Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.MoviesLocation))
+
+
+def find_bash(run=subprocess.run) -> str | None:
+    """Git Bash, found through git's own install (<Git>\\mingw64\\libexec\\git-core is git's exec path), as Nexus
+    Release Tool finds it. The bash on PATH is often WSL's launcher, which runs a script in a Linux system of its own."""
+    try:
+        exec_path = run(["git", "--exec-path"], capture_output=True, text=True, check=True,
+                        creationflags=subprocess.CREATE_NO_WINDOW).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    if not exec_path:
+        return None
+    bash = Path(exec_path).parents[2] / "bin" / "bash.exe"
+    return str(bash) if bash.is_file() else None
+
+
+def app_folders(checkout: Path) -> list[tuple[str, dict, Path]]:
+    """The apps a tour can be made of: those of the checkout's portal manifest in its order, then the folders under
+    apps/ it does not list, by name. Each as (its key, its manifest table, its folder)."""
+    manifest = tomllib.loads((checkout / MANIFEST).read_text(encoding="utf-8"))
+    found = [(key, entry, checkout / entry.get("folder", f"apps/{key}"))
+             for table in ("apps", "checkout") for key, entry in manifest.get(table, {}).items()]
+    listed = {folder.resolve() for _, _, folder in found}
+    found += [(folder.name, {}, folder) for folder in sorted((checkout / "apps").glob("*"))
+              if folder.is_dir() and folder.resolve() not in listed]
+    return found
 
 
 def tour_apps(checkout: Path) -> list[TourApp]:
-    """The apps of the checkout's portal manifest, each program once, in the manifest's order."""
-    manifest = tomllib.loads((checkout / MANIFEST).read_text(encoding="utf-8"))
+    """The apps of the checkout (app_folders()), each program once."""
     prefix = video_prefix(checkout)
     apps = []
-    for table in ("apps", "checkout"):
-        for key, entry in manifest.get(table, {}).items():
-            folder = checkout / entry.get("folder", f"apps/{key}")
-            version = (folder / "VERSION").read_text(encoding="utf-8").strip() if (folder / "VERSION").is_file() else ""
-            packages = sorted(path.parent.name for path in folder.glob("*/__main__.py"))
-            if not packages:
-                continue
-            name = entry.get("name", key)
-            if len(packages) == 1:
-                apps.append(TourApp(key, name, None, version, prefix))
-            else:
-                apps += [TourApp(key, name, package, version, prefix) for package in packages]
+    for key, entry, folder in app_folders(checkout):
+        version = (folder / "VERSION").read_text(encoding="utf-8").strip() if (folder / "VERSION").is_file() else ""
+        packages = sorted(path.parent.name for path in folder.glob("*/__main__.py"))
+        if not packages:
+            continue
+        name = entry.get("name") or app_name(folder, packages[0]) or key
+        if len(packages) == 1:
+            apps.append(TourApp(key, name, None, version, prefix))
+        else:
+            apps += [TourApp(key, name, package, version, prefix) for package in packages]
     return apps
+
+
+def app_name(folder: Path, package: str) -> str:
+    """APP_NAME in the package's __init__.py, "" without one."""
+    init = folder / package / "__init__.py"
+    if not init.is_file():
+        return ""
+    for line in init.read_text(encoding="utf-8").splitlines():
+        if line.startswith("APP_NAME") and '"' in line:
+            return line.split('"')[1]
+    return ""
 
 
 def portal_video(checkout: Path, size: str = SIZES[0]) -> Path:
@@ -116,32 +152,110 @@ def portal_video(checkout: Path, size: str = SIZES[0]) -> Path:
 
 
 def portal_command(checkout: Path, out: Path, music: bool, wiki: bool, size: str = SIZES[0]) -> list[str]:
-    return ["bash", str(checkout / RECORD_TOUR), str(out), *([] if music else ["--no-music"]),
+    """The portal's tour with the voice unless *voice* is off (owner, 24-11-2026: --no-voice records without it).
+    The paths with forward slashes, as Git Bash takes them; bash comes first when the run starts (find_bash())."""
+    return [(checkout / RECORD_TOUR).as_posix(), out.as_posix(), *([] if music else ["--no-music"]),
             *(["--wiki"] if wiki else []), *size_options(size)]
 
 
 def app_command(checkout: Path, app: TourApp, out: Path, seconds: int, music: bool,
                 size: str = SIZES[0]) -> list[str]:
-    return ["bash", str(checkout / RECORD_APP_TOUR), app.key, str(out),
+    return [(checkout / RECORD_APP_TOUR).as_posix(), app.key, out.as_posix(),
             *(["--package", app.package] if app.package else []), "--seconds", str(seconds),
             *([] if music else ["--no-music"]), *size_options(size)]
 
 
+class WindowsJob:
+    """A Windows job object around a process: what the process starts joins it, also what Git Bash starts through a
+    process that ends (taskkill /T does not find that one). end() ends them all. As Nexus Release Tool's."""
+
+    PROCESS_SET_QUOTA, PROCESS_TERMINATE = 0x0100, 0x0001
+
+    def __init__(self, pid: int):
+        import ctypes
+        from ctypes import wintypes
+        self.kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        self.kernel32.CreateJobObjectW.restype = wintypes.HANDLE
+        self.kernel32.OpenProcess.restype = wintypes.HANDLE
+        self.kernel32.AssignProcessToJobObject.argtypes = (wintypes.HANDLE, wintypes.HANDLE)
+        self.kernel32.TerminateJobObject.argtypes = (wintypes.HANDLE, wintypes.UINT)
+        self.kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
+        self.handle = self.kernel32.CreateJobObjectW(None, None)
+        if not self.handle:
+            raise OSError(ctypes.get_last_error(), "CreateJobObject failed")
+        process = self.kernel32.OpenProcess(self.PROCESS_SET_QUOTA | self.PROCESS_TERMINATE, False, pid)
+        try:
+            if not process or not self.kernel32.AssignProcessToJobObject(self.handle, process):
+                self.close()
+                raise OSError(ctypes.get_last_error(), "AssignProcessToJobObject failed")
+        finally:
+            if process:
+                self.kernel32.CloseHandle(process)
+
+    def end(self) -> None:
+        if self.handle:
+            self.kernel32.TerminateJobObject(self.handle, 1)
+
+    def close(self) -> None:
+        if self.handle:
+            self.kernel32.CloseHandle(self.handle)
+            self.handle = None
+
+
+class Recording(QObject):
+    """One script run: Git Bash without a console window, in a process group and a job of its own. Its output comes
+    line by line (line), and its exit code when it ends (ended)."""
+
+    line = pyqtSignal(str)
+    ended = pyqtSignal(int)
+
+    def __init__(self, bash: str, command: list[str], cwd: Path, parent: QObject | None = None):
+        super().__init__(parent)
+        self.process = subprocess.Popen(
+            [bash, *command], cwd=cwd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            creationflags=subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP)
+        try:
+            self.job: WindowsJob | None = WindowsJob(self.process.pid)
+        except OSError:
+            self.job = None                         # Stop then ends the tree taskkill finds
+        threading.Thread(target=self._read, daemon=True).start()
+
+    def _read(self) -> None:
+        for raw in self.process.stdout:
+            self.line.emit(raw.decode(errors="replace").rstrip("\r\n"))
+        self.process.stdout.close()
+        code = self.process.wait()
+        if self.job is not None:
+            self.job.close()
+        self.ended.emit(code)
+
+    def stop(self) -> None:
+        """Ends the recording and everything it started: its job, else the tree taskkill finds."""
+        if self.process.poll() is not None:
+            return
+        if self.job is not None:
+            self.job.end()
+        else:
+            subprocess.run(["taskkill", "/T", "/F", "/PID", str(self.process.pid)], capture_output=True,
+                           check=False, creationflags=subprocess.CREATE_NO_WINDOW)
+
+
 class TourDialog(QDialog):
-    """A tour dialog: the suite's folder, the dialog's own options, the output of the runs, and Record and Stop.
-    The runs go one after another, each in its own process group so Stop ends the recording and what it started."""
+    """A tour dialog: the checkout, the dialog's own options, the output of the runs, and Record and Stop.
+    The runs go one after another, each in a job of its own so Stop ends the recording and what it started."""
 
     SCRIPT = RECORD_TOUR
 
     def __init__(self, title: str, intro: str, checkout: Path, play: Callable[[Path], object] | None,
-                 parent: QWidget | None = None) -> None:
+                 parent: QWidget | None = None, bash: Callable[[], str | None] = find_bash) -> None:
         super().__init__(parent)
         self.setWindowTitle(title)
         self.resize(680, 560)
         self.checkout: Path | None = checkout
         self.play = play
+        self.find_bash = bash
         self.queue: list[tuple[list[str], Path]] = []
-        self.process: QProcess | None = None
+        self.process: Recording | None = None
         self.current: Path | None = None
         self.made: list[Path] = []
         self.failed: list[Path] = []
@@ -149,12 +263,12 @@ class TourDialog(QDialog):
         text = QLabel(intro)
         text.setWordWrap(True)
         layout.addWidget(text)
-        suite_row = QHBoxLayout()
-        suite_row.addWidget(QLabel("Suite:"))
-        self.suite_label = QLabel(str(checkout))
-        self.suite_label.setToolTip("The suite's folder in the checkout, as chosen in the dashboard")
-        suite_row.addWidget(self.suite_label, 1)
-        layout.addLayout(suite_row)
+        checkout_row = QHBoxLayout()
+        checkout_row.addWidget(QLabel("Checkout:"))
+        self.checkout_label = QLabel(str(checkout))
+        self.checkout_label.setToolTip("The checkout this dialog records the tour from")
+        checkout_row.addWidget(self.checkout_label, 1)
+        layout.addLayout(checkout_row)
 
         self.options = QVBoxLayout()
         layout.addLayout(self.options)
@@ -200,12 +314,13 @@ class TourDialog(QDialog):
         row.addStretch(1)
         return row
 
-    # --- the suite ------------------------------------------------------------------------------------------
+    # --- the checkout ---------------------------------------------------------------------------------------
     def set_checkout(self, checkout: Path) -> None:
-        """The suite's folder; a suite without the script (a Windows suite) gets the dialog greyed out."""
+        """The checkout; one without the script gets the dialog grayed out."""
         self.checkout = checkout
         if not (checkout / self.SCRIPT).is_file():
-            self.output.setPlainText(f"This suite has no {self.SCRIPT.as_posix()}: its tours are not recorded here.")
+            self.output.setPlainText(f"This checkout has no {self.SCRIPT.as_posix()}. This dialog cannot record its "
+                                     "tours.")
             self.checkout = None
         else:
             self.output.clear()
@@ -237,13 +352,18 @@ class TourDialog(QDialog):
         self.queue = self.runs()
         self.made, self.failed = [], []
         self.output.clear()
+        self.bash = self.find_bash()
+        if self.bash is None:
+            self.output.appendPlainText(NO_BASH)
+            self.queue = []
+            return
         self._next()
 
     def _next(self) -> None:
         if not self.queue:
             self.process = None
             self.current = None
-            done = f"Done: {len(self.made)} video(s) in {videos_dir()}." if self.made else "No video was made."
+            done = f"Done: {len(self.made)} video(s) in {videos_dir()}." if self.made else "The run made no video."
             if self.failed:
                 done += " Failed: " + ", ".join(path.name for path in self.failed) + "."
             self.output.appendPlainText(done)
@@ -252,60 +372,36 @@ class TourDialog(QDialog):
             return
         command, self.current = self.queue.pop(0)
         self.current.parent.mkdir(parents=True, exist_ok=True)
-        process = self.process = QProcess(self)
-        process.setWorkingDirectory(str(self.checkout))
-        process.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
-        process.readyReadStandardOutput.connect(self._read)
-        process.finished.connect(self._ended)
-        process.errorOccurred.connect(self._error)
-        if WINDOWS:                 # no setsid on Windows: Stop ends the script's process tree instead
-            process.start(command[0], command[1:])
-        else:
-            # its own process group (setsid), so Stop ends the script and the Python and ffmpeg it started
-            process.start("setsid", command)
+        try:
+            process = self.process = Recording(self.bash, command, self.checkout, self)
+        except OSError as error:
+            self.output.appendPlainText(f"Could not start {self.SCRIPT.as_posix()}: {error}")
+            self.failed.append(self.current)
+            self.queue = []
+            self._next()
+            return
+        process.line.connect(self._read, Qt.ConnectionType.QueuedConnection)
+        process.ended.connect(self._ended, Qt.ConnectionType.QueuedConnection)
         self.update_buttons()
 
-    def _read(self) -> None:
-        if self.process is not None:
-            text = bytes(self.process.readAllStandardOutput()).decode(errors="replace")
-            for line in text.splitlines():
-                if line.strip() and "does not support" not in line and "multimedia" not in line:
-                    self.output.appendPlainText(line)
+    def _read(self, line: str) -> None:
+        if line.strip() and "does not support" not in line and "multimedia" not in line:
+            self.output.appendPlainText(line)
 
-    def _ended(self, code: int, status: QProcess.ExitStatus) -> None:
-        self._read()
+    def _ended(self, code: int) -> None:
         if self.current is not None:
-            if code == 0 and status == QProcess.ExitStatus.NormalExit and self.current.is_file():
+            if code == 0 and self.current.is_file():
                 self.made.append(self.current)
             else:
                 self.failed.append(self.current)
                 self.output.appendPlainText(f"{self.current.name}: stopped with status {code}.")
         self._next()
 
-    def _error(self, error: QProcess.ProcessError) -> None:
-        if error == QProcess.ProcessError.FailedToStart:
-            self.output.appendPlainText(f"Could not start {self.SCRIPT.as_posix()}.")
-            self.queue = []
-            if self.current is not None:
-                self.failed.append(self.current)
-            self.current = None
-            self._next()
-
     def stop(self) -> None:
         """End the recording that runs, and leave the rest out."""
         self.queue = []
-        process = self.process
-        if process is None:
-            return
-        try:
-            if WINDOWS:
-                subprocess.run(["taskkill", "/T", "/F", "/PID", str(int(process.processId()))],
-                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
-            else:
-                os.killpg(int(process.processId()), signal.SIGTERM)
-        except (OSError, ValueError):
-            process.terminate()
-        process.waitForFinished(5000)
+        if self.process is not None:
+            self.process.stop()
 
     def finished_all(self) -> None:
         """After the last run."""
@@ -330,12 +426,12 @@ class PortalTourDialog(TourDialog):
     SCRIPT = RECORD_TOUR
 
     def __init__(self, checkout: Path, play: Callable[[Path], object] | None = None,
-                 parent: QWidget | None = None) -> None:
+                 parent: QWidget | None = None, bash: Callable[[], str | None] = find_bash) -> None:
         super().__init__(
             "Portal video tour",
-            "Record the portal's video tour, about two minutes, from the checkout as it is now: the real portal "
-            "window, offscreen, so nothing shows on the screen while it records. It takes about a minute and goes to "
-            "your Videos folder.", checkout, play, parent)
+            "Record the portal's video tour from the checkout as it is now. The tour runs about four minutes. It "
+            "records the real portal window offscreen, so nothing shows on the screen. Recording takes a few "
+            "minutes, and the video goes to your Videos folder.", checkout, play, parent, bash)
         self.wiki = QCheckBox("Also write the copy on the wiki's Portal Tour page (docs/videos/portal-tour.mp4)")
         self.options.addWidget(self.music)
         self.options.addWidget(self.wiki)
@@ -351,20 +447,20 @@ class PortalTourDialog(TourDialog):
 
     def finished_all(self) -> None:
         if self.made and self.wiki.isChecked():
-            self.output.appendPlainText("The wiki's copy is changed in the checkout; review and commit it there.")
+            self.output.appendPlainText("The wiki's copy changed in the checkout. Review and commit it there.")
 
 
 class AppsTourDialog(TourDialog):
     SCRIPT = RECORD_APP_TOUR
 
     def __init__(self, checkout: Path, play: Callable[[Path], object] | None = None,
-                 parent: QWidget | None = None) -> None:
+                 parent: QWidget | None = None, bash: Callable[[], str | None] = find_bash) -> None:
         super().__init__(
             "Apps video tour",
-            "Record a short video tour of each app you tick, from the checkout as it is now: the app's real window, "
-            "offscreen, with its own tooltips as the captions. Each takes a few seconds and goes to your Videos "
-            "folder. What an app reads from the board is real: watch a video before you publish it.",
-            checkout, play, parent)
+            "Record a short video tour of each app you check, from the checkout as it is now. Each tour shows the "
+            "app's real window offscreen, with its own tooltips as the captions. Each takes a few seconds and goes "
+            "to your Videos folder. What an app reads from this computer is real, so watch a video before you "
+            "publish it.", checkout, play, parent, bash)
         self.apps = QListWidget()
         self.apps.itemChanged.connect(lambda _item: self.update_buttons())
         self.apps.itemDoubleClicked.connect(self._play_item)

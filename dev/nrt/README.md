@@ -6,22 +6,22 @@
 
 # Nexus Release Tool
 
-The release front end of Nexus: it writes the versions, CHANGELOG entries, pins and portal bump of a release of a
-suite in the repository (the suites in the first column, the one to release ticked), and runs the board checks of a
-portal release. It edits the checkout it lives in, so it is not part of a portal's releases and has none of its own.
-Committing, tagging and pushing stay with you.
+The release front end of the suite. It writes the versions, the CHANGELOG entries, the pins and the portal's bump of a
+release, and takes you through its steps: commit, push, CI, the release on GitHub, the device test and Publish. It commits,
+pushes and starts the release only when you press the step. It edits the checkout it lives in and has no releases of its
+own.
 
 ## Start it
 
-From the repository's root, with the checkout's venv for the system (see the root CLAUDE.md):
+On Windows, from the repository's root, with the checkout's venv (`.venv-windows`):
 
-| | Linux | Windows (PowerShell) |
-|---|---|---|
-| Open it | `tools/nrt.sh` | `dev\nrt\run.ps1` |
-| The overview in the terminal | `tools/nrt.sh --list` | `dev\nrt\run.ps1 --list` |
-| Menu entry and Desktop icon | `dev/nrt/install.sh` | `powershell -ExecutionPolicy Bypass -File dev\nrt\install.ps1` |
+| | PowerShell |
+|---|---|
+| Open it | `dev\nrt\run.ps1` |
+| The overview in the terminal | `dev\nrt\run.ps1 --list` |
+| Start-menu entry and Desktop shortcut | `powershell -ExecutionPolicy Bypass -File dev\nrt\install.ps1` |
 
-Both installers take `--no-desktop-shortcut`, `--uninstall` and `--uninstall --purge` (the settings too). Nothing is
+The installer takes `--no-desktop-shortcut`, `--uninstall` and `--uninstall --purge` (the settings too). Nothing is
 copied: the entry starts the app of the checkout you installed it from.
 
 ## License

@@ -29,4 +29,4 @@ if [[ -z "$PY" ]]; then
 fi
 [[ -n "$PY" ]] || die "No venv for this OS in $REPO: see CLAUDE.md or ./test.sh for how to create one."
 cd "$APP"
-PYTHONPATH="$REPO/core${PYTHONPATH:+:$PYTHONPATH}" exec "$PY" -m nexus_release_tool "$@"
+PYTHONPATH="$REPO/core:$REPO/dev/shared${PYTHONPATH:+:$PYTHONPATH}" exec "$PY" -m nexus_release_tool "$@"
