@@ -1,3 +1,7 @@
+Changelog: 26-12-2026 09:15:03
+
+Release 0.3.0.
+
 Changelog: 26-12-2026 08:38:16
 
 Added. XBOX 360 games, with Xenia. Put them in Games\XBOX360. Game Loader installs Xenia with the first game. It makes a
