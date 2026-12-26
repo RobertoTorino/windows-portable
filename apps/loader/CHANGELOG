@@ -1,3 +1,7 @@
+Changelog: 26-12-2026 08:15:10
+
+Release 0.2.0.
+
 Changelog: 26-12-2026 07:26:10
 
 Added. PS2 games, with PCSX2. Put them in Games\PS2, and the BIOS of your own PS2 in Games\PS2\BIOS. Game Loader installs
