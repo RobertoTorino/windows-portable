@@ -6,9 +6,9 @@
 
 # Windows Portable Suite
 
-Tools for Windows 10/11 on portable gaming devices, first the ASUS ROG XBOX Ally X. The apps are made for the device in
-your hands: full screen, a small screen, a controller and touch. The **[portal](portal)** installs, opens, updates and
-removes them: Windows Portable Test is always installed, every other app is optional.
+Apps for portable gaming devices with Windows 10 or 11, first the ASUS ROG XBOX Ally X. They are made for the device
+in your hands, with a small screen, a controller and touch. The **[portal](portal)** installs, opens, updates and
+removes them. Windows Portable Test is always installed, and every other app is optional.
 
 ## Install
 
@@ -33,28 +33,38 @@ uses. You do not need them.
 
 ## The apps
 
-By category, as the portal's tabs list them.
+The apps are listed by category, as in the portal's tabs.
 
-**Sustainable**: the handheld itself.
+**Sustainable**, for the handheld itself:
 
-- <img src="portal/images/apps/test.webp" width="20" height="20" alt=""/> **[Windows Portable Test](apps/test)**: What Windows reports about the handheld, its network, and a test of every button, stick and trigger of its controller. Always installed.
+- <img src="portal/images/apps/test.webp" width="20" height="20" alt=""/> **[Windows Portable Test](apps/test)**: Shows what Windows reports about the handheld, and tests its network and every button. Always installed.
 
-**Gaming**: games and their emulators on the handheld.
+**Gaming**, for your games:
 
-- <img src="portal/images/apps/rplay.webp" width="20" height="20" alt=""/> **[Remote Play](apps/rplay)**: Plays your PS4 and PS5 on the handheld: finds them on the network, registers, wakes and streams them.
-- <img src="portal/images/apps/datstat.webp" width="20" height="20" alt=""/> **[DatStation](apps/datstat)**: PlayStation knowledge on your handheld: a quiz against the clock, the consoles' history, system software versions, region codes, user guides and PS news.
-- <img src="portal/images/apps/upscale.webp" width="20" height="20" alt=""/> **[Upscale Boost](apps/upscale)**: HelixSR, the DLSS-like upscaler for AMD graphics, in your games: its build, deployed per game and set.
+- <img src="portal/images/apps/rplay.webp" width="20" height="20" alt=""/> **[Remote Play](apps/rplay)**: Plays your PS4 and PS5 on the handheld, over your home network.
+- <img src="portal/images/apps/datstat.webp" width="20" height="20" alt=""/> **[DatStation](apps/datstat)**: A PlayStation quiz, the history of the consoles, region codes and PS news.
+- <img src="portal/images/apps/upscale.webp" width="20" height="20" alt=""/> **[Upscale Boost](apps/upscale)**: Puts HelixSR, the DLSS-like upscaler for AMD graphics, in your games.
 - <img src="portal/images/apps/loader.webp" width="20" height="20" alt=""/> **[Game Loader](apps/loader)**: Plays your PS2, PSP, PS3, PS4, PS Vita and XBOX 360 games from one place.
+
+**Utilities**, for the handheld and what you plug into it:
+
+- <img src="portal/images/apps/hdcam.webp" width="20" height="20" alt=""/> **[USB HD Cam](apps/hdcam)**: Makes the PS5 HD Camera a webcam.
+- <img src="portal/images/apps/bios.webp" width="20" height="20" alt=""/> **[BIOS Reader](apps/bios)**: Shows the setup screens in a BIOS file, with the hidden menus. It only reads.
+- <img src="portal/images/apps/sftp.webp" width="20" height="20" alt=""/> **[sFTP Tools](apps/sftp)**: Moves files between the handheld and another computer, over SFTP.
+- <img src="portal/images/apps/smart.webp" width="20" height="20" alt=""/> **[Smart Screen](apps/smart)**: Shows the handheld's live values on a small Turzx USB screen.
+- <img src="portal/images/apps/support.webp" width="20" height="20" alt=""/> **[Support Checker](apps/support)**: Shows what the suite's apps need on your handheld.
+- <img src="portal/images/apps/hdcontrol.webp" width="20" height="20" alt=""/> **[HD Controller](apps/hdcontrol)**: Shows your DualSense's battery, updates its firmware and tests its buttons.
+- <img src="portal/images/apps/ssd.webp" width="20" height="20" alt=""/> **[SSD Check](apps/ssd)**: Shows the health, the hours and the speed of your SSD.
 
 ## Run it from the checkout
 
-Any Windows 10 or 11 PC will do, not only a handheld. With Python 3.12 (the version CI uses), in PowerShell at the root of
-the repository:
+Any PC with Windows 10 or 11 works, not only a handheld. You need Python 3.12, the version CI uses. Run this in
+PowerShell, at the root of the repository:
 
 ```powershell
 py -3.12 -m venv .venv-windows
 .venv-windows\Scripts\python.exe -m pip install -r requirements-dev.txt
-portal\run.ps1 --windowed        # the portal in a window; without --windowed: full screen
+portal\run.ps1 --windowed        # the portal in a window, or full screen without --windowed
 apps\test\run.ps1 --windowed     # an app, each the same way
 ```
 
@@ -62,15 +72,15 @@ apps\test\run.ps1 --windowed     # an app, each the same way
 
 ## The wiki
 
-How to install and use them: **[the wiki](https://robertotorino.github.io/windows-portable/)**.
+**[The wiki](https://robertotorino.github.io/windows-portable/)** says how to install and use the apps.
 
 ## License
 
 GPL-3.0-or-later ([LICENSE](LICENSE)). Each app keeps its own `LICENSE`. The icons and pictures were made with
-generative AI tools and edited by hand, and the music of the video tours with generative AI tools. The sounds were made
-without AI: the portal's intro sound by code, from arithmetic alone, and the portal's sound on a controller action and
-DatStation's quiz music by hand in Audacity. All are under the license of the folder they are in, like the code beside
-them.
+generative AI tools and edited by hand. The music of the video tours was made with generative AI tools. The sounds
+were made without AI. Code made the portal's intro sound, from arithmetic alone. The portal's sound on a controller
+action and DatStation's quiz music were made by hand in Audacity. All are under the license of the folder they are
+in, like the code beside them.
 
 ## Disclaimer
 

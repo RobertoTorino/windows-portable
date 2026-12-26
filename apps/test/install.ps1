@@ -55,7 +55,7 @@ function Install-Folder($new, $dir, $name) {
     # working directory (the window an older portal's update ran in) cannot be removed or renamed, and removing
     # it deleted the program and then failed. Then its contents move instead, and the folder stays.
     $running = Get-Process -ErrorAction SilentlyContinue |
-        Where-Object { $_.Path -and $_.Path.StartsWith("$dir\", [StringComparison]::OrdinalIgnoreCase) }
+        Where-Object { ([string]$_.Path).StartsWith("$dir\", [StringComparison]::OrdinalIgnoreCase) }
     if ($running) { Remove-IfThere $new; Die "$dir could not be replaced: close $name first." }
     $old = "$dir.old"
     try { Remove-IfThere $old } catch { $old = "$dir.old-" + [guid]::NewGuid().ToString('N').Substring(0, 8) }

@@ -8,12 +8,14 @@
 
 Plays your PS2, PSP, PS3, PS4, PS Vita and XBOX 360 games from one place.
 
-Made for the handheld in your hands: full screen, the controller moves the amber focus, B goes back, View (⧉) exits
-the app, and everything also works by touch. How to install and use it: [Game Loader in the wiki](https://robertotorino.github.io/windows-portable/apps/loader/).
+It is made for a handheld. It runs full screen, and everything also works by touch. The controller moves the amber
+focus, **B** goes back and **⧉** (View) exits the app.
+
+[Game Loader in the wiki](https://robertotorino.github.io/windows-portable/apps/loader/) says how to install and use it.
 
 ## Start it from the checkout
 
-From the repository's root, with the Windows venv (`.venv-windows`, see the root CLAUDE.md):
+From the repository's root, with the venv from the [suite's README](../../README.md#run-it-from-the-checkout):
 
 ```powershell
 apps\loader\run.ps1             # full screen

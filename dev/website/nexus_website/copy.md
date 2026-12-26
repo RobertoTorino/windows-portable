@@ -60,6 +60,7 @@ keyboard.
 
 - A tile for every app, on a tab for each category
 - One press to install, open or update an app
+- All your games at a press of RT
 - An amber banner as soon as an update is out
 - Every download checked against its checksum
 - The load and temperature of the CPU and GPU, live in the header

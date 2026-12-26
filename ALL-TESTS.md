@@ -4,7 +4,7 @@
 
 Every test of the suite, by test folder: the test file, the test, how many cases a parametrized test runs, the time it took when that was 0.1 s or more, and what it checks (its docstring's first sentence, else its name). `tools/all_tests.py` writes this page from the tests, and CI fails when it is not the list of the tests as they are. The cases and the times are of one local pytest run of each folder (`tools/all_tests.py --run`), without the container and package setup each CI job has first; a test added since has none yet.
 
-1933 test functions (1933 cases counting the parametrized ones) in 22 test folders, and 17 installer tests.
+1937 test functions (1937 cases counting the parametrized ones) in 22 test folders, and 17 installer tests.
 
 ## Summary
 
@@ -30,9 +30,9 @@ Every test of the suite, by test folder: the test file, the test, how many cases
 | [dev/sounds](#devsounds) | 2 | 22 |  |
 | [dev/textcheck](#devtextcheck) | 2 | 21 |  |
 | [dev/website](#devwebsite) | 2 | 27 |  |
-| [portal](#portal) | 7 | 97 |  |
-| [tools](#tools) | 41 | 258 |  |
-| **All** | | **1933** | **0 s** |
+| [portal](#portal) | 7 | 100 |  |
+| [tools](#tools) | 41 | 259 |  |
+| **All** | | **1937** | **0 s** |
 
 The pytest runs together take the time above. The rest of a local CI run is the setup of each job (a venv on Python 3.12 with the job's own packages, once per test folder) and the jobs that are not pytest: the installer tests, the repository's rules and the portal's zip. A push runs the jobs of what it changed, not all of them.
 
@@ -1780,7 +1780,7 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 
 ## portal
 
-97 tests in 7 files.
+100 tests in 7 files.
 
 | File | Test | Cases | Time | What it checks |
 |---|---|---|---|---|
@@ -1792,7 +1792,10 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 | `test_main_window.py` | `test_a_failed_install_says_so_and_changes_nothing` |  |  | A failed install says so and changes nothing. |
 | `test_main_window.py` | `test_an_update_and_a_reinstall_are_offered_with_y` |  |  | An update and a reinstall are offered with y. |
 | `test_main_window.py` | `test_a_opens_an_installed_app_detached` |  |  | A opens an installed app detached. |
-| `test_main_window.py` | `test_rt_opens_steam_where_it_is_installed` |  |  | RT Steam (owner, 30-10-2026: the game managers' Open Steam, now in the portal's bottom row): on every page while Steam is installed, by RT or a tap; without Steam no entry, and RT says why. |
+| `test_main_window.py` | `test_rt_opens_game_loader_where_it_is_installed` |  |  | RT Games: on every page while Game Loader is installed, by RT or a tap; without it no entry, and RT says why. |
+| `test_main_window.py` | `test_rt_says_when_game_loader_does_not_start` |  |  | Rt says when game loader does not start. |
+| `test_main_window.py` | `test_without_game_loader_in_the_portal_rt_only_says_so` |  |  | Without game loader in the portal rt only says so. |
+| `test_main_window.py` | `test_steams_button_says_when_steam_does_not_open` |  |  | Steams button says when steam does not open. |
 | `test_main_window.py` | `test_the_settings_page_has_no_xbox_menu_row` |  |  | The XBOX menu row is gone (owner, 07-11-2026: it was very slow, the XBOX app has to be ended and started again for each change); install.ps1 still offers it on a first install. |
 | `test_main_window.py` | `test_the_operating_mode_page_on_the_ally_x` |  |  | The ROG XBOX Ally X's operating mode (owner, 31-10-2026): a Settings row opens its page, a row per mode with its watts for the power source now; A sets the plan and the power mode; B goes back to Settings. |
 | `test_main_window.py` | `test_the_operating_mode_helper_writes_the_watts` |  |  | The helper (owner, 31-10-2026): installed from the Watt limits row with Windows' prompt, asked for the whole mode after the portal set its plan and power mode, its answer on the page. |
@@ -1884,7 +1887,7 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 
 ## tools
 
-258 tests in 41 files.
+259 tests in 41 files.
 
 | File | Test | Cases | Time | What it checks |
 |---|---|---|---|---|
@@ -2023,6 +2026,7 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 | `test_layout.py` | `test_every_app_has_a_package_and_images_at_its_root` |  |  | Every app has a package and images at its root. |
 | `test_layout.py` | `test_every_app_has_an_installer_at_its_root` |  |  | Every app has an installer at its root. |
 | `test_layout.py` | `test_installers_take_the_standard_options_and_refuse_root` |  |  | --no-desktop-shortcut, --uninstall, --uninstall --purge, --help; run as your own user, not with sudo (on Windows: not as administrator). |
+| `test_layout.py` | `test_installers_read_a_programs_path_once` |  |  | Which programs run is asked while they start and end. |
 | `test_layout.py` | `test_installers_upgrade_the_python_packages` |  |  | pip install -r with --upgrade: installing again brings each package to the newest version its requirements allow, a security fix within the range included (owner's decision, 13-10-2026). |
 | `test_layout.py` | `test_every_suite_names_its_system` |  |  | Every suite names its system. |
 | `test_layout.py` | `test_the_suites_tags_never_mix` |  |  | At most one suite has plain tags; every other has a TAG_PREFIX of its own, and no app of the plain suite starts with one, so a tag names one suite. |

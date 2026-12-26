@@ -3,7 +3,7 @@
 the focused app and its pills (A Install or Open, Y Update), a banner on the tabs' line while a newer portal is out
 (Y updates the portal then, owner 01-11-2026), X for the app's details (and Remove there), Menu for
 the Settings page (the portal's own update and the settings), B back, View to exit (core's buttons, owner 29-10-2026), RT
-Steam's library where Steam is installed (owner, 30-10-2026: out of the game managers, into the portal). An install downloads the app's release in the
+Game Loader where it is installed (Steam has its button beside the tabs). An install downloads the app's release in the
 background, checks it and runs its install.ps1 in a PowerShell window; the portal waits for that window's exit
 status. Beside the tabs, buttons that start Steam, the XBOX app, Armoury Crate and Command Center; the top dragged
 toward another screen moves the portal there (owner, 07-11-2026). Direction D's portal screen (the owner's,
@@ -60,7 +60,10 @@ TAB_KEY = "window/tab"          # the settings: the tab shown last
 SOUND_OFF_KEY = "look/sound_off"   # the suite's: when Sound was switched off (time.time()), on again after a restart
 SOUND_MS = 2_000                # how often the portal reads where Windows plays the sound (5 ms a read on the Ally X)
 NOTICE_MS = 8_000               # how long a Windows notification shows
-STEAM_MISSING = "Steam is not installed on this device: install it from store.steampowered.com, then RT opens it."
+LOADER = "loader"               # Game Loader's key in apps.toml: RT opens it
+LOADER_MISSING = "Game Loader is not installed: press A on its tile to install it, then RT opens it."
+LOADER_BUSY = "Game Loader is being installed or updated: RT opens it when that is done."
+STEAM_MISSING = "Steam is not installed on this device: install it from store.steampowered.com, then this button opens it."
 ONE_SCREEN = "There is one screen: attach a TV or a monitor, then LT moves the portal to it."
 DRAG_PX = 120                   # a drag of the portal's top this far (or let go on another screen) moves it
 NOT_HERE = "{name} is not on this device."
@@ -414,7 +417,7 @@ class MainWindow(PortableWindow):
         self.bind("previous", lambda: self.tabs.step(-1))
         self.bind("next", lambda: self.tabs.step(1))
         self.bind("menu", self.show_suite)
-        self.bind("rt", self.steam_action)
+        self.bind("rt", self.games_action)
         self.bind("lt", self.screen_action)
         self.back.connect(self.on_back)
         app = QGuiApplication.instance()
@@ -1005,13 +1008,13 @@ class MainWindow(PortableWindow):
 
     def update_legend(self) -> None:
         """The page's buttons, LT Screen with a second screen (and the keyboard's Win + Shift + an arrow at the
-        left), RT Steam where Steam is installed, R3 the touch keyboard, then core's B Back (on Details and Suite, and from the strip to its
+        left), RT Games where Game Loader is installed, R3 the touch keyboard, then core's B Back (on Details and Suite, and from the strip to its
         tile) and View Exit; while the exit question is asked, its answers."""
         if not hasattr(self, "legend") or not hasattr(self, "stack"):
             return
         self.show_banner()
         screens = len(QGuiApplication.screens()) > 1
-        triggers = [*([("LT", "Screen")] if screens else []), *([("RT", "Steam")] if self.steam_here() else []),
+        triggers = [*([("LT", "Screen")] if screens else []), *([("RT", "Games")] if self.loader_here() else []),
                     KEYBOARD]                       # R3 and a keyboard drawn: Windows' touch keyboard (owner)
         keys = SCREEN_KEYS if screens and not self.close_asked else None
         if self.close_asked:
@@ -1040,9 +1043,24 @@ class MainWindow(PortableWindow):
             self.legend.set_items([("A", "Change"), *([("Y", self.suite_pane.action)] if self.suite_pane.action
                                                       else []), *triggers, *self.common_items(True)], keys)
 
+    def loader_here(self) -> bool:
+        entry = self.by_key.get(LOADER)
+        return entry is not None and bool(entry.launch) and is_installed(entry)
+
+    def games_action(self) -> None:
+        """RT (or a tap on RT Games): Game Loader, opened as its tile opens it, from every page. Without it the line
+        under the app says so. While its own update runs it is not opened: the installer replaces its files."""
+        if not self.loader_here():
+            self.say(self.current_key, LOADER_MISSING)
+        elif self.busy_text(LOADER):
+            self.say(self.current_key, LOADER_BUSY)
+        else:
+            self.say(self.current_key, "Opening Game Loader…")
+            self.open_app(LOADER)                       # its own line instead when it does not start
+
     def steam_action(self) -> None:
-        """RT (or a tap on RT Steam): Steam's library in Big Picture, Steam started first when it does not run (owner,
-        30-10-2026: the game managers' Open Steam, now the suite's). Without Steam the line under the app says so."""
+        """Steam's button on the tabs' line: Steam's library in Big Picture, Steam started first when it does not run.
+        Without Steam the line under the app says so."""
         if not self.steam_here():
             self.say(self.current_key, STEAM_MISSING)
             self.refresh()
@@ -1058,7 +1076,7 @@ class MainWindow(PortableWindow):
         self.refresh()
 
     def launch_action(self, key: str) -> None:
-        """A button on the tabs' line (owner, 07-11-2026): Steam as RT opens it, XBOX mode ↔ Desktop as the Settings
+        """A button on the tabs' line (owner, 07-11-2026): Steam's library, XBOX mode ↔ Desktop as the Settings
         page's row, the XBOX app and Armoury Crate as the Start menu starts them, Command Center by its keyboard
         shortcut; one that is not on this device says so on the line under the app."""
         if key == launchers.STEAM:

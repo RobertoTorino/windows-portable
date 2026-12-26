@@ -6,31 +6,34 @@
 
 # Remote Play
 
-Plays your PS4 and PS5 on the handheld over the home network: finds them, registers the handheld with them, wakes
-them and streams them full screen, the handheld's controls as the console's controller. The BC250 Bazzite Suite's
-Console Link made for the handheld.
+Remote Play plays your PS4 and PS5 on the handheld, over your home network. It finds them, wakes them and streams
+them full screen. The handheld's controls are the console's controller. It is the BC250 Bazzite Suite's Console
+Link, made for the handheld.
 
-Made for the handheld in your hands: full screen, the controller moves the amber focus, B goes back, View (⧉) exits
-the app, and everything also works by touch. How to install and use it: [Remote Play in the wiki](https://robertotorino.github.io/windows-portable/apps/rplay/).
+It is made for a handheld. It runs full screen, and everything also works by touch. The controller moves the amber
+focus, **B** goes back and **⧉** (View) exits the app.
+
+[Remote Play in the wiki](https://robertotorino.github.io/windows-portable/apps/rplay/) says how to install and use it.
 
 ## Start it from the checkout
 
-From the repository's root, with the Windows venv (`.venv-windows`, see the root CLAUDE.md):
+From the repository's root, with the venv from the [suite's README](../../README.md#run-it-from-the-checkout):
 
 ```powershell
 apps\rplay\run.ps1             # full screen
 apps\rplay\run.ps1 --windowed  # in a window
 ```
 
-The settings are in `%APPDATA%\windows-portable-suite\windows-portable-rplay.ini`, the log, the registered
-consoles (`consoles.json`), the history and the streams' statistics in
+The settings are in `%APPDATA%\windows-portable-suite\windows-portable-rplay.ini`. The log, the registered
+consoles (`consoles.json`), the history and the streams' statistics are in
 `%LOCALAPPDATA%\windows-portable-suite\windows-portable-rplay\`.
 
 ## The native core and SDL3, for the stream
 
-The stream needs the app's native core (`native/`, Console Link's in Rust, with FFmpeg linked in for the video)
-and SDL3 (the controllers). Searching, registering and the test session work without them. A release brings both;
-from the checkout, once, in Git Bash at the repository's root:
+The stream needs two parts. The app's native core (`native/`) is Console Link's in Rust, with FFmpeg linked in for
+the video. SDL3 reads the controllers. Searching, registering and the test session work without them.
+
+A release brings both. For the checkout, run this once, in Git Bash at the repository's root:
 
 ```bash
 winget install MSYS2.MSYS2 Rustlang.Rustup                          # MSYS2 in C:\msys64, and rustup
@@ -39,17 +42,25 @@ PATH="$PWD/.venv-windows/Scripts:$PATH" bash tools/build_native.sh rplay --setup
 .venv-windows/Scripts/python.exe tools/build_release.py --binaries rplay   # SDL3.dll
 ```
 
-`--setup` installs MSYS2's MINGW64 compiler, make, pkg-config and nasm, and Rust's `stable-x86_64-pc-windows-gnu`
-toolchain (the GNU one, whose C runtime is MINGW64's); then FFmpeg is built once from its pinned sources
-(`native/ffmpeg/build.sh`, into `%LOCALAPPDATA%\windows-portable-suite\build\`), the module with maturin, and its
-wheel installed in the venv. Run it again after a change to `native/` (`--setup` only the first time).
+The script does this:
+
+1. `--setup` installs MSYS2's MINGW64 compiler, make, pkg-config and nasm. It also installs Rust's
+   `stable-x86_64-pc-windows-gnu` toolchain, which uses the C runtime of MINGW64.
+2. It builds FFmpeg once from its pinned sources with `native/ffmpeg/build.sh`, into
+   `%LOCALAPPDATA%\windows-portable-suite\build\`.
+3. It builds the module with maturin and installs its wheel in the venv.
+
+Run it again after a change to `native/`, without `--setup`.
 
 ## License
 
-AGPL-3.0, see [LICENSE](LICENSE). The protocol code is ported from [chiaki-ng](https://github.com/streetpea/chiaki-ng)
-(AGPL-3.0-only with an OpenSSL exception), through the BC250 Bazzite Suite's Console Link; those files keep that
-license. They are the files marked `SPDX-License-Identifier: AGPL-3.0-only`, modified from chiaki-ng's code (ported
-to Python and Rust from 12-10-2026 on); the code and tests call chiaki-ng "the reference". The app's own files are
-AGPL-3.0-or-later. The native core links [FFmpeg](https://ffmpeg.org) statically, LGPL-2.1-or-later (see
-[native/ffmpeg/COPYING.LGPLv2.1](native/ffmpeg/COPYING.LGPLv2.1)), built from its own sources by
-`native/ffmpeg/build.sh`; the release carries [SDL](https://libsdl.org) 3 (Zlib), pinned in `binaries.toml`.
+AGPL-3.0, see [LICENSE](LICENSE). The app's own files are AGPL-3.0-or-later.
+
+The protocol code is ported from [chiaki-ng](https://github.com/streetpea/chiaki-ng), through the BC250 Bazzite
+Suite's Console Link. chiaki-ng is AGPL-3.0-only with an OpenSSL exception, and the ported files keep that license.
+They are marked `SPDX-License-Identifier: AGPL-3.0-only`. They were modified from chiaki-ng's code, and ported to
+Python and Rust from 12-10-2026 on. The code and the tests call chiaki-ng "the reference".
+
+The native core links [FFmpeg](https://ffmpeg.org) statically. It is LGPL-2.1-or-later, see
+[native/ffmpeg/COPYING.LGPLv2.1](native/ffmpeg/COPYING.LGPLv2.1), and `native/ffmpeg/build.sh` builds it from its
+own sources. The release brings [SDL](https://libsdl.org) 3 (Zlib), pinned in `binaries.toml`.

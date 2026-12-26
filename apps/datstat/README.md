@@ -6,26 +6,33 @@
 
 # DatStation
 
-PlayStation knowledge on your handheld: a quiz against the clock, the consoles' history, system software versions, region codes, user guides and PS news.
+DatStation brings PlayStation knowledge to your handheld. It has:
 
-The PlayStation knowledge part of the [DatStation](https://github.com/RobertoTorino/DatStation) Android app, as
-the BC250 Bazzite Suite's Bazzite DatStation has it: a front page of tiles that opens a PlayStation quiz against the
-clock, the history of every PlayStation console, every system software release, the region codes explained, Sony's
-user guides and the latest PlayStation news, and keeps your quiz scores and trophies.
+- A quiz against the clock, with your scores and trophies
+- The history of every PlayStation console
+- Every system software release
+- The region codes, explained
+- Sony's user guides
+- The latest PlayStation news
 
-Made for the handheld in your hands: full screen, the controller moves the amber focus, B goes back, View (⧉) exits
-the app, and everything also works by touch. How to install and use it: [DatStation in the wiki](https://robertotorino.github.io/windows-portable/apps/datstat/).
+It is the PlayStation knowledge part of the [DatStation](https://github.com/RobertoTorino/DatStation) app for
+Android. The BC250 Bazzite Suite has the same app as Bazzite DatStation.
+
+It is made for a handheld. It runs full screen, and everything also works by touch. The controller moves the amber
+focus, **B** goes back and **⧉** (View) exits the app.
+
+[DatStation in the wiki](https://robertotorino.github.io/windows-portable/apps/datstat/) says how to install and use it.
 
 ## Start it from the checkout
 
-From the repository's root, with the Windows venv (`.venv-windows`, see the root CLAUDE.md):
+From the repository's root, with the venv from the [suite's README](../../README.md#run-it-from-the-checkout):
 
 ```powershell
 apps\datstat\run.ps1             # full screen
 apps\datstat\run.ps1 --windowed  # in a window
 ```
 
-The settings are in `%APPDATA%\windows-portable-suite\windows-portable-datstat.ini`, the quiz scores and the log in
+The settings are in `%APPDATA%\windows-portable-suite\windows-portable-datstat.ini`. The quiz scores and the log are in
 `%LOCALAPPDATA%\windows-portable-suite\windows-portable-datstat\`.
 
 ## License

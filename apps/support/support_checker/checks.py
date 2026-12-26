@@ -153,7 +153,7 @@ TOOLS = (
          {"loader": "required"},
          "Windows 11 brings it; Windows 10's tar cannot unpack a .7z."),
     Tool("steam", "Steam",
-         "Valve's Steam. Remote Play can be started from it, and the portal's RT opens it.",
+         "Valve's Steam. Remote Play can be started from it, and the portal has a button that opens it.",
          {"rplay": "optional", PORTAL: "optional"},
          "Install it from https://store.steampowered.com/about/, and start it once."),
     Tool("xbox", "XBOX app",

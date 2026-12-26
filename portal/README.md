@@ -6,18 +6,28 @@
 
 # Windows Portable Suite
 
-The portal of the **Windows Portable Suite**: it installs, updates, opens and removes the suite's apps on a Windows
-handheld (first the ASUS ROG XBOX Ally X), each from its own GitHub release, checked against the checksum the
-portal carries. Windows Portable Test is always installed with the portal and listed first.
+This is the portal of the **Windows Portable Suite**. It installs, updates, opens and removes the suite's apps on a
+Windows handheld, first the ASUS ROG XBOX Ally X. Each app comes from its own GitHub release, checked against the
+checksum the portal has. Windows Portable Test is always installed with the portal and listed first.
 
-It opens with a short intro, about three seconds, with the suite's name and its sound; any button, key or tap
-skips it. After it, music plays quietly while the portal is in front: the portal's own track or one of yours, or
-none (Music on the Settings page).
+The portal opens with an intro of about three seconds, with the suite's name and its sound. Any button, key or tap
+skips it. After it, music plays quietly while the portal is in front. That is the portal's own track, one of yours
+or none. Choose it with Music on the Settings page.
 
-Made for the handheld in your hands: full screen, the apps as tiles under tabs (LB and RB change the tab), the amber
-focus moved by the d-pad, A to install or open the focused app, Y to update it, X for its details (and Remove there),
-☰ (the Menu button) for the Settings page (the portal's own update and its settings), B to go back, View (⧉) to exit,
-each in the row at the bottom too. Every tile and entry also works by touch.
+The portal is made for a handheld. It runs full screen, with the apps as tiles under tabs. Every tile and every
+entry in the row at the bottom also works by touch.
+
+| Button | What it does |
+|---|---|
+| D-pad | Move the amber focus |
+| LB, RB | Change the tab |
+| A | Install or open the app |
+| Y | Update the app |
+| X | The app's details, with Remove |
+| RT | Open Game Loader with your games |
+| ☰ (Menu) | The Settings page, with the portal's own update |
+| B | Go back |
+| ⧉ (View) | Exit |
 
 ## Install it
 
@@ -31,39 +41,44 @@ Expand-Archive wp-portal-v<x.y.z>.zip . -Force
 powershell -ExecutionPolicy Bypass -File wp-portal-v<x.y.z>\install.ps1
 ```
 
-Once it is installed, the installer asks whether to remove the download (the zip, its `SHA256SUMS` and the unpacked
-folder): a second download would otherwise be saved as `SHA256SUMS (1)` beside the old one.
+Afterward the installer asks whether to remove the download. That is the zip, its `SHA256SUMS` and the unpacked
+folder. Say yes, or the next download gets the name `SHA256SUMS (1)`.
 
-It installs for your own user, not as administrator: the program in
-`%LOCALAPPDATA%\windows-portable-suite\portal\app`, a Start-menu entry in the Windows Portable Suite folder and a
-Desktop shortcut, and Windows Portable Test from the bundled release through its own installer. The apps the portal
-installs, Windows Portable Test too, get a Start-menu entry and no Desktop shortcut: you start them from the portal. Python and Qt come
-with the program, so there is nothing else to install. The program is not signed, so Windows may ask once whether to
-run it.
+It installs for your own user, not as administrator:
+
+- The program, in `%LOCALAPPDATA%\windows-portable-suite\portal\app`
+- A Start-menu entry in the Windows Portable Suite folder, and a Desktop shortcut
+- Windows Portable Test, from the release that comes with the portal, through its own installer
+
+The apps that the portal installs get a Start-menu entry and no Desktop shortcut, because you start them from the
+portal. Python and Qt come with the program, so there is nothing else to install. The program is not signed, so
+Windows may ask once whether to run it.
 
 | Option | |
 |---|---|
-| `--no-desktop-shortcut` | the portal's Start-menu entry only, no Desktop shortcut |
-| `--uninstall` | remove the portal and Windows Portable Test; the other apps stay (it names them); the settings, the log and the records stay |
-| `--uninstall --all` | the whole suite: every app the portal installed too |
-| `--uninstall --purge` | also remove the settings, the log, the records and the extracted releases |
+| `--no-desktop-shortcut` | The portal's Start-menu entry only, no Desktop shortcut |
+| `--uninstall` | Remove the portal and Windows Portable Test. The other apps stay, and the installer names them. The settings, the log and the records stay too. |
+| `--uninstall --all` | Remove the whole suite, with every app the portal installed |
+| `--uninstall --purge` | Also remove the settings, the log, the records and the extracted releases |
 
-The apps the portal installs go through their own installers, each from the release its `apps.toml` pins
-(`%LOCALAPPDATA%\windows-portable-suite\portal\releases\<tag>\`, kept for the uninstaller), and are recorded in
-`installed.json` beside them. The portal's log is `portal.log` there; its settings are in
-`%APPDATA%\windows-portable-suite\portal.ini`.
+Each app goes through its own installer, from the release that `apps.toml` pins. The portal's files are:
+
+- `%LOCALAPPDATA%\windows-portable-suite\portal\releases\<tag>\`, the releases, kept for the uninstaller
+- `installed.json` beside them, the record of the installed apps
+- `portal.log` there too, the log
+- `%APPDATA%\windows-portable-suite\portal.ini`, the settings
 
 ## Start it from the checkout
 
-From the repository's root, with the Windows venv (`.venv-windows`, see the root CLAUDE.md):
+From the repository's root, with the venv from the [suite's README](../README.md#run-it-from-the-checkout):
 
 ```powershell
 portal\run.ps1             # full screen
 portal\run.ps1 --windowed  # in a window
 ```
 
-From the checkout the portal installs the apps its `apps.toml` pins from their GitHub releases, as the installed
-portal does; it cannot update itself (there is no installed program to replace).
+From the checkout, the portal installs the apps that its `apps.toml` pins from their GitHub releases, as the
+installed portal does. It cannot update itself, because there is no installed program to replace.
 
 ## License
 

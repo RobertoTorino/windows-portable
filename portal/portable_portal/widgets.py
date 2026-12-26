@@ -394,8 +394,8 @@ class SuitePane(Pane):
                      "other screen, with a finger or the mouse, and it moves there, as LT does.")
         parts += ["Every setting is kept for the next start.",
                   "The buttons at the bottom: A changes the setting with the focus. Y looks for a newer portal on "
-                  "GitHub (Check again), or downloads and installs it (Update to x.y.z). RT starts Steam's library in "
-                  "Big Picture, Steam first when it does not run (where Steam is installed). R3 (the right stick "
+                  "GitHub (Check again), or downloads and installs it (Update to x.y.z). RT opens "
+                  "Game Loader with your games (where it is installed). R3 (the right stick "
                   "pressed) shows Windows' touch keyboard, or hides it. Menu (☰) shows this. B "
                   "goes back to the tiles. View (⧉) exits the portal."]
         self.info.info = "\n\n".join(parts)

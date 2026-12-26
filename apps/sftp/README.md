@@ -8,19 +8,21 @@
 
 Moves files to and from another computer over SFTP, and starts or stops its SSH server.
 
-Made for the handheld in your hands: full screen, the controller moves the amber focus, B goes back, View (⧉) exits
-the app, and everything also works by touch. How to install and use it: [sFTP Tools in the wiki](https://robertotorino.github.io/windows-portable/apps/sftp/).
+It is made for a handheld. It runs full screen, and everything also works by touch. The controller moves the amber
+focus, **B** goes back and **⧉** (View) exits the app.
+
+[sFTP Tools in the wiki](https://robertotorino.github.io/windows-portable/apps/sftp/) says how to install and use it.
 
 ## Start it from the checkout
 
-From the repository's root, with the Windows venv (`.venv-windows`, see the root CLAUDE.md):
+From the repository's root, with the venv from the [suite's README](../../README.md#run-it-from-the-checkout):
 
 ```powershell
 apps\sftp\run.ps1             # full screen
 apps\sftp\run.ps1 --windowed  # in a window
 ```
 
-The settings are in `%APPDATA%\windows-portable-suite\windows-portable-sftp.ini`, the log in `%LOCALAPPDATA%\windows-portable-suite\windows-portable-sftp\`.
+The settings are in `%APPDATA%\windows-portable-suite\windows-portable-sftp.ini`. The log is in `%LOCALAPPDATA%\windows-portable-suite\windows-portable-sftp\`.
 
 ## License
 

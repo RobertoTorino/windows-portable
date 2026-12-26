@@ -10,8 +10,9 @@ stays out of sight.
 It plays PS2 games with PCSX2, PSP games with PPSSPP, PS3 games with RPCS3, PS4 games with shadPS4, PS Vita games
 with Vita3K and XBOX 360 games with Xenia.
 
-Game Loader is on the [portal](../portal.md)'s **Gaming** tab. **A** on its tile installs it, and then opens it. It is
-also in the Start menu, in the **Windows Portable Suite** folder. It opens full screen.
+Game Loader is on the [portal](../portal.md)'s **Gaming** tab. **A** on its tile installs it, and then opens it. From
+then on, **RT** in the portal opens it from every page. It is also in the Start menu, in the **Windows Portable Suite**
+folder. It opens full screen.
 
 ## What you need
 

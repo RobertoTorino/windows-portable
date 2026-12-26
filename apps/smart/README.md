@@ -8,19 +8,21 @@
 
 Your handheld's live values on a Turzx USB screen, such as the Turing Smart Screen 3.5 inch, in your look.
 
-Made for the handheld in your hands: full screen, the controller moves the amber focus, B goes back, View (⧉) exits
-the app, and everything also works by touch. How to install and use it: [Smart Screen in the wiki](https://robertotorino.github.io/windows-portable/apps/smart/).
+It is made for a handheld. It runs full screen, and everything also works by touch. The controller moves the amber
+focus, **B** goes back and **⧉** (View) exits the app.
+
+[Smart Screen in the wiki](https://robertotorino.github.io/windows-portable/apps/smart/) says how to install and use it.
 
 ## Start it from the checkout
 
-From the repository's root, with the Windows venv (`.venv-windows`, see the root CLAUDE.md):
+From the repository's root, with the venv from the [suite's README](../../README.md#run-it-from-the-checkout):
 
 ```powershell
 apps\smart\run.ps1             # full screen
 apps\smart\run.ps1 --windowed  # in a window
 ```
 
-The settings are in `%APPDATA%\windows-portable-suite\windows-portable-smart.ini`, the log in `%LOCALAPPDATA%\windows-portable-suite\windows-portable-smart\`.
+The settings are in `%APPDATA%\windows-portable-suite\windows-portable-smart.ini`. The log is in `%LOCALAPPDATA%\windows-portable-suite\windows-portable-smart\`.
 
 ## License
 

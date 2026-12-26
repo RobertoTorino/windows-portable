@@ -272,29 +272,70 @@ def test_a_opens_an_installed_app_detached(world, qapp):
     assert world.terminal.lines == []
 
 
-def test_rt_opens_steam_where_it_is_installed(world, qapp):
-    """RT Steam (owner, 30-10-2026: the game managers' Open Steam, now in the portal's bottom row): on every page
-    while Steam is installed, by RT or a tap; without Steam no entry, and RT says why."""
-    opened, here = [], [True]
-    window = world.make(steam_here=lambda: here[0], open_steam=opened.append)
-    assert ("RT", "Steam") in window.legend.items and window.legend.items[-1] == (VIEW, "Exit")
+def with_loader(world, tmp_path) -> Path:
+    """Game Loader among the world's apps; its program, which is not there yet."""
+    program = tmp_path / "Local" / "windows-portable-suite" / "windows-portable-loader" / "app" / "X.exe"
+    detect = r"%LOCALAPPDATA%\windows-portable-suite\windows-portable-loader\app\X.exe"
+    world.entries.append(AppEntry(key="loader", name="Windows Portable Game Loader", summary="Games.",
+                                  tag="wp-loader-v0.1.0", category="gaming",
+                                  install=("powershell -File install.ps1",),
+                                  uninstall=("powershell -File install.ps1 --uninstall",),
+                                  detect=(detect,), launch=(("Open", detect),)))
+    return program
+
+
+def test_rt_opens_game_loader_where_it_is_installed(world, tmp_path):
+    """RT Games: on every page while Game Loader is installed, by RT or a tap; without it no entry, and RT says why."""
+    program = with_loader(world, tmp_path)
+    window = world.make()
+    assert "RT" not in [button for button, _ in window.legend.items]
     window.on_action("rt")
-    assert opened == [steam.OPEN_URL] and window.app_pane.status.text() == "Opening Steam…"
-    window.legend._tapped("RT")
-    assert opened == [steam.OPEN_URL] * 2
-    window.on_action("menu")
-    assert ("RT", "Steam") in window.legend.items                 # the Settings page too
-    window.on_action("back")
-    here[0] = False
+    assert world.launched == [] and window.app_pane.status.text() == mw.LOADER_MISSING
+    program.parent.mkdir(parents=True)
+    program.write_bytes(b"x")
     window.refresh()
-    assert ("RT", "Steam") not in window.legend.items
+    assert ("RT", "Games") in window.legend.items and window.legend.items[-1] == (VIEW, "Exit")
     window.on_action("rt")
-    assert opened == [steam.OPEN_URL] * 2 and window.app_pane.status.text() == mw.STEAM_MISSING
+    assert world.launched == [[str(program)]] and window.app_pane.status.text() == "Opening Game Loader…"
+    window.legend._tapped("RT")
+    assert len(world.launched) == 2
+    window.on_action("menu")
+    assert ("RT", "Games") in window.legend.items                 # the Settings page too
+    window.on_action("rt")
+    assert len(world.launched) == 3
+    window.busy_text = lambda key: "Installing…" if key == "loader" else ""      # its files are being replaced
+    window.games_action()
+    assert len(world.launched) == 3 and window.message == mw.LOADER_BUSY
+
+
+def test_rt_says_when_game_loader_does_not_start(world, tmp_path):
+    program = with_loader(world, tmp_path)
+    program.parent.mkdir(parents=True)
+    program.write_bytes(b"x")
+    window = world.make()
+
+    def fails(argv):
+        raise OSError("no such program")
+    window.launch = fails
+    window.on_action("rt")
+    assert "could not be started: no such program" in window.message
+
+
+def test_without_game_loader_in_the_portal_rt_only_says_so(world):
+    window = world.make()                                         # an apps.toml without it
+    window.on_action("rt")
+    assert world.launched == [] and window.message == mw.LOADER_MISSING
+
+
+def test_steams_button_says_when_steam_does_not_open(world):
+    window = world.make()                                         # no Steam here
+    window.launch_action("steam")
+    assert window.app_pane.status.text() == mw.STEAM_MISSING
 
     def fails(url):
-        raise FileNotFoundError(2, "The system cannot find the file specified")
-    window = world.make(steam_here=lambda: True, open_steam=fails)
-    window.on_action("rt")
+        raise OSError(2, "The system cannot find the file specified")
+    window.steam_here, window.open_steam = (lambda: True), fails
+    window.launch_action("steam")
     assert window.app_pane.status.text() == "Steam could not be opened: The system cannot find the file specified"
 
 
@@ -1266,10 +1307,10 @@ def test_lt_moves_the_portal_with_a_second_screen(world, qapp, monkeypatch):
     assert len(moves) == 3
     left, _, right, _ = window.margins()
     window.on_back()                                                # the widest row: a tile's, with Y and RT
-    window.steam_here = lambda: True
+    window.loader_here = lambda: True
     window.app_pane.other = "Update"
     window.update_legend()
-    assert ("Y", "Update") in window.legend.items and ("RT", "Steam") in window.legend.items
+    assert ("Y", "Update") in window.legend.items and ("RT", "Games") in window.legend.items
     window.show()                                                   # laid out as on the screen
     qapp.processEvents()
     assert 1000 < window.legend.sizeHint().width() <= 1280 - left - right  # it fits the Ally's 1280 x 720
@@ -1433,7 +1474,7 @@ def test_the_tabs_line_starts_steam_xbox_armoury_crate_and_command_center(world,
     buttons["xbox"].activated.emit()                                # a tap
     assert world.started == ["Microsoft.GamingApp_8wekyb3d8bbwe!Microsoft.Xbox.App"]
     assert window.app_pane.status.text() == "Starting XBOX…"
-    buttons["steam"].activated.emit()                               # as RT
+    buttons["steam"].activated.emit()                               # its library
     assert opened == [steam.OPEN_URL]
     window.on_action("up")                                          # from the first tile up to the line
     assert isinstance(window.focusWidget(), mw.LaunchButton)

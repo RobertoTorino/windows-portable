@@ -12,7 +12,7 @@ This video takes you through the portal in two minutes. The focus moves as the c
 <figure markdown>
 <video class="board-video" controls playsinline preload="metadata" poster="../images/portal/portal-tour-poster.webp">
   <source src="../videos/portal-tour.mp4" type="video/mp4">
-  Your browser cannot play this video; <a href="../videos/portal-tour.mp4">download it</a> instead.
+  Your browser cannot play this video. You can <a href="../videos/portal-tour.mp4">download it</a>.
 </video>
 <figcaption>The portal (2 minutes, with music)</figcaption>
 </figure>

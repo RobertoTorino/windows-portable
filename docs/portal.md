@@ -46,7 +46,7 @@ The strip under the tiles shows the focused app's name, its versions and what it
 | ☰ (Menu) | The Settings page. On that page, it shows what the settings do. |
 | D-pad up from the top row | The buttons beside the tabs: Steam, XBOX, Armoury Crate, Command Center (**A Start**) |
 | LT | The portal to the next screen, with a second screen attached |
-| RT | Steam's library, in Big Picture mode, when Steam is installed |
+| RT | Game Loader with your games, when it is installed |
 | R3 (the right stick pressed) | Shows or hides Windows' touch keyboard. The row at the bottom shows **R3** with a keyboard symbol (⌨). |
 | B | Back from a page to the tiles. On a tile it does nothing. |
 | ⧉ (View) | Exit the portal, after its question |
@@ -57,7 +57,7 @@ The row at the bottom lists every action with its button, for the focused app:
 - **X Details**
 - **Y Update**
 - **☰ Settings**
-- **RT Steam**
+- **RT Games**
 - **⧉ Exit**
 
 Every tile works by touch, and so does the row. A tap on an entry does what the button does. On a keyboard, the arrow
@@ -72,7 +72,7 @@ Beside the tabs are five icons:
 
 | Icon | What it does |
 |---|---|
-| Steam | Opens Steam's library in Big Picture mode, as **RT** does (below) |
+| Steam | Opens Steam's library in Big Picture mode. When Steam is not running, it starts first, and the library opens once Steam has signed in. |
 | XBOX | Starts the XBOX app |
 | XBOX mode ↔ Desktop (a screen, two arrows) | Switches between XBOX mode and the desktop, either way, as **Win + F11** and the Settings page's row do |
 | Armoury Crate | Starts Armoury Crate SE on the ROG Ally and the ROG XBOX Ally, and Armoury Crate on an ASUS laptop |
@@ -99,12 +99,11 @@ shortcut once:
 
 Until then, the icon presses the keys and nothing opens. The line under the app reminds you.
 
-### RT Steam
+## RT Games
 
-**RT Steam** is in the row at the bottom of every page. It opens Steam's library in Big Picture mode. When Steam is
-not running, the portal starts it first. The library then opens once Steam has signed in.
+**RT Games** is in the row at the bottom of every page. It opens [Game Loader](apps/loader.md) with all your games.
 
-Pull RT past halfway, or tap the entry. Without Steam on the device the entry is not there.
+Pull RT past halfway, or tap the entry. The entry is there once Game Loader is installed.
 
 ## Installing and updating an app
 
@@ -178,7 +177,7 @@ There are three special cases:
 The status line at the top right shows:
 
 - The weather, when a location is set, such as **Amsterdam ☁ 9°**. The portal looks it up again every 15 minutes.
-- The date and the time, as the Clock settings say (**01:14 CET**, **1:14:32 AM UTC**).
+- The date and the time, as the Clock settings say, such as **01:14 CET** or **1:14:32 AM UTC**.
 - **Suite x.y.z available**, while there is a newer suite.
 
 The line under it shows the CPU and the GPU live, each with its load and its temperature, such as **CPU 12% 48°** and
@@ -234,7 +233,7 @@ the icon. It shows:
 | PC screen only | **A** has Windows show its picture on the handheld's screen only, with the sound on its speakers. The name is the one **Win + P** uses (see below). |
 | Duplicate | **A** has Windows show the same picture on both screens, also in XBOX mode. The sound goes to the second screen. |
 | Extend | **A** has Windows use both screens, the second one beside the handheld's. XBOX mode stays on the main screen, the handheld's. |
-| Second screen only | **A** has Windows show its picture on the second screen only (a TV or a monitor). XBOX mode, the portal, the games and the sound are then all there. The handheld's screen goes dark. |
+| Second screen only | **A** has Windows show its picture on the second screen only, a TV or a monitor. XBOX mode, the portal, the games and the sound are then all there. The handheld's screen goes dark. |
 | Screen | The screen the portal is on, **PC screen** (the handheld's own) or **Other screen**. It shows only with a second screen attached, such as a TV or a monitor. **A**, or **LT** on any page, moves the portal to the next screen (see below). |
 
 **Your own music** goes in the folder `%LOCALAPPDATA%\windows-portable-suite\music`, which the portal makes. Paste that

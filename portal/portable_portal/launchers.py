@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The programs the portal starts from its tabs' line (owner, 07-11-2026: "buttons in the top row to start Steam,
-XBOX, Armoury Crate and Command Center"): Steam through the window's own Steam action (RT), the others as Windows
+XBOX, Armoury Crate and Command Center"): Steam through the window's own Steam action, the others as Windows
 starts a Start-menu app, by its application ID (shell:AppsFolder), never by a window's or a device's name.
 
 An app is there when Windows keeps its package's folder for this user (%LOCALAPPDATA%\\Packages\\<family name>), as

@@ -1,3 +1,11 @@
+Changelog: 26-12-2026 13:59:05
+
+Added. RT in the portal opens Game Loader instead of Steam (portal, docs/portal.md).
+Fixed. The installers read the path of a running program once (apps/*/install.ps1, portal/install.ps1, tools/new_app.py). One
+that closed between two reads stopped the install, as in CI on 26-12-2026. tools/tests/test_layout.py checks it.
+Fixed. The wiki's app chapters and the READMEs are rewritten after tools/text_check/writing.md. The README lists the apps of
+the Utilities tab too. tools/new_app.py writes a new app's chapter and README the same way.
+
 Changelog: 26-12-2026 12:59:02
 
 Added. Nexus Website (dev/website) writes the suite's website from the portal's apps.toml and its own copy.md, and

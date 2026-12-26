@@ -85,6 +85,14 @@ def test_installers_take_the_standard_options_and_refuse_root():
             f"{installer.relative_to(SUITE)} does not refuse to run as {'administrator' if windows else 'root'}"
 
 
+def test_installers_read_a_programs_path_once():
+    """Which programs run is asked while they start and end. One that ends between two reads of its path has none at the
+    second, and the install stopped on it (CI, 26-12-2026)."""
+    for path in [*SUITE.glob("apps/*/install.ps1"), *SUITE.glob("portal/install.ps1"), SUITE / "tools" / "new_app.py"]:
+        text = path.read_text(encoding="utf-8")
+        assert "([string]$_.Path).StartsWith(" in text and "$_.Path -and" not in text, path.relative_to(SUITE)
+
+
 def test_installers_upgrade_the_python_packages():
     """pip install -r with --upgrade: installing again brings each package to the newest version its requirements
     allow, a security fix within the range included (owner's decision, 13-10-2026)."""

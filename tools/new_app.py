@@ -959,7 +959,7 @@ function Install-Folder($new, $dir, $name) {
     # $new in the place of $dir, deleting nothing of $dir until $new is in place: a folder a process uses as its
     # working directory cannot be removed or renamed, so then its contents move instead, and the folder stays.
     $running = Get-Process -ErrorAction SilentlyContinue |
-        Where-Object { $_.Path -and $_.Path.StartsWith("$dir\", [StringComparison]::OrdinalIgnoreCase) }
+        Where-Object { ([string]$_.Path).StartsWith("$dir\", [StringComparison]::OrdinalIgnoreCase) }
     if ($running) { Remove-IfThere $new; Die "$dir could not be replaced: close $name first." }
     $old = "$dir.old"
     try { Remove-IfThere $old } catch { $old = "$dir.old-" + [guid]::NewGuid().ToString('N').Substring(0, 8) }
@@ -1263,14 +1263,14 @@ W_CHAPTER_MD = r'''<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 
 @SUMMARY@
 
-@APP_NAME@ is on the [portal](../portal.md)'s **@CATEGORY_TITLE@** tab: **A** on its tile installs it, and once it
-is installed, **A** opens it. It is also in the Start menu (**@SUITE_NAME@**, **@APP_NAME@**). It opens full
-screen; **B** goes back and **⧉** (View) exits it.
+@APP_NAME@ is on the [portal](../portal.md)'s **@CATEGORY_TITLE@** tab. **A** on its tile installs it, and then
+opens it. It is also in the Start menu, in the **@SUITE_NAME@** folder. It opens full screen. **B** goes back, and **⧉**
+(View) exits it.
 
 ## Install it on its own
 
-The portal installs it. To install it on its own, download `@TAG@-v<x.y.z>.zip` and `SHA256SUMS` from its release,
-then in PowerShell, in that folder:
+The portal installs it. To install it on its own, download `@TAG@-v<x.y.z>.zip` and `SHA256SUMS` from its release.
+Then run this in PowerShell, in that folder:
 
 ```powershell
 (Get-FileHash @TAG@-v<x.y.z>.zip).Hash -eq (-split (Get-Content SHA256SUMS))[0]   # True: the download is intact
@@ -1278,14 +1278,13 @@ Expand-Archive @TAG@-v<x.y.z>.zip . -Force
 powershell -ExecutionPolicy Bypass -File @TAG@-v<x.y.z>\install.ps1
 ```
 
-Installed on its own, it gets a Start-menu entry and a Desktop shortcut. Afterwards the installer asks whether to
-remove the download.
+It then gets a Start-menu entry and a Desktop shortcut. Afterward the installer asks whether to remove the download.
 
 | Option | |
 |---|---|
-| `--no-desktop-shortcut` | the Start-menu entry only |
-| `--uninstall` | remove the app; the settings and the log stay |
-| `--uninstall --purge` | also remove the settings and the log |
+| `--no-desktop-shortcut` | The Start-menu entry only |
+| `--uninstall` | Remove the app. The settings and the log stay. |
+| `--uninstall --purge` | Also remove the settings and the log |
 
 ## Files
 
@@ -1306,19 +1305,21 @@ W_README_MD = r'''<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 
 @SUMMARY@
 
-Made for the handheld in your hands: full screen, the controller moves the amber focus, B goes back, View (⧉) exits
-the app, and everything also works by touch. How to install and use it: [@APP_NAME@ in the wiki](@WIKI@apps/@NAME@/).
+It is made for a handheld. It runs full screen, and everything also works by touch. The controller moves the amber
+focus, **B** goes back and **⧉** (View) exits the app.
+
+[@APP_NAME@ in the wiki](@WIKI@apps/@NAME@/) says how to install and use it.
 
 ## Start it from the checkout
 
-From the repository's root, with the Windows venv (`.venv-windows`, see the root CLAUDE.md):
+From the repository's root, with the venv from the [suite's README](../../README.md#run-it-from-the-checkout):
 
 ```powershell
 @WPATH@apps\@NAME@\run.ps1             # full screen
 @WPATH@apps\@NAME@\run.ps1 --windowed  # in a window
 ```
 
-The settings are in `%APPDATA%\@VENV_ID@\@APP_ID@.ini`, the log in `%LOCALAPPDATA%\@VENV_ID@\@APP_ID@\`.
+The settings are in `%APPDATA%\@VENV_ID@\@APP_ID@.ini`. The log is in `%LOCALAPPDATA%\@VENV_ID@\@APP_ID@\`.
 
 ## License
 

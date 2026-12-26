@@ -1,3 +1,14 @@
+Changelog: 26-12-2026 14:30:34
+
+Release 11.1.0.
+
+Changelog: 26-12-2026 13:59:05
+
+Added. RT opens Game Loader with your games, from every page. The row at the bottom says RT Games. Steam keeps its button
+beside the tabs.
+Fixed. The installer no longer stops when another program closes at the moment it looks which programs run.
+Fixed. The descriptions of six apps under the tiles are easier to read, and so is the README.
+
 Changelog: 26-12-2026 12:32:48
 
 Release 11.0.0. Pins wp-support-v1.1.2, wp-loader-v0.6.1.

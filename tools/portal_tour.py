@@ -188,7 +188,7 @@ class Tour(Recorder):
                  "does the same.")
         self.move(self.at(w.legend, 0.5, 0.5), 0.7)
         self.hold(4)
-        self.say("RT opens Steam's library in Big Picture.")
+        self.say("RT opens Game Loader, with all your games.")
         self.hold(3)
 
         self.say("Menu opens the Settings page: the wallpaper, its transparency, the sound; on the handheld also the "

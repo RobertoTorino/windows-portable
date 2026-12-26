@@ -6,12 +6,18 @@
 
 # Windows Portable Test
 
-Gets to know a **Windows handheld** (first the ASUS ROG XBOX Ally X): what Windows reports about the device, how its
-network does (the Wi-Fi and wired links, what else is downloading and a timed download from GitHub over each), and
-every button, stick and trigger of its controller as you press them. It reads and shows; it changes nothing on the device.
+Windows Portable Test gets to know a **Windows handheld**, first the ASUS ROG XBOX Ally X. It shows:
 
-Made for the handheld in your hands: full screen, the controller moves the amber focus between the cards (A to run,
-X to save the report, B to go back, View (⧉) to exit), and every card and button also works by touch.
+- What Windows reports about the device
+- How its network does, with a timed download over Wi-Fi and over a cable
+- Every button, stick and trigger of its controller, as you press them
+
+It only reads, and changes nothing on the device.
+
+It is made for a handheld. It runs full screen, and everything also works by touch. The controller moves the amber
+focus, **B** goes back and **⧉** (View) exits the app.
+
+[Windows Portable Test in the wiki](https://robertotorino.github.io/windows-portable/apps/test/) says how to install and use it.
 
 ## Install it
 
@@ -23,30 +29,30 @@ Expand-Archive wp-test-v<x.y.z>.zip . -Force
 powershell -ExecutionPolicy Bypass -File wp-test-v<x.y.z>\install.ps1
 ```
 
-Once it is installed, the installer asks whether to remove the download (the zip, its `SHA256SUMS` and the unpacked
-folder): a second download would otherwise be saved as `SHA256SUMS (1)` beside the old one.
+Afterward the installer asks whether to remove the download. That is the zip, its `SHA256SUMS` and the unpacked
+folder. Say yes, or the next download gets the name `SHA256SUMS (1)`.
 
-It installs for your own user, not as administrator: the program in
-`%LOCALAPPDATA%\windows-portable-suite\windows-portable-test\app`, a Start-menu entry in the Windows Portable Suite
-folder and a Desktop shortcut. Python and Qt come with the program, so there is nothing else to install. The program
-is not signed, so Windows may ask once whether to run it.
+It installs for your own user, not as administrator. The program goes in
+`%LOCALAPPDATA%\windows-portable-suite\windows-portable-test\app`. You get a Start-menu entry in the Windows
+Portable Suite folder and a Desktop shortcut. Python and Qt come with the program, so there is nothing else to
+install. The program is not signed, so Windows may ask once whether to run it.
 
 | Option | |
 |---|---|
-| `--no-desktop-shortcut` | the Start-menu entry only |
-| `--uninstall` | remove the app; the settings, the log and the reports stay |
-| `--uninstall --purge` | also remove the settings, the log and the reports |
+| `--no-desktop-shortcut` | The Start-menu entry only |
+| `--uninstall` | Remove the app. The settings, the log and the reports stay. |
+| `--uninstall --purge` | Also remove the settings, the log and the reports |
 
 ## Start it from the checkout
 
-From the repository's root, with the Windows venv (`.venv-windows`, see the root CLAUDE.md):
+From the repository's root, with the venv from the [suite's README](../../README.md#run-it-from-the-checkout):
 
 ```powershell
 apps\test\run.ps1             # full screen
 apps\test\run.ps1 --windowed  # in a window
 ```
 
-The settings are in `%APPDATA%\windows-portable-suite\windows-portable-test.ini`, the log and the saved reports
+The settings are in `%APPDATA%\windows-portable-suite\windows-portable-test.ini`. The log and the saved reports are
 in `%LOCALAPPDATA%\windows-portable-suite\windows-portable-test\`.
 
 ## License

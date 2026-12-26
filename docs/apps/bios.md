@@ -4,99 +4,131 @@
 
 # BIOS Reader
 
-Shows the BIOS's setup screens, the menus with every setting, hidden menus included, from your device's own BIOS or
-the BIOS file its maker publishes, with each setting's default and, once you allow it, the value your device has. It
-says whether your BIOS is the newest. It only reads: nothing in the file, the BIOS or Windows changes.
+BIOS Reader shows the setup screens of your device's BIOS, the software that starts the device. You see every menu
+and every setting, also the hidden ones, with the default of each. When you allow it, you also see the value your
+device has. The app says whether your BIOS is the newest.
 
-BIOS Reader is on the [portal](../portal.md)'s **Utilities** tab: **A** on its tile installs it, and once it
-is installed, **A** opens it. It is also in the Start menu (**Windows Portable Suite**, **BIOS Reader**). It opens full
-screen; **B** goes back and **⧉** (View) exits it.
+It only reads. Nothing in the file, the BIOS or Windows changes.
+
+BIOS Reader is on the [portal](../portal.md)'s **Utilities** tab. **A** on its tile installs it, and then opens it.
+It is also in the Start menu, in the **Windows Portable Suite** folder. It opens full screen. **B** goes back, and
+**⧉** (View) exits it.
 
 ## What you need
 
-- **Nothing, on most devices:** when the maker delivers its BIOS through Windows Update (ASUS does), Windows keeps a
-  copy of the BIOS it installed, and the app reads that one.
-- **Otherwise the BIOS file of your device**, as its maker publishes it: for the ROG XBOX Ally X, ASUS's download on
-  the device's support page, a zip with a file named like `RC73XAAS.319` in it. The app takes the zip itself, that
-  file, or a `.cap`, `.bin` or `.rom`. Take the version your device runs: the This device card says which one that is.
-- **An administrator's password** (or a yes, when your own user is one) to read your own settings: see This device
-  below. Without it the app shows the file's defaults.
+- **Nothing, on most devices.** Some makers, such as ASUS, deliver the BIOS through Windows Update. Windows then
+  keeps a copy of the BIOS it installed, and the app reads that copy.
+- **On other devices, the BIOS file**, as the maker publishes it. For the ROG XBOX Ally X, that is the zip on
+  ASUS's support page of the device. The zip has a file named like `RC73XAAS.319` in it. The app takes the zip
+  itself, that file, or a `.cap`, `.bin` or `.rom`. Take the version your device runs. The This device card says
+  which one that is.
+- **An administrator's permission**, only to read your own settings. See [This device](#this-device). Without it the
+  app shows the file's defaults.
 
-The app reads AMI BIOSes (ASUS, MSI and many others): their setup screens and their defaults. Another maker's BIOS
-may show its setup screens without their defaults.
+The app reads the setup screens and the defaults of an AMI BIOS, which ASUS, MSI and many others use. The BIOS of
+another maker may show its setup screens without their defaults.
 
 ## The screen
 
-Three cards on the left, **BIOS file**, **Setup screens** and **This device**; the right side shows what the focused
-card does. The d-pad or the left stick moves the amber focus. Every action is a button, listed in the row at the
-bottom with what it does on the pane that shows: **A** included. Press the button, or tap the entry. **B** goes
-back. **⧉** (View) exits the app. **☰** (Menu) opens the information of the pane that shows; the **information
-icon** at a pane's top right does the same by touch. Nothing is read before you press **A**.
+Three cards are on the left: **BIOS file**, **Setup screens** and **This device**. The right side, the pane, shows
+what the focused card does. The d-pad or the left stick moves the amber focus.
+
+The row at the bottom lists every action with its button. Press the button, or tap the entry.
+
+- **B** goes back.
+- **⧉** (View) exits the app.
+- **☰** (Menu) opens the information of the pane that shows. The **information icon** at the pane's top right does
+  the same by touch.
+
+Nothing is read before you press **A**.
 
 ## BIOS file
 
-**A This device's BIOS** reads the BIOS your device runs, from the copy Windows keeps of the BIOS it installed (in
-Windows' driver store, with no download and no administrator). The app picks the copy of the version Windows says
-runs; the card then says **This device's BIOS** with its version. Where Windows keeps no copy (the maker does not
-deliver its BIOS through Windows Update, or the BIOS was flashed another way), the pane says so.
+**A This device's BIOS** reads the BIOS your device runs. It takes the copy that Windows keeps in its driver store,
+so it needs no download and no administrator. The app picks the copy of the version that runs. The card then says
+**This device's BIOS** with its version.
 
-**X Pick a file** opens the file browser: your usual folders and every drive. **A** opens a folder or takes the file,
-**B** goes a level up; the browser opens where it was left the time before. Once your device's own BIOS is read, **A
-Pick another file** opens it. The app reads the file in a few seconds
-and shows its name, its version, how many setup screens and settings it has, how many menus the BIOS hides, and its
-SHA-256. A file the maker made for another chip (a controller's, a drive's) has no setup screens, and the app says
-so.
+Sometimes Windows keeps no copy, and the pane says so. The maker then does not deliver its BIOS through Windows
+Update, or the BIOS was installed another way.
+
+**X Pick a file** opens the file browser, with your usual folders and every drive. **A** opens a folder or takes the
+file, and **B** goes a level up. The browser opens where you left it. Once your device's own BIOS is read, **A Pick
+another file** opens the browser.
+
+The app reads the file in a few seconds. It then shows:
+
+- The file's name and version
+- How many setup screens and settings it has
+- How many menus the BIOS hides
+- Its SHA-256, the file's checksum
+
+A file for another chip, such as a controller or a drive, has no setup screens. The app then says so.
 
 ## Setup screens
 
-The BIOS's pages as its setup screen has them (Main, Advanced, Boot, Security, Save & Exit), then the pages other
-parts of the BIOS add (AMD Overclocking, network and storage pages).
+The first pages are those of the BIOS's own setup screen, such as Main, Advanced, Boot, Security and Save & Exit.
+After them come the pages that other parts of the BIOS add, such as AMD Overclocking, network and storage.
 
-- **A** opens a page, and on a line marked **›** the menu it leads to. **B** goes back a menu, from a page to the
-  pages, then to the card.
+- **A** opens a page. On a line marked **›** it opens the menu behind it. **B** goes back a menu, then to the pages,
+  then to the card.
 - **LB Page before** and **RB Next page** go to the page before or the next one.
-- Each line shows its setting's value. The line under the list says where the value comes from (this device, the
-  file, or the default) and the default, in two lines at most; **☰** shows the rest.
-- The amber lines are the BIOS's own text between the settings, wrapped to the screen. The d-pad does not stop on
-  them: the first setting shows the text above it, the last setting the text after it. A finger drags the list too.
-- A line the BIOS names only while it runs (a boot device in **Boot Override**) has no name in the file: a link
-  shows the name of the menu it opens, and anything else is left out, as the BIOS leaves its blank spacers empty.
-- **!!!! PCI Resource ERROR !!!!** is AMI's page for a boot that runs out of PCI resources. Every BIOS file holds it,
-  and the BIOS shows it only in that case. It is not an error on your device, and the line under its title says so.
-- **☰** shows the whole of the focused line: its help, why it is hidden, its value and default, its options and where
-  the BIOS stores it (for example `AmdSetup + 0x25F, 4 bytes`).
-- **Y Show hidden** also lists what the BIOS does not show, dimmed and in italics: settings and menus hidden always,
-  hidden by the value of another setting, or menus no menu leads to. Those last ones are on the extra page **Not
-  linked**. **Y Hide hidden** hides them again.
+- **☰** shows everything about the focused line. That is its help, why it is hidden, its value, its default, its
+  options and where the BIOS stores it, such as `AmdSetup + 0x25F, 4 bytes`.
+- **Y Show hidden** also lists what the BIOS does not show, dimmed and in italics. **Y Hide hidden** hides it again.
 
-Nothing can be changed: **A** on a setting says so.
+Each line shows the value of its setting. The line under the list says where the value comes from, and what the
+default is. The value comes from this device, from the file or from the default. That line is at most two lines
+long, and **☰** shows the rest.
+
+A setting or menu is hidden for one of three reasons:
+
+- The BIOS always hides it
+- The value of another setting hides it
+- No menu leads to it. These menus are on the extra page **Not linked**.
+
+The amber lines are the BIOS's own text between the settings. The d-pad does not stop on them. The first setting
+shows the text above it, and the last setting the text after it. You can also drag the list with a finger.
+
+The BIOS names some lines only while it runs, such as a boot device in **Boot Override**. These have no name in the
+file. A link then shows the name of the menu it opens. Any other line without a name is left out.
+
+**!!!! PCI Resource ERROR !!!!** is AMI's page for a start that runs out of PCI resources. Every BIOS file holds it,
+and the BIOS shows it only in that case. It is not an error on your device. The line under its title says so.
+
+You cannot change anything. **A** on a setting says so.
 
 ## This device
 
-**A Read** reads the BIOS your device runs, as Windows reports it: the device, the BIOS version, its date and its
-maker, and whether the BIOS file is that version. No administrator is needed for this.
+**A Read** reads which BIOS your device runs, as Windows reports it. The pane shows the device, the BIOS version,
+its date and its maker. It also says whether the BIOS file is that version. This needs no administrator.
 
-On an ASUS device it also asks ASUS's support site for the newest BIOS of the device. The card then says **BIOS
-RC73XA.319, up to date**, or which version is out (**BIOS RC73XA.317: 319 is out**), and the pane shows the newest
-version with its date. Only the model the BIOS version starts with (`RC73XA`) goes to the site. Offline, or on
-another maker's device, the pane says the newest is not known.
+On an ASUS device, the app also asks ASUS's support site for the newest BIOS. The pane shows the newest version with
+its date. The card says one of these:
 
-With a BIOS file read, **A Read the settings** reads your device's own settings. Windows keeps them for an
-administrator, so it asks (its prompt may open behind the app); this is the app's only step as administrator, and it
-only reads. The setup screens then show your device's values where it has them. A BIOS keeps many of its settings to
-itself once Windows runs (AMI's main Setup variable, for one): those show the file's default, and the pane says how
-many were read and how many the BIOS kept. **A Read again** reads them anew, with another prompt.
+- **BIOS RC73XA.319, up to date**
+- **BIOS RC73XA.317: 319 is out**, when a newer one is there
 
-The app never reads a variable that may hold personal data: Wi-Fi networks, network and boot entries, keys and
-passwords. Values are not written to the log; the log only counts them.
+Only the model at the start of the BIOS version, such as `RC73XA`, goes to the site. Without internet, or on another
+maker's device, the pane says that the newest version is not known.
 
-When the file is another version than your device's BIOS, the pane says so: a setting may sit elsewhere in another
-version, so a value read may be wrong. Take the file of the version your device runs.
+Once a BIOS file is read, **A Read the settings** reads your device's own settings. Windows keeps them for an
+administrator, so it asks for permission. Its question may open behind the app. This is the app's only step as
+administrator, and it only reads. **A Read again** reads the settings anew, and Windows asks again.
+
+The setup screens then show your device's values. A BIOS keeps many of its settings to itself once Windows runs,
+such as those in AMI's main Setup variable. Those show the file's default. The pane says how many settings were
+read, and how many the BIOS kept.
+
+The app never reads a variable that may hold personal data, such as Wi-Fi networks, boot entries, keys and
+passwords. The log only counts the values and never holds them.
+
+When the file is another version than your device's BIOS, the pane says so. Another version may keep a setting in
+another place, so a value may be wrong. Take the file of the version your device runs.
 
 ## Install it on its own
 
-The portal installs it. To install it on its own, download `wp-bios-v<x.y.z>.zip` and `SHA256SUMS` from its release,
-then in PowerShell, in that folder:
+The portal installs it. To install it on its own, download `wp-bios-v<x.y.z>.zip` and `SHA256SUMS` from its release.
+Then run this in PowerShell, in that folder:
 
 ```powershell
 (Get-FileHash wp-bios-v<x.y.z>.zip).Hash -eq (-split (Get-Content SHA256SUMS))[0]   # True: the download is intact
@@ -104,14 +136,13 @@ Expand-Archive wp-bios-v<x.y.z>.zip . -Force
 powershell -ExecutionPolicy Bypass -File wp-bios-v<x.y.z>\install.ps1
 ```
 
-Installed on its own, it gets a Start-menu entry and a Desktop shortcut. Afterwards the installer asks whether to
-remove the download.
+It then gets a Start-menu entry and a Desktop shortcut. Afterward the installer asks whether to remove the download.
 
 | Option | |
 |---|---|
-| `--no-desktop-shortcut` | the Start-menu entry only |
-| `--uninstall` | remove the app; the settings and the log stay |
-| `--uninstall --purge` | also remove the settings and the log |
+| `--no-desktop-shortcut` | The Start-menu entry only |
+| `--uninstall` | Remove the app. The settings and the log stay. |
+| `--uninstall --purge` | Also remove the settings and the log |
 
 ## Files
 

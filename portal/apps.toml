@@ -39,7 +39,7 @@ launch = [["Open", "%LOCALAPPDATA%\\windows-portable-suite\\windows-portable-tes
 
 [apps.rplay]
 name = "Remote Play"
-summary = "Plays your PS4 and PS5 on the handheld: finds them on the network, registers, wakes and streams them."
+summary = "Plays your PS4 and PS5 on the handheld. It finds them on the network, wakes them and streams them."
 tag = "wp-rplay-v1.1.1"
 sha256 = "8bed24617a8dd21cdfc25b99493e60522c69d7fcf6ab0a8ae6a56c4e40fc8b46"
 category = "gaming"
@@ -50,7 +50,7 @@ launch = [["Open", "%LOCALAPPDATA%\\windows-portable-suite\\windows-portable-rpl
 
 [apps.hdcam]
 name = "USB HD Cam"
-summary = "Makes the PS5 HD Camera a webcam: its driver once, then its firmware with the A button."
+summary = "Makes the PS5 HD Camera a webcam. It gives the camera its driver once, and its firmware with the A button."
 tag = "wp-hdcam-v1.1.1"
 sha256 = "e25e57c391817f6a953f5c65e014443642e0a409f00edcfcfbe10e076ad47342"
 category = "utilities"
@@ -94,7 +94,7 @@ launch = [["Open", "%LOCALAPPDATA%\\windows-portable-suite\\windows-portable-sma
 
 [apps.support]
 name = "Support Checker"
-summary = "What the suite's apps need on this handheld: Windows' updates, the tools and runtimes, the apps' versions."
+summary = "Shows what the suite's apps need on this handheld, such as Windows' updates, the tools and the runtimes."
 tag = "wp-support-v1.1.2"
 sha256 = "b97c8c9f3029618f98107e2b29841da68ab9ffc0e1b8547b71065f0a23509ceb"
 category = "utilities"
@@ -105,7 +105,7 @@ launch = [["Open", "%LOCALAPPDATA%\\windows-portable-suite\\windows-portable-sup
 
 [apps.datstat]
 name = "DatStation"
-summary = "PlayStation knowledge: a quiz against the clock, the consoles' history, system versions, region codes and PS news."
+summary = "A PlayStation quiz against the clock, the consoles' history, system versions, region codes and PS news."
 tag = "wp-datstat-v1.1.1"
 sha256 = "d94734b018b5d868c039b4cae88f15aa8830627b0a120da5d0ec069e2b3a1965"
 category = "gaming"
@@ -116,7 +116,7 @@ launch = [["Open", "%LOCALAPPDATA%\\windows-portable-suite\\windows-portable-dat
 
 [apps.upscale]
 name = "Upscale Boost"
-summary = "HelixSR, the DLSS-like upscaler for AMD graphics, in your games: its build, deployed per game and set."
+summary = "Puts HelixSR, the DLSS-like upscaler for AMD graphics, in your games."
 tag = "wp-upscale-v1.1.1"
 sha256 = "5cf0ccdafc0379eeb81a9e5e11feb93a55d77befb18596e9d60f2e2b78d8c6a0"
 category = "gaming"
@@ -127,7 +127,7 @@ launch = [["Open", "%LOCALAPPDATA%\\windows-portable-suite\\windows-portable-ups
 
 [apps.hdcontrol]
 name = "HD Controller"
-summary = "Your DualSense: its battery, a firmware update, the button test and the Edge's profiles."
+summary = "Shows your DualSense's battery, updates its firmware, tests its buttons and edits the Edge's profiles."
 tag = "wp-hdcontrol-v1.1.1"
 sha256 = "b366c36395209efd3fc2ffbc90998da18675bf06d93e8399fb4eb0b6bac1d40e"
 category = "utilities"
