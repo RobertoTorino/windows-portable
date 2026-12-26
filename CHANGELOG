@@ -1,3 +1,8 @@
+Changelog: 26-12-2026 11:06:17
+
+Added. shadPS4 is the sixth and last engine in Game Loader (apps/loader). Its package unpacker (engines/pkgxtractor) is
+shadPS4 Manager's, so the app now needs the cryptography package.
+
 Changelog: 26-12-2026 10:17:26
 
 Added. RPCS3 is the fifth engine in Game Loader (apps/loader). What an emulator took is kept in engines/given.py, which Vita3K

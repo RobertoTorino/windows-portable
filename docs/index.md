@@ -62,7 +62,7 @@ consoles' history, system software versions, region codes, user guides and PS ne
 [Upscale Boost](apps/upscale.md) puts HelixSR, the DLSS-like upscaler for AMD graphics, in your games. You put its build
 in each game and set it there.
 
-[Game Loader](apps/loader.md) plays your PS2, PSP, PS3, PS Vita and XBOX 360 games from one place. More systems follow. It installs the
+[Game Loader](apps/loader.md) plays your PS2, PSP, PS3, PS4, PS Vita and XBOX 360 games from one place. It installs the
 emulator for you.
 </div>
 <div class="home-card" markdown>

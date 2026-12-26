@@ -13,9 +13,9 @@ import pytest
 from bc250_core import portable
 from bc250_core.gamepad import Gamepad
 from bc250_core.portable import BACK, EXIT
-from conftest import make_bios, make_disc, make_firmware, make_memstick, make_ps3_disc, make_ps3_firmware, make_ps3_pkg, make_ps2_disc, make_vita_game, make_vpk
+from conftest import make_bios, make_disc, make_firmware, make_memstick, make_ps3_disc, make_ps3_firmware, make_ps3_pkg, make_ps4_pkg, make_ps2_disc, make_vita_game, make_vpk
 from game_loader import APP_ID, APP_NAME, EXE_NAME, INFO, LOGO_PATH, ROOT, __version__
-from game_loader.engines import EngineError, Pcsx2, Ppsspp, Rpcs3, Vita3k, ps2_titles, runtime, vita3k_storage
+from game_loader.engines import EngineError, Pcsx2, Ppsspp, Rpcs3, ShadPs4, Vita3k, ps2_titles, runtime, vita3k_storage
 from game_loader.main_window import MainWindow
 
 
@@ -451,4 +451,35 @@ def test_a_ps3_game_that_cannot_start_says_why(qapp, tmp_path, monkeypatch):
     assert "Install its game first" in w.strip.line.text() and started == []
     b.press("left", "accept")
     assert started and started[0][1:3] == ["--no-gui", "--fullscreen"]
+    w.close()
+
+
+class Ps4(ShadPs4):
+    """shadPS4 without a download and without a program."""
+
+    def installed(self):
+        return self.version
+
+    def running(self):
+        return False
+
+
+def test_a_ps4_package_is_unpacked_and_starts(qapp, tmp_path, monkeypatch):
+    monkeypatch.setattr(runtime, "missing", lambda names: [])
+    started, home = [], tmp_path / "me" / "Games" / "PS4"
+    make_ps4_pkg(home / "flow.pkg", "Flow", "CUSA00003")
+    ps4 = Ps4(tmp_path / "ps4", user_home=tmp_path / "me", drives=lambda: [])
+    b = Bench.__new__(Bench)
+    b.qapp, b.process = qapp, Process()
+    b.window = w = MainWindow(gamepad=Gamepad(source_factory=FakePad), battery=lambda: None, engines=[ps4],
+                              home=tmp_path / "app", start=lambda command, cwd: started.append(command) or b.process,
+                              beside=lambda system, pid: None, chip_parts=lambda: [], copied=lambda: "")
+    w.show()
+    w.start()
+    b.settle()
+    assert b.titles() == ["Flow"] and w.tiles[0].badge == "New" and w.tiles[0].has_picture()
+    b.press("accept")
+    b.settle()
+    assert started == [[str(ps4.program()), "-f", "true", "-g", str(home / "CUSA00003" / "eboot.bin")]]
+    assert w.tiles[0].badge == ""
     w.close()

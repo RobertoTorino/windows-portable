@@ -6,7 +6,7 @@
 
 # Game Loader
 
-Plays your PS2, PSP, PS3, PS Vita and XBOX 360 games from one place. More systems follow.
+Plays your PS2, PSP, PS3, PS4, PS Vita and XBOX 360 games from one place.
 
 Made for the handheld in your hands: full screen, the controller moves the amber focus, B goes back, View (⧉) exits
 the app, and everything also works by touch. How to install and use it: [Game Loader in the wiki](https://robertotorino.github.io/windows-portable/apps/loader/).

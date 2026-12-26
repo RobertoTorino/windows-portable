@@ -7,8 +7,8 @@
 Game Loader plays the games of your emulators from one place. You see your games, choose one and play. The emulator
 stays out of sight.
 
-It plays PS2 games with PCSX2, PSP games with PPSSPP, PS3 games with RPCS3, PS Vita games with Vita3K and XBOX 360 games
-with Xenia. PS4 games follow. Until then, they keep their own manager.
+It plays PS2 games with PCSX2, PSP games with PPSSPP, PS3 games with RPCS3, PS4 games with shadPS4, PS Vita games
+with Vita3K and XBOX 360 games with Xenia.
 
 Game Loader is on the [portal](../portal.md)'s **Gaming** tab. **A** on its tile installs it, and then opens it. It is
 also in the Start menu, in the **Windows Portable Suite** folder. It opens full screen.
@@ -22,6 +22,7 @@ You need your own games. Put them in the folder of their system, in your user fo
 | PS2 | `Games\PS2` | Disc images (ISO, CHD, CSO, ZSO or GZ) |
 | PSP | `Games\PSP` | Disc images (ISO, CSO or CHD), or folders with an `EBOOT.PBP` |
 | PS3 | `Games\PS3` | Disc games copied from your own discs, or `.pkg` files with their `.rap` license |
+| PS4 | `Games\PS4` | Dumped game folders with an `eboot.bin`, or `.pkg` files |
 | PS Vita | `Games\Vita` | `.vpk` or `.zip` files, dumped game folders, or `.pkg` files |
 | XBOX 360 | `Games\XBOX360` | Disc images (ISO or ZAR), unpacked discs with a `default.xex`, or Games on Demand and Arcade packages |
 
@@ -43,7 +44,10 @@ RPCS3 gets it with the first game. That takes a minute or two.
 Both files are named `PSP2UPDAT.PUP`. Rename one, and put both in `Games\Vita\Firmware`. Vita3K gets them with the first
 game. That takes a minute or two for each file.
 
-**PS3, PS Vita and XBOX 360 games need Microsoft's Visual C++ runtime.** Steam and most games install it
+**Some PS4 games need system modules.** Those are `.sprx` files from the firmware of your own PS4. Put them in
+`Games\PS4\Modules`. shadPS4 gets them with the next game. Many games play without them.
+
+**PS3, PS4, PS Vita and XBOX 360 games need Microsoft's Visual C++ runtime.** Steam and most games install it
 already. When it is missing, Game Loader says so. Then install
 [vc_redist.x64.exe](https://aka.ms/vs/17/release/vc_redist.x64.exe) from Microsoft.
 
@@ -58,12 +62,12 @@ Keep an XBOX 360 package in the folders the console made for it, such as `4D5307
 The first time, Game Loader downloads the emulator of that system and then starts the game. The download is about 4 to
 37 MB. The app checks it before it unpacks it.
 
-In a PS2 game, **View** and **Menu** together also end the game.
+In a PS2 game, **View** and **Menu** together also end the game. In a PS4 game they open shadPS4's own quit window.
 
 Your games show under tabs. **Recent** has the games you played last. Each system has a tab of its own. A page holds
 twelve games. Move past the last game on the right for the next page.
 
-PSP, PS3 and PS Vita games show their own picture. A PS2 disc has none, so the tile shows the title and the system. The title
+PSP, PS3, PS4 and PS Vita games show their own picture. A PS2 disc has none, so the tile shows the title and the system. The title
 comes from PCSX2's own list, once PCSX2 is installed. An XBOX 360 game also shows its title and its system. The strip
 under the games says when you last played the chosen game.
 
@@ -95,6 +99,20 @@ Put the `.rap` license of a game beside its `.pkg`. RPCS3 gets it before the gam
 The first start of a game can take minutes, because RPCS3 prepares it for the device. PS3 games ask a lot of a handheld.
 RPCS3's [compatibility list](https://rpcs3.net/compatibility) shows how each game runs.
 
+## PS4 games
+
+A dumped game is a folder with the file `eboot.bin`. It plays from where it is.
+
+A `.pkg` file is a packed game or an update. Game Loader unpacks it first, in a folder beside the file. A package that is
+not unpacked yet is marked **New**. **A** unpacks a game and then starts it. A large game takes minutes, and needs its own
+size in free space.
+
+An update shows as a tile of its own, such as **Iron Tide (update)**. **A** unpacks it, and the tile goes away. Unpack the
+game before its update. Game Loader does not unpack add-ons.
+
+shadPS4 is young, and many games do not run yet. Its [compatibility list](https://shadps4.net/compatibility/) shows how each
+game runs.
+
 ## PS Vita games
 
 Vita3K plays only what it has installed in its own storage. A game in `Games\Vita` that it has not installed yet is marked
@@ -107,7 +125,7 @@ An update or an add-on shows as a tile of its own, such as **Lumines (update)**.
 
 ## Get the space back
 
-The files of a PS Vita game, and the `.pkg` files of a PS3 game, stay where you put them when the game is installed. The
+The files of a PS Vita game, and the `.pkg` files of a PS3 or PS4 game, stay where you put them when the game is installed. The
 emulator does not need them anymore. To delete them, press **X** on the game for its details, then **X Delete install
 files** twice. The game stays.
 
@@ -118,7 +136,8 @@ files** twice. The game stays.
 **Y Remove game** deletes the game from the device. The first press says what goes and how big it is. A second press
 within five seconds deletes it. Your saves stay. The title updates and add-ons of an XBOX 360 package stay too.
 
-For a PS3 or PS Vita game, its updates, its add-ons and the files it was installed from go too. Your licenses stay.
+For a PS3, PS4 or PS Vita game, its updates, its add-ons and the files it was installed from go too. For a PS4 game, the
+mods beside it go as well. Your licenses stay.
 
 ## Emulators
 
@@ -134,7 +153,7 @@ For a PS3 or PS Vita game, its updates, its add-ons and the files it was install
 | Update | This version of Game Loader brings another version. **A** installs it. |
 
 **X Saves** counts your saves and save states. For the PS2 it counts the memory cards. For the
-PS Vita and the XBOX 360 it counts the games with saves. **Y Remove** takes the emulator away on a second press. Your
+PS4, the PS Vita and the XBOX 360 it counts the games with saves. For the PS4 it also counts the system modules. **Y Remove** takes the emulator away on a second press. Your
 games and saves stay.
 
 There are no emulator settings here. Game Loader sets what matters itself, and the rest is the emulator's own choice:
@@ -144,6 +163,8 @@ There are no emulator settings here. Game Loader sets what matters itself, and t
 - **PPSSPP:** no notice of a newer version.
 - **RPCS3:** games full screen, no welcome window, no updates of its own and no question when a game ends. The first
   controller is player 1. RPCS3 does not tell Discord what you play. The resolution stays the PS3's own, 720p.
+- **shadPS4:** games full screen, no question about older saves at the first start, and **View** and **Menu** together open
+  its quit window. The rest is shadPS4's own default.
 - **Vita3K:** games full screen, no welcome window, no updates of its own and no question when it closes. The resolution is
   2x the PS Vita's own, about 1080p. Vita3K does not tell Discord what you play.
 - **Xenia:** a profile named Player, when you have none. A game saves only to a profile. The profile stays on the device.
@@ -154,7 +175,8 @@ A newer emulator comes with a newer Game Loader.
 ## The managers
 
 Game Loader uses the same PCSX2 as [PCSX2 Manager](pcsx2.md) and the same PPSSPP as [PPSSPP Manager](ppsspp.md).
-It also uses the same RPCS3 as [RPCS3 Manager](rpcs3.md), the same Vita3K as [Vita3K Manager](vita3k.md) and the same
+It also uses the same RPCS3 as [RPCS3 Manager](rpcs3.md), the same shadPS4 as [shadPS4 Manager](shadps4.md),
+the same Vita3K as [Vita3K Manager](vita3k.md) and the same
 Xenia as [Xenia Manager](xenia.md). So your saves are in both apps, and a setting you changed in a manager stays. Removing an
 emulator in one app removes it for the other too.
 
@@ -162,6 +184,9 @@ The resolution of PS2 and PS Vita games is an exception. Game Loader changes the
 2x for the PS Vita. It leaves any other value.
 
 RPCS3 Manager also shows disc games that RPCS3 knows from another folder. Game Loader shows those in `Games\PS3`.
+
+shadPS4 Manager also signs in to shadNet, for playing online. Game Loader does not do that. An account you set up in the
+manager stays.
 
 PCSX2 Manager also changes what is on your memory cards. Game Loader does not do that.
 
@@ -176,6 +201,8 @@ The strip under the games says why. The log has more, see [Files](#files).
 - **PS3 or PS Vita games need the firmware:** see [What you need](#what-you-need).
 - **A PS3 game has no valid PS3_DISC.SFB:** copy that file from the disc too, beside `PS3_GAME`.
 - **A PS3 game could not be installed:** the `.pkg` file may be damaged or not complete.
+- **A PS4 game could not be unpacked:** the `.pkg` file may be damaged or not complete, or the drive is full.
+- **A PS4 game stops right after its start:** it may need the system modules, or it does not run in shadPS4 yet.
 - **A PS Vita game could not be installed:** the file may be damaged, or the license key is for another game.
 - **The Visual C++ runtime is missing:** see [What you need](#what-you-need).
 - **The emulator is already open:** close it first, then start the game.
@@ -212,5 +239,6 @@ It then gets a Start-menu entry and a Desktop shortcut. Afterward the installer 
 | `%LOCALAPPDATA%\windows-portable-suite\windows-portable-pcsx2\emulator\` | PCSX2, with your saves in `memcards\` and `sstates\` |
 | `%LOCALAPPDATA%\windows-portable-suite\windows-portable-ppsspp\emulator\` | PPSSPP, with your saves in `memstick\` |
 | `%LOCALAPPDATA%\windows-portable-suite\windows-portable-rpcs3\emulator\` | RPCS3, with the firmware in `dev_flash\` and your installed games and saves in `dev_hdd0\` |
+| `%LOCALAPPDATA%\windows-portable-suite\windows-portable-shadps4\emulator\` | shadPS4, with your saves in `user\home\` |
 | `%LOCALAPPDATA%\windows-portable-suite\windows-portable-vita3k\emulator\` | Vita3K, with your firmware, games and saves in `portable\` |
 | `%LOCALAPPDATA%\windows-portable-suite\windows-portable-xenia\emulator\` | Xenia, with your profile and saves in `content\` |

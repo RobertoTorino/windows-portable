@@ -370,6 +370,24 @@ def make_ps3_firmware(home: Path, version: str = "04.9200") -> None:
     (folder / "version.txt").write_text(f"release:{version}:\nbuild:1\n")
 
 
+def make_ps4_game(folder: Path, title: str, title_id: str, version: str = "01.00", category: str = "gd") -> Path:
+    """An unpacked PS4 game; its eboot.bin."""
+    (folder / "sce_sys").mkdir(parents=True)
+    (folder / "sce_sys" / "param.sfo").write_bytes(make_sfo(
+        {"APP_VER": version, "CATEGORY": category, "TITLE": title, "TITLE_ID": title_id, "VERSION": "01.00"}))
+    (folder / "eboot.bin").write_bytes(b"\x7fELF")
+    return folder / "eboot.bin"
+
+
+def make_ps4_pkg(path: Path, title: str, title_id: str, category: str = "gd", version: str = "01.00") -> Path:
+    """A small PS4 package, encrypted as a real one (pkg_builder.py)."""
+    from pkg_builder import build_pkg, default_tree
+    path.parent.mkdir(parents=True, exist_ok=True)
+    build_pkg(path, default_tree(), content_id=f"UP9000-{title_id}_00-SYNTHETICPKG0001", title=title, category=category,
+              app_ver=version)
+    return path
+
+
 @pytest.fixture(scope="session")
 def qapp():
     from PyQt6.QtCore import QSettings

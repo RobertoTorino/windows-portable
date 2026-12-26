@@ -1,3 +1,11 @@
+Changelog: 26-12-2026 11:06:17
+
+Added. PS4 games, with shadPS4. Put dumped game folders or .pkg files in Games\PS4. A .pkg is marked New until it is
+unpacked. A unpacks it beside the file, and then starts the game. An update goes beside its game.
+Added. System modules of your own PS4 go in Games\PS4\Modules. shadPS4 gets them with the next game.
+Added. shadPS4 does not ask about older saves on its first start, which a controller could not answer.
+Added. X Delete install files also deletes the .pkg files of an unpacked PS4 game.
+
 Changelog: 26-12-2026 10:49:07
 
 Release 0.5.0.
