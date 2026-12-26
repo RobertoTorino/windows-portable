@@ -185,7 +185,7 @@ def test_what_keeps_a_game_from_starting(bench):
     assert "already open" in b.window.strip.line.text()
     b.psp.open, b.psp.needed, b.psp.needs_help, b.psp.there = False, "BIOS", "Put it there.", ""
     b.press("accept")                                           # said before a download that would not help yet
-    assert b.window.strip.line.text() == "PSP games need a BIOS. Put it there." and not b.psp.there
+    assert b.window.strip.line.text() == "PSP games need the BIOS. Put it there." and not b.psp.there
     b.psp.there = "1.20.4"
     b.window.show_tab()
     assert b.window.tiles[0].badge == "Needs BIOS"

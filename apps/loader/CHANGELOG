@@ -1,3 +1,10 @@
+Changelog: 26-12-2026 08:38:16
+
+Added. XBOX 360 games, with Xenia. Put them in Games\XBOX360. Game Loader installs Xenia with the first game. It makes a
+profile when there is none, because a game saves only to a profile. An XBOX 360 game shows its title and its system. It
+uses the Xenia folder of Xenia Manager, so your profile and saves are in both apps.
+Added. PS2 games are drawn at 3x the PS2's own resolution, about 1080p. A resolution that you chose in PCSX2 Manager stays.
+
 Changelog: 26-12-2026 08:15:10
 
 Release 0.2.0.

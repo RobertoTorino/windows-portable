@@ -332,7 +332,7 @@ class MainWindow(PortableWindow):
         elif engine.running():
             self.say(f"{engine.name} is already open. Close it first.")
         elif engine.needs():                            # before a download that would not help yet
-            self.say(f"{engine.system} games need a {engine.needs()}. {engine.needs_help}")
+            self.say(f"{engine.system} games need the {engine.needs()}. {engine.needs_help}")
         elif not engine.installed():
             self.install(engine, game)
         else:

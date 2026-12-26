@@ -215,7 +215,7 @@ launch = [["Open", "%LOCALAPPDATA%\\windows-portable-suite\\windows-portable-ssd
 
 [apps.loader]
 name = "Game Loader"
-summary = "Plays your PS2 and PSP games from one place. More systems follow."
+summary = "Plays your PS2, PSP and XBOX 360 games from one place. More systems follow."
 tag = "wp-loader-v0.2.0"
 sha256 = "29d4ceb5202755f83e7e2b96384c582796fa617b467f7464552256744a21610a"
 category = "gaming"

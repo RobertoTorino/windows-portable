@@ -1,3 +1,8 @@
+Changelog: 26-12-2026 08:38:16
+
+Added. Xenia is the third engine in Game Loader (apps/loader), and PCSX2 there draws at 3x. engines/runtime.py says when
+Microsoft's Visual C++ runtime is missing, for the engines that follow too.
+
 Changelog: 26-12-2026 07:26:10
 
 Fixed. The wiki no longer has the banner that said that development is on hold (tools/mkdocs/overrides/main.html and its

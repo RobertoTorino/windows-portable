@@ -4,7 +4,6 @@ base.Engine. PSP games are in Games\\PSP and on PPSSPP's memory stick. They need
 
 from __future__ import annotations
 
-import os
 from collections.abc import Callable
 from pathlib import Path
 
@@ -48,17 +47,7 @@ class Ppsspp(Engine):
         of the game folders or a folder with another game in it."""
         if game.file.suffix.lower() != ".pbp":
             return [game.file], ""
-        folder = game.file.parent
-        by_hand = f"Delete the files of {game.title} by hand."
-        if folder.parent == folder:
-            return [], f"{game.title} is not in a folder of its own. {by_hand}"
-        for place in [*self.folders(), psp_games.memstick_game(self.stick)]:
-            if os.path.normcase(str(place)) == os.path.normcase(str(folder)) or folder in place.parents:
-                return [], f"{game.title} is not in a folder of its own. {by_hand}"
-        for other in found:
-            if other.file != game.file and folder in other.file.parents:
-                return [], f"{folder.name} also holds {other.title}. {by_hand}"
-        return [folder], ""
+        return self.own_folder(game, found, psp_games.memstick_game(self.stick))
 
     def saves(self) -> list[tuple[str, str]]:
         psp = self.stick / "PSP"

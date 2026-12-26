@@ -114,7 +114,7 @@ def test_a_first_start_gets_pcsx2s_own_defaults(tmp_path):
     assert pcsx2_ini.prepare(tmp_path) == [
         "made from its own defaults", "its setup wizard skipped", "its own updates off",
         "the mouse pointer hidden in a game", "its Big Picture mode off", "no question before a game ends",
-        "player 1 on the first controller", "Select and Start end a game"]
+        "the resolution at 3x", "player 1 on the first controller", "Select and Start end a game"]
     ini = read(tmp_path)
     assert ini.get("UI", "SettingsVersion") == "1" and ini.get("Hotkeys", "OpenPauseMenu") == "Keyboard/Escape"
     assert ini.get("Hotkeys", "ShutdownVM") == pcsx2_ini.QUIT_CHORD and ini.get("Filenames", "BIOS") is None
@@ -124,15 +124,24 @@ def test_a_first_start_gets_pcsx2s_own_defaults(tmp_path):
     assert pcsx2_ini.prepare(tmp_path) == []
 
 
+def test_the_resolution_is_3x_unless_the_user_chose_another(tmp_path):
+    path = pcsx2_ini.settings_path(tmp_path)
+    path.parent.mkdir(parents=True)
+    for before, after in (("1", "3"), ("4", "4"), ("1.25", "1.25")):
+        path.write_text(f"[UI]\nSettingsVersion = 1\n\n[EmuCore/GS]\nupscale_multiplier = {before}\n")
+        pcsx2_ini.prepare(tmp_path)
+        assert read(tmp_path).get("EmuCore/GS", "upscale_multiplier") == after
+
+
 def test_what_the_user_set_stays(tmp_path):
     path = pcsx2_ini.settings_path(tmp_path)
     path.parent.mkdir(parents=True)
     path.write_bytes(b"[UI]\r\nSettingsVersion = 1\r\nTheme = blue\r\n\r\n[Pad1]\r\nType = DualShock2\r\n"
                      b"Cross = SDL-1/FaceEast\r\nStart = Keyboard/Return\r\n\r\n[Hotkeys]\r\nShutdownVM = \r\n\r\n"
-                     b"[EmuCore/GS]\r\nupscale_multiplier = 3\r\n")
+                     b"[EmuCore/GS]\r\nupscale_multiplier = 2\r\n")
     pcsx2_ini.prepare(tmp_path)
     ini = read(tmp_path)
-    assert ini.get("UI", "Theme") == "blue" and ini.get("EmuCore/GS", "upscale_multiplier") == "3"
+    assert ini.get("UI", "Theme") == "blue" and ini.get("EmuCore/GS", "upscale_multiplier") == "2"
     assert ini.get("Pad1", "Cross") == "SDL-1/FaceEast" and ini.get("Pad1", "Start") == "Keyboard/Return"
     assert ini.get("Hotkeys", "ShutdownVM") == "" and ini.get("UI", "ConfirmShutdown") == "false"
     assert b"\n" not in path.read_bytes().replace(b"\r\n", b"")

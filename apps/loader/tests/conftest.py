@@ -2,7 +2,8 @@
 """Shared fixtures: an offscreen QApplication with bc250_core from the checkout, and the settings and the suite's folders
 in a temp folder (never Windows' registry); and, as PPSSPP Manager's tests make them, PSP games made
 here: a PARAM.SFO written in the PSP's layout, disc images (a small ISO 9660 with /PSP_GAME, and the same ISO as a
-CSO), EBOOT.PBPs and PPSSPP's memory stick, and PS2 discs (an ISO with a SYSTEM.CNF)."""
+CSO), EBOOT.PBPs and PPSSPP's memory stick, PS2 discs (an ISO with a SYSTEM.CNF), and XBOX 360
+games as Xenia Manager's tests make them (a disc image, an XEX, a package)."""
 
 from __future__ import annotations
 
@@ -211,6 +212,54 @@ def make_bios(folder: Path, name: str = "SCPH-70012.bin") -> Path:
     (folder / name).write_bytes(b"\0" * 64)
     (folder / name).with_suffix(".nvm").write_bytes(b"\0" * 16)
     return folder / name
+
+
+def make_x360_disc(path: Path, partition: int = 0) -> Path:
+    """An XBOX 360 disc image: "MICROSOFT*XBOX*MEDIA" in sector 32 of a game partition at *partition* (a sparse
+    file where the file system makes one)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("wb") as file:
+        file.seek(partition + 32 * 2048)
+        file.write(b"MICROSOFT*XBOX*MEDIA" + b"\0" * 2028)
+    return path
+
+
+def xex_bytes(title_id: int = 0x4D5307E6) -> bytes:
+    """An XEX's start: the XEX2 header with two optional headers, the second the execution info."""
+    data = bytearray(0x100)
+    data[0:4] = b"XEX2"
+    struct.pack_into(">I", data, 0x14, 2)
+    struct.pack_into(">II", data, 0x18, 0x00010001, 0)
+    struct.pack_into(">II", data, 0x20, 0x00040006, 0x80)
+    struct.pack_into(">I", data, 0x80 + 0xC, title_id)
+    return bytes(data)
+
+
+def make_xex(path: Path, title_id: int = 0x4D5307E6) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(xex_bytes(title_id))
+    return path
+
+
+def package_bytes(name: str = "Halo 3", content_type: int = 0x00007000, title_id: int = 0x4D5307E6,
+                  magic: bytes = b"LIVE") -> bytes:
+    """An STFS package's header: its magic, content type, title ID and name (UTF-16, big-endian)."""
+    data = bytearray(0xB000)
+    data[0:4] = magic
+    struct.pack_into(">I", data, 0x344, content_type)
+    struct.pack_into(">I", data, 0x360, title_id)
+    encoded = name.encode("utf-16-be")
+    data[0x411:0x411 + len(encoded)] = encoded
+    return bytes(data)
+
+
+def make_package(folder: Path, name: str = "Halo 3", content_type: int = 0x00007000, title_id: int = 0x4D5307E6,
+                 file: str = "A1B2C3D4E5F6") -> Path:
+    """A package as the console keeps it: <title ID>/<content type>/<file>."""
+    path = folder / f"{title_id:08X}" / f"{content_type:08X}" / file
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(package_bytes(name, content_type, title_id))
+    return path
 
 
 @pytest.fixture(scope="session")

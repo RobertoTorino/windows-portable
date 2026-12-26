@@ -10,6 +10,8 @@ file back when it closes.
   controller is mapped there.
 * Select and Start together end the game. The line is set only when it is missing: an empty one means that the user
   turned it off in PCSX2 Manager.
+* The resolution is 3x the PS2's own, about the handheld's 1080p (owner, 26-12-2026). Another value than PCSX2's default
+  is one that the user chose in PCSX2 Manager, and stays.
 * The BIOS: the first dump, when the file names none that is there."""
 
 from __future__ import annotations
@@ -37,6 +39,8 @@ PAD1 = {
     "Analog": "SDL-0/Guide", "LargeMotor": "SDL-0/LargeMotor", "SmallMotor": "SDL-0/SmallMotor",
 }
 QUIT_CHORD = "SDL-0/Back & SDL-0/Start"         # Select (View on the handheld) and Start (Menu)
+SCALE = ("EmuCore/GS", "upscale_multiplier")
+SCALE_DEFAULT, SCALE_OWN = "1", "3"
 
 
 def settings_path(home: Path) -> Path:
@@ -55,6 +59,9 @@ def prepare(home: Path) -> list[str]:
         if ini.get(section, key) != value:
             ini.set(section, key, value)
             done.append(what)
+    if (ini.get(*SCALE) or SCALE_DEFAULT) == SCALE_DEFAULT:
+        ini.set(*SCALE, SCALE_OWN)
+        done.append("the resolution at 3x")
     dumps = [dump.name for dump in pcsx2_bios.dumps(pcsx2_bios.folder(home))]
     if dumps and ini.get("Filenames", "BIOS") not in dumps:
         ini.set("Filenames", "BIOS", dumps[0])

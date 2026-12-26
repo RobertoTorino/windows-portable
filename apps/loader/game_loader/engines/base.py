@@ -5,6 +5,7 @@ game. It shows nothing and starts nothing: main_window.py and watch.py do that. 
 
 from __future__ import annotations
 
+import os
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -96,6 +97,20 @@ class Engine:
     def removal(self, game: Game, found: list[Game]) -> tuple[list[Path], str]:
         """The files of *game* to delete, never a save; with none, why not."""
         raise NotImplementedError
+
+    def own_folder(self, game: Game, found: list[Game], *places: Path) -> tuple[list[Path], str]:
+        """The folder of a game that is a folder. Never a drive, one of the game folders (or *places*), or a folder with
+        another game in it."""
+        folder, by_hand = game.file.parent, f"Delete the files of {game.title} by hand."
+        if folder.parent == folder:
+            return [], f"{game.title} is not in a folder of its own. {by_hand}"
+        for place in [*self.folders(), *places]:
+            if os.path.normcase(str(place)) == os.path.normcase(str(folder)) or folder in place.parents:
+                return [], f"{game.title} is not in a folder of its own. {by_hand}"
+        for other in found:
+            if other.file != game.file and folder in other.file.parents:
+                return [], f"{folder.name} also holds {other.title}. {by_hand}"
+        return [folder], ""
 
     def saves(self) -> list[tuple[str, str]]:
         """The rows of the Saves box: what is there, and how many."""
