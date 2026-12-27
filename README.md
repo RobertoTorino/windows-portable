@@ -76,11 +76,14 @@ apps\test\run.ps1 --windowed     # an app, each the same way
 
 ## License
 
-GPL-3.0-or-later ([LICENSE](LICENSE)). Each app keeps its own `LICENSE`. The icons and pictures were made with
-generative AI tools and edited by hand. The music of the video tours was made with generative AI tools. The sounds
-were made without AI. Code made the portal's intro sound, from arithmetic alone. The portal's sound on a controller
-action and DatStation's quiz music were made by hand in Audacity. All are under the license of the folder they are
-in, like the code beside them.
+The suite is under GPL-3.0-or-later ([LICENSE](LICENSE)). Remote Play is under AGPL-3.0 instead. Its protocol code comes
+from chiaki-ng. Each app keeps its own `LICENSE`.
+
+The icons and pictures were made with generative AI tools and then edited by hand. The music of the video tours was made
+with generative AI tools too. The sounds were made without AI. The portal's intro sound comes from its own code, from
+arithmetic alone. The portal's sound on a controller action and DatStation's quiz music were made by hand in Audacity.
+
+All are under the license of the folder they are in, like the code beside them.
 
 ## Disclaimer
 

@@ -1,3 +1,7 @@
+Changelog: 26-12-2026 19:52:55
+
+Added. The new Nexus icon, the N in a hexagon without the word under it.
+
 Changelog: 26-12-2026 05:10:00
 
 Added. Nexus Text Check, a window around the suite's text check (tools/text_check.py), taken over from bc250-windows. It

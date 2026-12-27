@@ -70,7 +70,21 @@ twelve games. Move past the last game on the right for the next page.
 
 PSP, PS3, PS4 and PS Vita games show their own picture. A PS2 disc has none, so the tile shows the title and the system. The title
 comes from PCSX2's own list, once PCSX2 is installed. An XBOX 360 game also shows its title and its system. The strip
-under the games says when you last played the chosen game.
+under the games names the chosen game. A clock beside it says when you last played it.
+
+Game Loader uses symbols where it can. The words are behind **Info**, the **i** at the top right:
+
+| Symbol | Meaning |
+|---|---|
+| Exclamation mark | Something is missing first, such as the BIOS or the firmware |
+| Arrow into a tray | Not installed yet, or downloading |
+| Two turning arrows | Game Loader is at work |
+| Two arrows that stand still | Another version of the emulator is ready to install |
+| Check mark | Done, or ready |
+| Waste bin | What a second press deletes, or what is gone |
+| Folder | No games in this tab yet. **X Info** says where to put them. |
+| ⧉ LB RB and a power sign | The buttons to hold to quit a game |
+| Dots at the top right | The pages of the tab, with the page you see in amber |
 
 When the chip stays above 90 °C for half a minute, a warning shows over the game.
 
@@ -79,9 +93,9 @@ When the chip stays above 90 °C for half a minute, a warning shows over the gam
 | D-pad, left stick | Move between the games |
 | LB, RB | The tab to the left or right |
 | A | Play the game |
-| X | The game's details |
+| X | The game's details, or Info in a tab without games |
 | Y | Look for new games |
-| ☰ (Menu) | The Emulators page |
+| ☰ (Menu) | The Emulators page. On that page and on the details of a game: Info |
 | B | Back to the games |
 | ⧉ (View) | Exit the app |
 
@@ -92,7 +106,7 @@ Every entry in the row at the bottom also works by touch.
 A disc game is a folder with the file `PS3_DISC.SFB` and the folder `PS3_GAME`. It plays from where it is.
 
 A `.pkg` file is a game bought digitally, an update or an add-on. RPCS3 installs it in its own storage first. A package that
-is not installed yet is marked **New** and has the name of its file. **A** installs a game and then starts it. A large game takes minutes. An update or
+is not installed yet has the arrow into a tray, and the name of its file. **A** installs a game and then starts it. A large game takes minutes. An update or
 an add-on only installs. Install the game before its update.
 
 Put the `.rap` license of a game beside its `.pkg`. RPCS3 gets it before the game.
@@ -105,7 +119,7 @@ RPCS3's [compatibility list](https://rpcs3.net/compatibility) shows how each gam
 A dumped game is a folder with the file `eboot.bin`. It plays from where it is.
 
 A `.pkg` file is a packed game or an update. Game Loader unpacks it first, in a folder beside the file. A package that is
-not unpacked yet is marked **New**. **A** unpacks a game and then starts it. A large game takes minutes, and needs its own
+not unpacked yet has the arrow into a tray. **A** unpacks a game and then starts it. A large game takes minutes, and needs its own
 size in free space.
 
 An update shows as a tile of its own, such as **Iron Tide (update)**. **A** unpacks it, and the tile goes away. Unpack the
@@ -116,8 +130,8 @@ game runs.
 
 ## PS Vita games
 
-Vita3K plays only what it has installed in its own storage. A game in `Games\Vita` that it has not installed yet is marked
-**New**. **A** installs the game and then starts it. A large game takes minutes.
+Vita3K plays only what it has installed in its own storage. A game in `Games\Vita` that it has not installed yet has the
+arrow into a tray. **A** installs the game and then starts it. A large game takes minutes.
 
 A `.pkg` file also needs its license key, a zRIF. That is a long line that starts with `KO5i`. Copy the key on the device,
 then press **A** on the game. Game Loader takes the key from the clipboard and does not keep it.
@@ -134,7 +148,7 @@ files** twice. The game stays.
 
 **X** shows the game's number, its version, how long you played it and where its file is.
 
-**Y Remove game** deletes the game from the device. The first press says what goes and how big it is. A second press
+**Y Remove game** deletes the game from the device. The first press shows what goes and how big it is. A second press
 within five seconds deletes it. Your saves stay. The title updates and add-ons of an XBOX 360 package stay too.
 
 For a PS3, PS4 or PS Vita game, its updates, its add-ons and the files it was installed from go too. For a PS4 game, the
@@ -142,16 +156,16 @@ mods beside it go as well. Your licenses stay.
 
 ## Emulators
 
-**☰** shows each emulator with its state:
+**☰** shows each emulator with its state. **☰ Info** says it in words for the chosen one.
 
-| State | Meaning |
+| Symbol | Meaning |
 |---|---|
-| Ready | You can play. |
-| Needs BIOS | Put the BIOS of your PS2 in `Games\PS2\BIOS`. |
-| Needs firmware | Put the firmware in `Games\PS3\Firmware` or `Games\Vita\Firmware`. |
-| Needs Visual C++ runtime | Install it from Microsoft, see [What you need](#what-you-need). |
-| Not installed | It installs with the first game you play. **A** installs it now. |
-| Update | This version of Game Loader brings another version. **A** installs it. |
+| Check mark, with a version | You can play. |
+| Exclamation mark, BIOS | Put the BIOS of your PS2 in `Games\PS2\BIOS`. |
+| Exclamation mark, firmware | Put the firmware in `Games\PS3\Firmware` or `Games\Vita\Firmware`. |
+| Exclamation mark, Visual C++ runtime | Install it from Microsoft, see [What you need](#what-you-need). |
+| Arrow into a tray | Not installed. It installs with the first game you play. **A** installs it now. |
+| Two arrows, with a version | This version of Game Loader brings another version. **A** installs it. |
 
 **X Saves** counts your saves and save states. For the PS2 it counts the memory cards. For the
 PS4, the PS Vita and the XBOX 360 it counts the games with saves. For the PS4 it also counts the system modules. **Y Remove** takes the emulator away on a second press. Your
@@ -175,7 +189,7 @@ A newer emulator comes with a newer Game Loader.
 
 ## When a game does not start
 
-The strip under the games says why. The log has more, see [Files](#files).
+A box says why. **B** closes it. The log has more, see [Files](#files).
 
 - **PS2 games need the BIOS:** see [What you need](#what-you-need).
 - **PS3 or PS Vita games need the firmware:** see [What you need](#what-you-need).

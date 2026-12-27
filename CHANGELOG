@@ -1,3 +1,12 @@
+Changelog: 26-12-2026 19:52:55
+
+Added. Game Loader and the Nexus apps have new icons. An app can now have an icon of its own: a folder icons/<key>/ goes
+before the icon of its category. The Nexus icon is in icons/nexus/, and tools/make_icons.py copies it to every app in dev/.
+Added. The website has Home in its menu and a button View on GitHub (dev/website).
+Fixed. The README and the wiki's home page say that Remote Play is under AGPL-3.0. Nexus Website puts the text of the README
+on the website.
+Fixed. The home page of the wiki shows the portal as it is now. Its picture was still of version 6.2.0.
+
 Changelog: 26-12-2026 15:18:59
 
 Fixed. The text in the windows of 11 apps and the portal is rewritten after tools/text_check/writing.md. Game

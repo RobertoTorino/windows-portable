@@ -6,7 +6,7 @@
     python3 tools/make_icons.py --check    # only say whether ICONS.md is up to date; exit 1 when it is not
 
 Pictures are shown from their own files. The listing is the data below: change it here and run the script, not
-ICONS.md itself. The Nexus apps in dev/ keep the icons they came with from Nexus."""
+ICONS.md itself. The Nexus apps in dev/ all have one icon, icons/nexus/."""
 
 from __future__ import annotations
 
@@ -41,8 +41,8 @@ WINDOWS_PORTABLE_ICON = [
     ("docs/images/home/device.webp", "`docs/images/home/device.webp` (1024 x 514)",
      "The suite's wiki home: the handheld under the headline, a WebP copy of the owner's white handheld."),
     ("docs/images/home/portal.webp", "`docs/images/home/portal.webp` (1280 x 720)",
-     "The suite's wiki home, One portal for every app: the portal at the Ally's 1280 x 720, rendered offscreen with "
-     "the suite's apps.toml (Windows Portable Test installed), as WebP."),
+     "The suite's wiki home, One portal for every app: the portal at the Ally's 1280 x 720, its Gaming tab, "
+     "rendered offscreen by tools/portal_shots.py and scaled, as WebP."),
     ("docs/images/apps/test.webp", "`docs/images/apps/<key>.webp` (256 px)",
      "An app's chapter in the suite's wiki: its icon at the top, a WebP copy of the app's drawing."),
     ("portal/images/apps/test.webp", "`portal/images/apps/<key>.webp` (256 px)",
@@ -69,13 +69,20 @@ WINDOWS_PORTABLE_PAGE_COPIES = [
 PAGE_QUALITY = 90
 # The suite's category icons: icons/<category>/<category>-<size>.png (1024, 512, 256 and 128 px), each made from a
 # picture of the owner's. Every app of the suite but the test app (which has the suite's drawing) takes its
-# category's: windows_portable_app_copies() names the copies from the portal's apps.toml.
+# category's: windows_portable_app_copies() names the copies from the portal's apps.toml. An app with a folder of its
+# own, icons/<key>/, has that icon instead (own_icon()).
 WINDOWS_PORTABLE_CATEGORIES = {
     "gaming": "the owner's pictures of the handheld (29-10-2026), wide (2:1: 1024 x 512 down to 128 x 64): the tile and "
               "the wiki show them as they are, the window, program and Start-menu icons centered on a transparent "
               "square",
     "utilities": "the owner's picture of a circuit board (01-11-2026), square (1024 x 1024 down to 128 x 128)",
 }
+# The icons that are no category's: an app's own, by its key, and the Nexus apps' (dev/).
+WINDOWS_PORTABLE_OWN = {
+    "loader": "the owner's picture of a controller (26-12-2026), square (1024 x 1024 down to 128 x 128)",
+}
+NEXUS = "nexus"
+NEXUS_SOURCE = "The owner's drawing of the N in a hexagon (26-12-2026), square (1024 x 1024 down to 128 x 128)"
 
 
 def windows_portable_apps(root: Path = ROOT) -> list[tuple[str, str, str, str]]:
@@ -95,18 +102,37 @@ def windows_portable_apps(root: Path = ROOT) -> list[tuple[str, str, str, str]]:
     return found
 
 
+def own_icon(root: Path, key: str) -> bool:
+    """Whether the app has an icon of its own, icons/<key>/, instead of its category's."""
+    return (root / "icons" / key).is_dir()
+
+
+def nexus_app_copies(root: Path = ROOT) -> list[tuple[str, str]]:
+    """The icon copies of the Nexus apps (dev/<app>/images/nexus-*.webp and -128.png), all from icons/nexus/; none in
+    a checkout without that folder."""
+    if not (root / "icons" / NEXUS).is_dir():
+        return []
+    found = []
+    for icon in sorted((root / "dev").glob("*/images/nexus-*.webp")):
+        target = icon.relative_to(root).with_suffix("").as_posix()
+        found += [(f"icons/{NEXUS}/{NEXUS}-512.png", f"{target}.webp"),
+                  (f"icons/{NEXUS}/{NEXUS}-128.png", f"{target}-128.png")]
+    return found
+
+
 def windows_portable_app_copies(root: Path = ROOT) -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
-    """The icon copies of each app that takes its category's (lossless) and its chapter's icon in the wiki (a
-    picture on a page, lossy): the 512 px icon for the window, the 128 px one for the Start menu and the tile, the
-    256 px one for the wiki."""
+    """The icon copies of each app, from its category's icon or its own (lossless), and its chapter's icon in the wiki
+    (a picture on a page, lossy): the 512 px icon for the window, the 128 px one for the Start menu, the 256 px one
+    for the tile and the wiki. The Nexus apps' copies too."""
     exact, page = [], []
     for key, _, category, app_id in windows_portable_apps(root):         # SQUARE: the window and program icons
-        icons = f"icons/{category}/{category}"
+        name = key if own_icon(root, key) else category
+        icons = f"icons/{name}/{name}"
         exact += [(f"{icons}-512.png", f"apps/{key}/images/{app_id}.webp"),
                   (f"{icons}-128.png", f"apps/{key}/images/{app_id}-128.png"),
                   (f"{icons}-256.png", f"portal/images/apps/{key}.webp")]   # sharp when wide
         page.append((f"{icons}-256.png", f"docs/images/apps/{key}.webp"))
-    return exact, page
+    return exact + nexus_app_copies(root), page
 
 
 def nexus_copies(root: Path = ROOT) -> list[Path]:
@@ -184,10 +210,12 @@ def build(root: Path = ROOT) -> str:
     out += table("Icon,File,Used for", ((img(path), file, use) for path, file, use in WINDOWS_PORTABLE_ICON))
     by_category: dict[str, list[str]] = {}
     for key, name, category, _ in windows_portable_apps(root):
+        if own_icon(root, key):
+            continue
         by_category.setdefault(category, []).append(f"{name} (`{key}`)")
     out += ["## The category icons", "",
-            "Every app but Windows Portable Test has the icon of its category: `icons/<category>/` "
-            "at 1024, 512,\n256 and 128 px (PNG), copied by this tool from the portal's `apps.toml` to the app's "
+            "Every app but Windows Portable Test and the apps under Own icons has the icon of its category:\n"
+            "`icons/<category>/` at 1024, 512, 256 and 128 px (PNG), copied by this tool from the portal's `apps.toml` to the app's "
             "`images/<app id>.webp` (512 px)\nand `-128.png`, its tile `portal/images/apps/<key>.webp` (256 px) and its "
             "chapter's icon `docs/images/apps/<key>.webp`\n(256 px). A new picture for a category is converted by "
             "`tools/sync_icons.py` (the\ndashboard's Convert icons), as "
@@ -196,6 +224,19 @@ def build(root: Path = ROOT) -> str:
         (img(f"icons/{category}/{category}-128.png", 64),
          f"{category.title()}: {source}", "<br>".join(by_category.get(category, [])))
         for category, source in sorted(WINDOWS_PORTABLE_CATEGORIES.items())))
+    names = {key: name for key, name, _, _ in windows_portable_apps(root)}
+    out += ["## Own icons", "",
+            "An app with a folder of its own, `icons/<key>/`, has that icon instead of its category's. Its sizes, its "
+            "copies and\nhow a new picture is converted are the same.", ""]
+    out += table("Icon,Source,Apps", (
+        (img(f"icons/{key}/{key}-128.png", 64), source[0].upper() + source[1:], f"{names[key]} (`{key}`)")
+        for key, source in sorted(WINDOWS_PORTABLE_OWN.items()) if key in names))
+    out += ["## The Nexus icon", "",
+            f"The apps in `dev/` all have one icon, `icons/{NEXUS}/`, copied by this tool to `images/<app id>.webp` "
+            "(512 px) and\n`-128.png`.", ""]
+    out += table("Icon,Source,Apps", [
+        (img(f"icons/{NEXUS}/{NEXUS}-128.png", 64), NEXUS_SOURCE,
+         "<br>".join(f"`{target.split('/')[1]}`" for _, target in nexus_app_copies(root) if target.endswith(".webp")))])
     out += ["## Material Design icons in the wiki", "", "Drawn by MkDocs Material in the wiki's colors.", ""]
     out += table("Icon,Name,Used for", ((img(f"{MDI}/{name}.svg", 24), f"`material-{name}`", use)
                                         for name, use in WINDOWS_PORTABLE_MATERIAL))

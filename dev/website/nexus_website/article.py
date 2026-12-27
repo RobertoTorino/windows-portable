@@ -189,11 +189,12 @@ def build(root: Path = CHECKOUT, shot_folder: Path = SHOTS, copy: Path = COPY) -
         return (f'<img class="shot" src="images/portal-{name}.webp" width="1920" height="1080" alt="{escape(alt)}" '
                 'loading="lazy">')
 
-    nav = (f'<a href="#apps">Apps</a><a href="{VIDEO_URL}">Tour</a><a href="{SUITE_MANUAL_URL}">Wiki</a>'
+    nav = (f'<a class="on" href="index.html">Home</a><a href="#apps">Apps</a><a href="{VIDEO_URL}">Tour</a><a href="{SUITE_MANUAL_URL}">Wiki</a>'
            f'<a href="{SUITE_REPO_URL}">GitHub</a>')
     buttons = (f'<a class="button button--primary" href="{RELEASE_URL}">Download the portal</a>'
                f'<a class="button" href="{VIDEO_URL}">Watch the tour</a>'
-               f'<a class="button" href="{SUITE_MANUAL_URL}">Read the wiki</a>')
+               f'<a class="button" href="{SUITE_MANUAL_URL}">Read the wiki</a>'
+               f'<a class="button" href="{SUITE_REPO_URL}">View on GitHub</a>')
     stage = f'<p class="stage">{text("Stage")}</p>\n' if words.get("Stage") else ""
     page = [f"""<nav class="site"><div class="inner"><a class="name" href="index.html"><img src="images/suite.webp" alt="">{escape(suite)}</a>{nav}</div></nav>
 <header class="hero"><div class="inner">

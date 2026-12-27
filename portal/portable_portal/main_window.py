@@ -116,6 +116,18 @@ def switch_display(mode: str) -> None:
     subprocess.Popen([str(DISPLAY_SWITCH), mode], creationflags=NO_WINDOW if sys.platform == "win32" else 0)
 
 
+def level_icons(tiles: list[tuple[Card, QPixmap]]) -> None:
+    """The tiles of one tab, each with its picture: all icons as high as the highest, so the names are on one line. A
+    wide picture is drawn higher than a square one (Card), and Gaming has both (Game Loader's own icon)."""
+    tiles = [(tile, picture) for tile, picture in tiles if tile.icon is not None]
+    high = max((tile.icon.height() for tile, _ in tiles), default=0)
+    for tile, picture in tiles:
+        if tile.icon.height() < high:
+            tile.icon.setFixedSize(round(tile.icon.width() * high / tile.icon.height()), high)
+            tile.icon.setPixmap(portable.trimmed(picture).scaled(tile.icon.size(), Qt.AspectRatioMode.KeepAspectRatio,
+                                                                 Qt.TransformationMode.SmoothTransformation))
+
+
 def launcher_icon(launcher: launchers.Launcher) -> QPixmap | None:
     """A tabs' line button's icon, its program's own as the device has it: Steam's from its steam.exe, an app's
     Start-menu logo from its package (launchers.icon_file); the suite's own symbol where the launcher has one; None
@@ -387,6 +399,9 @@ class MainWindow(PortableWindow):
             tile.focused.connect(lambda key=entry.key: self.show_app(key))
             tile.activated.connect(lambda key=entry.key: self.main_action(key))
             self.tiles[entry.key] = tile
+        for category in {entry.category for entry in entries}:
+            level_icons([(self.tiles[entry.key], QPixmap(str(icons / f"{entry.key}.webp")))
+                         for entry in entries if entry.category == category])
         self.suite_pane.wallpaper.activated.connect(self.next_wallpaper)
         self.suite_pane.transparency.activated.connect(self.next_transparency)
         self.suite_pane.sound.activated.connect(self.toggle_sound)

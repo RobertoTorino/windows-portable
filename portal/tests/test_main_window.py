@@ -16,6 +16,8 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
+from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QPixmap
 from bc250_core import portable, steam
 from bc250_core.platform import private
 from bc250_core.portable import MENU, VIEW
@@ -1626,3 +1628,20 @@ def test_start_at_sign_in_is_turned_on_with_a_second_press(world, qapp, tmp_path
     window.suite_pane.autostart.activated.emit()
     window.suite_pane.autostart.activated.emit()
     assert not link.exists() and window.message == mw.AUTOSTART_CHECKOUT
+
+
+def test_the_icons_of_a_tab_are_as_high(qapp):
+    """Game Loader's own icon is square and the Gaming apps' is wide, which a card draws higher (owner, 26-12-2026):
+    on one tab the icons are as high as the highest, so the names are on one line."""
+    wide, square = QPixmap(256, 128), QPixmap(256, 256)
+    for picture in (wide, square):
+        picture.fill(Qt.GlobalColor.blue)
+    cards = [(portable.Card("A", "", icon=picture), picture) for picture in (wide, square)]
+    assert cards[0][0].icon.height() > cards[1][0].icon.height()
+    mw.level_icons(cards)
+    heights = {card.icon.height() for card, _ in cards}
+    assert len(heights) == 1 and cards[1][0].icon.pixmap().height() == cards[1][0].icon.width() == heights.pop()
+    alone = portable.Card("B", "", icon=square)
+    before = alone.icon.size()
+    mw.level_icons([(alone, square), (portable.Card("C"), QPixmap())])          # a tab of square ones: as they were
+    assert alone.icon.size() == before

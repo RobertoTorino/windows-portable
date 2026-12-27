@@ -76,8 +76,10 @@ TAB_HINTS = ("Click a tile. An app opens in a window of its own, and a tool work
 
 
 def short_name(name: str) -> str:
-    """*name* on its tile: without Nexus before it and for Windows after it."""
-    return name.removeprefix(NAME_PREFIX).removesuffix(NAME_SUFFIX)
+    """*name* on its tile, which has one line for it: without Nexus before it and for Windows after it, and the suite
+    as Windows PS (owner, 27-12-2026). Windows Portable Test is Portable Test, as on the portal's tile."""
+    name = name.removeprefix(NAME_PREFIX).removesuffix(NAME_SUFFIX)
+    return name.replace("Windows Portable Suite", "Windows PS").replace("Windows Portable ", "Portable ")
 
 
 def instance_running(app_id: str) -> bool:
@@ -305,6 +307,10 @@ class MainWindow(QMainWindow):
                 one.takeAt(0)
         for i, found in enumerate(self.current_tiles()):
             grid.addWidget(found, i // columns, i % columns)
+        # One height for the tab, that of its tile that shows the most: no empty room under a short name
+        height = max((found.needed_height() for found in self.current_tiles()), default=0)
+        for found in self.current_tiles():
+            found.setFixedHeight(height)
 
     def eventFilter(self, watched, event) -> bool:  # noqa: N802 (Qt override)
         if event.type() == QEvent.Type.Resize and watched is self.tabs.currentWidget():
@@ -373,8 +379,9 @@ class MainWindow(QMainWindow):
         """The icons under Test local apps: the suite's portal, its apps and its wiki, from the checkout."""
         found = []
         for target in local.targets(self.root, self.network_box.isChecked()):
-            tile = BigTile(target.name, QPixmap(str(target.icon)) if target.icon else QPixmap(), target,
-                           target.version, target.changes_board)
+            name, _, where = short_name(target.name).partition(" (")        # the wiki's (local) goes under its name
+            tile = BigTile(name, QPixmap(str(target.icon)) if target.icon else QPixmap(), target,
+                           target.version or where.removesuffix(")"), target.changes_board)
             tile.setToolTip(("\u26a0 Changes how the device runs: it asks first.\n" if target.changes_board else "") +
                             " ".join(("python -m", target.module, *target.args)) + f" in {private(target.folder)}" +
                             (f"\nopens {target.url}" if target.url else ""))

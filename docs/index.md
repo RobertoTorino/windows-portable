@@ -184,8 +184,11 @@ Open an issue on [GitHub](https://github.com/RobertoTorino/windows-portable/issu
 
 ## License
 
-GPL-3.0-or-later. Each app has its own `LICENSE`. The icons and pictures were made with generative AI tools and
-edited by hand. The music of the video tours was made with generative AI tools.
+The suite is under GPL-3.0-or-later. [Remote Play](apps/rplay.md) is under AGPL-3.0 instead. Its protocol code comes
+from chiaki-ng. Each app has its own `LICENSE`.
+
+The icons and pictures were made with generative AI tools and edited by hand. The music of the video tours was made with
+generative AI tools.
 
 The sounds were made without AI. Code made the portal's intro sound, from arithmetic alone. The portal's sound on a
 controller action and DatStation's quiz music were made by hand in Audacity. All are under the license of the app or tool they come with, like its code.

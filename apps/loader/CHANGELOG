@@ -1,3 +1,15 @@
+Changelog: 27-12-2026 05:20:30
+
+Added. The window uses symbols in place of sentences: on the tiles, in the strip, on the details and on the Emulators
+page. A download has a bar, and the pages of a tab are dots.
+Added. The words are behind Info: Menu on the details and the Emulators page, X in a tab without games. When a game
+cannot start, a box says why.
+Fixed. The Emulators entry is no longer on the details of a game. Menu is Info there.
+
+Changelog: 26-12-2026 19:52:55
+
+Added. Game Loader has an icon of its own, a blue controller. It had the picture of the Gaming apps.
+
 Changelog: 26-12-2026 14:50:33
 
 Release 0.6.2.

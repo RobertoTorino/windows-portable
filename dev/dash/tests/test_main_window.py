@@ -154,6 +154,38 @@ def test_the_view_is_the_portals_big_picture(qapp):
     window.close()
 
 
+def test_a_tile_is_as_high_as_what_its_tab_shows(qapp):
+    window = MainWindow()
+    window.show()
+    for size in ((1920, 1080), (1536, 864), (1280, 720)):
+        window.resize(*size)
+        heights = []
+        for tab, tiles in ((0, window.tiles), (main_window.LOCAL_TAB, window.local_apps)):
+            window.tabs.setCurrentIndex(tab)
+            qapp.processEvents()
+            assert {tile.height() for tile in tiles} == {max(tile.needed_height() for tile in tiles)}
+            heights.append(tiles[0].height())
+        assert heights[0] < heights[1]              # one line under the icon; the other tab has versions as well
+        window.tabs.setCurrentIndex(0)
+        qapp.processEvents()
+        assert window.tabs.currentWidget().verticalScrollBar().maximum() == 0       # both rows are in view
+    window.close()
+
+
+def test_a_name_has_one_line_on_its_tile(qapp):
+    window = MainWindow()
+    window.show()
+    for size in ((1920, 1080), (1536, 864), (1280, 720)):
+        window.resize(*size)
+        qapp.processEvents()
+        assert [tile.text() for tile in (*window.tiles, *window.local_apps) if not tile.name_fits()] == []
+    first, wiki = window.local_apps[0], window.local_apps[-1]
+    assert first.text() == "Windows PS" and first.data.name == "Windows Portable Suite"     # messages: the full name
+    assert (wiki.text(), wiki.status) == ("Windows PS wiki", "local")
+    assert "Portable Test" in [tile.text() for tile in window.local_apps]
+    window.close()
+
+
 def test_the_keys_move_the_focus_and_change_the_tab(qapp):
     started = []
     window = MainWindow(starter=lambda app: started.append(app.key))

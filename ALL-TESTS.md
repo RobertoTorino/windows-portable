@@ -4,7 +4,7 @@
 
 Every test of the suite, by test folder: the test file, the test, how many cases a parametrized test runs, the time it took when that was 0.1 s or more, and what it checks (its docstring's first sentence, else its name). `tools/all_tests.py` writes this page from the tests, and CI fails when it is not the list of the tests as they are. The cases and the times are of one local pytest run of each folder (`tools/all_tests.py --run`), without the container and package setup each CI job has first; a test added since has none yet.
 
-1940 test functions (1940 cases counting the parametrized ones) in 22 test folders, and 17 installer tests.
+1947 test functions (1947 cases counting the parametrized ones) in 22 test folders, and 17 installer tests.
 
 ## Summary
 
@@ -14,7 +14,7 @@ Every test of the suite, by test folder: the test file, the test, how many cases
 | [apps/datstat](#appsdatstat) | 6 | 48 |  |
 | [apps/hdcam](#appshdcam) | 9 | 81 |  |
 | [apps/hdcontrol](#appshdcontrol) | 13 | 123 |  |
-| [apps/loader](#appsloader) | 14 | 146 |  |
+| [apps/loader](#appsloader) | 14 | 148 |  |
 | [apps/rplay](#appsrplay) | 19 | 206 |  |
 | [apps/sftp](#appssftp) | 6 | 39 |  |
 | [apps/smart](#appssmart) | 8 | 76 |  |
@@ -23,16 +23,16 @@ Every test of the suite, by test folder: the test file, the test, how many cases
 | [apps/test](#appstest) | 7 | 68 |  |
 | [apps/upscale](#appsupscale) | 4 | 70 |  |
 | [core](#core) | 33 | 297 |  |
-| [dev/dash](#devdash) | 6 | 53 |  |
+| [dev/dash](#devdash) | 6 | 55 |  |
 | [dev/itests](#devitests) | 1 | 15 |  |
 | [dev/nrt](#devnrt) | 5 | 149 |  |
 | [dev/shared](#devshared) | 1 | 27 |  |
 | [dev/sounds](#devsounds) | 2 | 22 |  |
 | [dev/textcheck](#devtextcheck) | 2 | 21 |  |
-| [dev/website](#devwebsite) | 2 | 27 |  |
-| [portal](#portal) | 7 | 100 |  |
-| [tools](#tools) | 41 | 260 |  |
-| **All** | | **1940** | **0 s** |
+| [dev/website](#devwebsite) | 2 | 28 |  |
+| [portal](#portal) | 7 | 101 |  |
+| [tools](#tools) | 41 | 261 |  |
+| **All** | | **1947** | **0 s** |
 
 The pytest runs together take the time above. The rest of a local CI run is the setup of each job (a venv on Python 3.12 with the job's own packages, once per test folder) and the jobs that are not pytest: the installer tests, the repository's rules and the portal's zip. A push runs the jobs of what it changed, not all of them.
 
@@ -410,7 +410,7 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 
 ## apps/loader
 
-146 tests in 14 files.
+148 tests in 14 files.
 
 | File | Test | Cases | Time | What it checks |
 |---|---|---|---|---|
@@ -441,6 +441,8 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 | `test_main_window.py` | `test_the_window_fits_the_handhelds_screen` |  |  | The window fits the handhelds screen. |
 | `test_main_window.py` | `test_the_window_opens_with_the_suites_header` |  |  | The window opens with the suites header. |
 | `test_main_window.py` | `test_view_exits_and_asks_while_busy` |  |  | View exits and asks while busy. |
+| `test_main_window.py` | `test_the_window_holds_no_sentences` |  |  | Only names and numbers beside the symbols; the words are behind Info (owner, 27-12-2026). |
+| `test_main_window.py` | `test_a_download_shows_how_far_it_is` |  |  | A download shows how far it is. |
 | `test_main_window.py` | `test_version_is_the_single_source` |  |  | Version is the single source. |
 | `test_main_window.py` | `test_icons_are_beside_the_package` |  |  | Icons are beside the package. |
 | `test_main_window.py` | `test_a_ps2_game_from_no_bios_to_its_title` |  |  | The first look opens a system that has games; the BIOS is asked for before the download; PCSX2 brings the title. |
@@ -1419,7 +1421,7 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 
 ## dev/dash
 
-53 tests in 6 files.
+55 tests in 6 files.
 
 | File | Test | Cases | Time | What it checks |
 |---|---|---|---|---|
@@ -1457,6 +1459,8 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 | `test_main_window.py` | `test_the_logs_are_in_the_dashboards_folder` |  |  | %LOCALAPPDATA%\nexus-dashboard. |
 | `test_main_window.py` | `test_a_second_launch_opens_no_window` |  |  | A double-click on the Desktop icon starts the app twice: the second launch hands over to the first. |
 | `test_main_window.py` | `test_the_view_is_the_portals_big_picture` |  |  | The view is the portals big picture. |
+| `test_main_window.py` | `test_a_tile_is_as_high_as_what_its_tab_shows` |  |  | A tile is as high as what its tab shows. |
+| `test_main_window.py` | `test_a_name_has_one_line_on_its_tile` |  |  | A name has one line on its tile. |
 | `test_main_window.py` | `test_the_keys_move_the_focus_and_change_the_tab` |  |  | The keys move the focus and change the tab. |
 | `test_main_window.py` | `test_minimize_and_close_are_the_portals_symbols` |  |  | Minimize and close are the portals symbols. |
 | `test_main_window.py` | `test_a_short_name_drops_what_the_icon_says` |  |  | A short name drops what the icon says. |
@@ -1748,13 +1752,14 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 
 ## dev/website
 
-27 tests in 2 files.
+28 tests in 2 files.
 
 | File | Test | Cases | Time | What it checks |
 |---|---|---|---|---|
 | `test_article.py` | `test_every_app_and_category_has_its_line` |  |  | Every app and category has its line. |
 | `test_article.py` | `test_missing_names_what_copy_md_lacks_and_what_it_has_too_many` |  |  | Missing names what copy md lacks and what it has too many. |
 | `test_article.py` | `test_the_page_has_every_app_with_its_chapter_and_icon` |  |  | The page has every app with its chapter and icon. |
+| `test_article.py` | `test_the_menu_and_the_buttons_are_as_on_the_other_suites_websites` |  |  | Home comes first in the menu, as the page you are on, and View on GitHub is the last button (owner, 27-12-2026). |
 | `test_article.py` | `test_a_category_without_apps_is_left_out` |  |  | The portal has no tab for it. |
 | `test_article.py` | `test_every_picture_of_the_page_goes_along` |  |  | Every picture of the page goes along. |
 | `test_article.py` | `test_without_stills_the_page_still_builds` |  |  | Without stills the page still builds. |
@@ -1782,7 +1787,7 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 
 ## portal
 
-100 tests in 7 files.
+101 tests in 7 files.
 
 | File | Test | Cases | Time | What it checks |
 |---|---|---|---|---|
@@ -1849,6 +1854,7 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 | `test_main_window.py` | `test_the_tabs_line_fits_with_the_update_banner` |  |  | Every category, the five icons, the count and the update banner on one line at 1280 x 720 (owner, 07-11-2026: the buttons as icons; the banner short again with the fifth, XBOX mode), none of them squeezed. |
 | `test_main_window.py` | `test_dragging_the_top_moves_the_portal_to_the_other_screen` |  |  | Owner, 07-11-2026: the portal dragged by its top to the other screen moves there, as LT does: let go on it (the mouse), or dragged toward it (a finger); a short drag is a tap, and with one screen the line says so. |
 | `test_main_window.py` | `test_start_at_sign_in_is_turned_on_with_a_second_press` |  |  | Owner, 07-11-2026: the portal can start at every sign-in, and the user acknowledges it: the Settings page's row says what it does on the first A and turns it on only with a second A within five seconds (a shortcut to the installed portal in the Startup folder); A turns it off; from the checkout it cannot. |
+| `test_main_window.py` | `test_the_icons_of_a_tab_are_as_high` |  |  | Game Loader's own icon is square and the Gaming apps' is wide, which a card draws higher (owner, 26-12-2026): on one tab the icons are as high as the highest, so the names are on one line. |
 | `test_manifest.py` | `test_the_shipped_manifest_parses_with_test_first` |  |  | The shipped manifest parses with test first. |
 | `test_manifest.py` | `test_the_required_app_comes_first_and_the_asset_is_a_zip` |  |  | The required app comes first and the asset is a zip. |
 | `test_manifest.py` | `test_a_tag_carries_the_suites_prefix_and_the_apps_key` |  |  | A tag carries the suites prefix and the apps key. |
@@ -1889,7 +1895,7 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 
 ## tools
 
-260 tests in 41 files.
+261 tests in 41 files.
 
 | File | Test | Cases | Time | What it checks |
 |---|---|---|---|---|
@@ -2124,6 +2130,7 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 | `test_sync_icons.py` | `test_from_options_that_do_not_go_together_are_refused` |  |  | From options that do not go together are refused. |
 | `test_sync_icons.py` | `test_suite_picks_the_suite_and_one_without_category_icons_is_refused` |  |  | --suite names the suite as every Nexus tool does (tools/suites.py); the default is the checkout's default suite. |
 | `test_sync_icons.py` | `test_a_suite_of_png_icons_and_wide_ones` |  |  | [icons] format = "png": every size a PNG; wide = {gaming = 2}: a 2:1 picture, each size its width, and a square one refused there; apps = "portal": tools/make_icons.py writes the copies, checked by their pixels (the wide icon centered on a transparent square for the window and Start-menu icons). |
+| `test_sync_icons.py` | `test_an_app_with_its_own_icon_and_the_nexus_icon` |  |  | An app with a folder icons/<key>/ has that icon instead of its category's; icons/nexus/ is the icon of every Nexus app in dev/ (owner, 26-12-2026). |
 | `test_sync_icons.py` | `test_the_real_suite_is_in_step` |  |  | The real suite is in step. |
 | `test_sync_icons.py` | `test_check_lists_what_is_not_converted` |  |  | Check lists what is not converted. |
 | `test_tag_release.py` | `test_refuses_a_bump_that_is_not_committed` |  |  | Refuses a bump that is not committed. |

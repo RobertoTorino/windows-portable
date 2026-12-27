@@ -10,11 +10,13 @@ from pathlib import Path
 
 import pytest
 
+from PyQt6.QtWidgets import QLabel
+
 from bc250_core import portable
 from bc250_core.gamepad import Gamepad
-from bc250_core.portable import BACK, EXIT
+from bc250_core.portable import BACK, EXIT, INFO as INFO_ITEM
 from conftest import make_bios, make_disc, make_firmware, make_memstick, make_ps3_disc, make_ps3_firmware, make_ps3_pkg, make_ps4_pkg, make_ps2_disc, make_vita_game, make_vpk
-from game_loader import APP_ID, APP_NAME, EXE_NAME, INFO, LOGO_PATH, ROOT, __version__
+from game_loader import APP_ID, APP_NAME, EXE_NAME, INFO, LOGO_PATH, ROOT, __version__, glyphs
 from game_loader.engines import EngineError, Pcsx2, Ppsspp, Rpcs3, ShadPs4, Vita3k, ps2_titles, runtime, vita3k_storage
 from game_loader.main_window import MainWindow
 
@@ -111,6 +113,13 @@ class Bench:
         self.window.check_game()
         self.settle()
 
+    def box(self):
+        """The words of the box that opened by itself, closed again."""
+        text = self.window.popup.text.toPlainText()
+        self.press("back")
+        assert self.window.popup is None
+        return text
+
     def titles(self):
         return [tile.entry.game.title for tile in self.window.tiles if not tile.isHidden()]
 
@@ -134,13 +143,13 @@ def test_a_game_starts_with_its_helper_and_is_recent_after(bench):
     assert w.legend.items == [("A", "Play"), ("X", "Details"), ("Y", "Look for games"), ("☰", "Emulators"), EXIT]
     b.press("right", "accept")
     assert b.started == [b.psp.command(w.shelf.entries[1].game)] and b.helpers == [("psp", 4242)]
-    assert "Game 01 is starting" in w.strip.line.text() and "View, LB and RB" in w.strip.line.text()
+    assert w.strip.line.status.glyph is glyphs.play and "Game 01 is starting" in w.said.text
     b.press("accept")
-    assert len(b.started) == 1 and "still running" in w.strip.line.text()       # a second press starts nothing
+    assert len(b.started) == 1 and "still running" in b.box()                   # a second press starts nothing
     assert not w.can_restart()
     b.end(seconds=125)
     assert w.playing is None and w.can_restart() and w.current.title == "Game 01"
-    assert "last played today" in w.strip.line.text() and w.shelf.seconds(w.current) == 125
+    assert w.strip.line.status.glyph is glyphs.clock and w.strip.line.short.text() == "today" and w.shelf.seconds(w.current) == 125
     w.close()
     w = b.open()
     assert w.tabs.current == "recent" and b.titles() == ["Game 01"]
@@ -157,7 +166,7 @@ def test_a_game_that_stops_at_once_says_so(bench):
     b = bench()
     b.press("accept")
     b.end(code=1, seconds=1)
-    assert "stopped right after its start" in b.window.strip.line.text()
+    assert "stopped right after its start" in b.box()
 
 
 def test_the_emulator_is_installed_first(bench):
@@ -174,7 +183,7 @@ def test_an_install_that_fails_starts_nothing(bench):
     b = bench()
     b.psp.there, b.psp.fails = "", "no network"
     b.press("accept")
-    assert b.started == [] and "could not be installed: no network" in b.window.strip.line.text()
+    assert b.started == [] and "could not be installed: no network" in b.box()
     assert not b.window.busy
 
 
@@ -182,17 +191,17 @@ def test_what_keeps_a_game_from_starting(bench):
     b = bench()
     b.psp.open = True
     b.press("accept")
-    assert "already open" in b.window.strip.line.text()
+    assert "already open" in b.box()
     b.psp.open, b.psp.needed, b.psp.needs_help, b.psp.there = False, "BIOS", "Put it there.", ""
     b.press("accept")                                           # said before a download that would not help yet
-    assert b.window.strip.line.text() == "PSP games need the BIOS. Put it there." and not b.psp.there
+    assert b.box() == "PSP games need the BIOS. Put it there." and not b.psp.there
     b.psp.there = "1.20.4"
     b.window.show_tab()
     assert b.window.tiles[0].badge == "Needs BIOS"
     b.psp.needed = ""
     (b.home / "g00.iso").unlink()
     b.press("accept")
-    assert "no longer there" in b.window.strip.line.text() and b.started == []
+    assert "no longer there" in b.box() and b.started == []
 
 
 def test_a_tile_shows_the_picture_or_the_title(bench):
@@ -203,7 +212,7 @@ def test_a_tile_shows_the_picture_or_the_title(bench):
 def test_the_pages(bench):
     b = bench(games=14)
     w = b.window
-    assert len(b.titles()) == 12 and w.marker.text() == "Page 1 of 2" and not w.marker.isHidden()
+    assert len(b.titles()) == 12 and (w.marker.page, w.marker.pages) == (0, 2) and not w.marker.isHidden()
     w.tiles[5].setFocus()
     b.press("right")                                    # past the edge of the first row
     assert w.page == 1 and b.titles() == ["Game 12", "Game 13"] and w.current.title == "Game 12"
@@ -216,14 +225,17 @@ def test_the_pages(bench):
 def test_an_empty_tab_says_where_the_games_go(bench):
     b = bench(games=0)
     w = b.window
-    assert "Games\\PSP" in w.empty.text().replace("/", "\\") and not w.empty.isHidden() and w.current is None
-    b.press("accept", "x")                              # nothing to act on
-    assert w.stack.currentWidget() is w.games_page
+    assert not w.empty.isHidden() and w.empty.symbol.glyph is glyphs.folder and w.strip.isHidden() and w.current is None
+    assert w.legend.items == [("X", "Info"), ("Y", "Look for games"), ("☰", "Emulators"), EXIT]
+    b.press("accept", "x")                              # no game to start: X is Info
+    assert "Games\\PSP" in b.box().replace("/", "\\") and w.stack.currentWidget() is w.games_page
     make_disc(b.home / "new.iso", "New")
     b.press("y")
     assert b.titles() == ["New"] and w.empty.isHidden()
     b.press("previous")
-    assert w.tabs.current == "recent" and "played last" in w.empty.text()
+    assert w.tabs.current == "recent" and w.empty.symbol.glyph is glyphs.clock
+    b.press("x")
+    assert "played last" in b.box()
 
 
 def test_the_details_and_remove_on_the_second_press(bench):
@@ -233,18 +245,19 @@ def test_the_details_and_remove_on_the_second_press(bench):
     assert w.stack.currentWidget() is w.details and w.details.name.text() == "Game 00"
     assert dict(w.details.rows)["Number"] == "ULUS00000" and dict(w.details.rows)["Last played"] == "not yet"
     b.press("y")
-    assert "Press Y again to delete g00.iso" in w.details.status.text() and (b.home / "g00.iso").is_file()
+    assert w.details.status.status.glyph is glyphs.delete and w.details.status.short.text().startswith("g00.iso (")
+    assert ("Y", "Press again to delete") in w.legend.items and (b.home / "g00.iso").is_file()
     b.press("back")                                     # B is no second press
     assert w.stack.currentWidget() is w.games_page and w.asked == "" and w.current.title == "Game 00"
     b.press("x", "y", "y")
     assert not (b.home / "g00.iso").exists() and b.titles() == ["Game 01"]
-    assert "Game 00 is removed" in w.strip.line.text()
+    assert w.strip.line.status.glyph is glyphs.delete and w.strip.line.short.text() == "Game 00"
 
 
 def test_play_from_the_details(bench):
     b = bench()
     b.press("x", "accept")
-    assert len(b.started) == 1 and "is starting" in b.window.details.status.text()
+    assert len(b.started) == 1 and b.window.details.status.status.glyph is glyphs.play
 
 
 def test_the_emulators_page(bench):
@@ -252,8 +265,11 @@ def test_the_emulators_page(bench):
     w = b.window
     b.press("menu")
     card = w.cards["psp"]
-    assert w.stack.currentWidget() is w.emulators_page and card.hasFocus() and card.state.text() == "Ready"
-    assert w.legend.items == [("X", "Saves"), ("Y", "Remove"), BACK, EXIT]
+    assert w.stack.currentWidget() is w.emulators_page and card.hasFocus() and card.state == "Ready"
+    assert card.line.status.glyph is glyphs.check and card.line.short.text() == b.psp.version
+    assert w.legend.items == [("X", "Saves"), ("Y", "Remove"), INFO_ITEM, BACK, EXIT]
+    b.press("menu")
+    assert "PPSSPP plays your PSP games." in b.box()
     b.press("x")
     assert w.popup is not None
     b.press("back")
@@ -261,27 +277,27 @@ def test_the_emulators_page(bench):
     b.press("y")
     assert b.psp.there and w.asked == "psp"
     b.press("y")
-    assert b.psp.there == "" and card.state.text() == "Not installed" and w.legend.items[0] == ("A", "Install")
+    assert b.psp.there == "" and card.state == "Not installed" and card.line.status.glyph is glyphs.save and w.legend.items[0] == ("A", "Install")
     b.press("accept")
-    assert b.psp.there == b.psp.version and card.state.text() == "Ready" and b.started == []
+    assert b.psp.there == b.psp.version and card.state == "Ready" and b.started == []
     b.psp.there = "1.19"
     w.refresh()
-    assert card.state.text() == "Update" and w.legend.items[0] == ("A", "Update")
+    assert card.state == "Update" and card.line.status.glyph is glyphs.refresh and w.legend.items[0] == ("A", "Update")
     b.press("back")
     assert w.stack.currentWidget() is w.games_page and w.current is not None
 
 
 def test_nothing_is_removed_while_a_game_runs(bench):
     b = bench()
-    b.press("accept", "x", "y", "y")
-    assert (b.home / "g00.iso").is_file() and "still running" in b.window.details.status.text()
-    b.press("menu", "y", "y")
-    assert b.psp.there
+    b.press("accept", "x", "y")
+    assert (b.home / "g00.iso").is_file() and "still running" in b.box()
+    b.press("back", "menu", "y")
+    assert b.psp.there and "still running" in b.box()
 
 
 def test_the_window_fits_the_handhelds_screen(bench):
     b = bench(games=14)
-    for actions in ((), ("x",), ("menu",)):
+    for actions in ((), ("x",), ("back", "menu")):
         b.press(*actions)
         assert b.window.minimumSizeHint().height() <= 720 and b.window.height() == 720
 
@@ -302,11 +318,36 @@ def test_view_exits_and_asks_while_busy(bench, monkeypatch):
     window.job = "install"
     window.job_engine = window.engines["psp"]
     window.act("view")
-    assert closed == [] and "Press View again" in window.strip.line.text()
+    assert closed == [] and window.strip.line.status.glyph is glyphs.leave
+    assert window.legend.items[-1] == ("⧉", "Press again to exit")
     window.act("view")
     assert closed == [True]
     window.job = ""
     monkeypatch.undo()
+
+
+def test_the_window_holds_no_sentences(bench):
+    """Only names and numbers beside the symbols; the words are behind Info (owner, 27-12-2026)."""
+    b = bench(games=2)
+    w = b.window
+    seen = []
+    for actions in ((), ("x",), ("y",), ("back", "menu"), ("y",), ("back", "previous")):
+        b.press(*actions)
+        seen += [label.text() for label in w.findChildren(QLabel) if label.isVisible() and not w.legend.isAncestorOf(label)]
+    assert seen and [text for text in seen if re.search(r"[a-z]{2}\. |[a-z]\.$", text)] == []
+
+
+def test_a_download_shows_how_far_it_is(bench):
+    w = bench().window
+    w.job, w.job_engine, w.got = "install", w.engines["psp"], 12_000_000
+    w.refresh()
+    size = w.engines["psp"].release.size
+    line = w.strip.line
+    assert line.status.glyph is glyphs.save and line.short.text() == f"PPSSPP  12 / {size / 1e6:.0f} MB"
+    assert not line.bar.isHidden() and line.bar.part == pytest.approx(12e6 / size)
+    w.job, w.job_engine = "", None
+    w.refresh()
+    assert line.bar.isHidden()
 
 
 def test_version_is_the_single_source():
@@ -353,7 +394,7 @@ def test_a_ps2_game_from_no_bios_to_its_title(qapp, tmp_path):
     b.settle()
     assert b.window.tabs.current == "ps2" and b.titles() == ["disc"] and b.window.tiles[0].badge == "Needs BIOS"
     b.press("accept")
-    assert "Games\\PS2\\BIOS" in b.window.strip.line.text() and not engines[1].there and not started
+    assert "Games\\PS2\\BIOS" in b.box() and not engines[1].there and not started
     make_bios(me / "Games" / "PS2" / "BIOS")
     b.press("accept")
     b.settle()
@@ -399,7 +440,7 @@ def test_a_vita_game_is_installed_and_starts(qapp, tmp_path, monkeypatch):
     assert w.tiles[0].badge == "New" and w.legend.items[0] == ("A", "Install and play")
     vita.fails = "it may be damaged"
     b.press("accept")
-    assert started == [] and "could not be installed: it may be damaged." in w.strip.line.text() and not w.busy
+    assert started == [] and "could not be installed: it may be damaged." in b.box() and not w.busy
     vita.fails = ""
     b.press("accept")
     b.settle()
@@ -409,9 +450,9 @@ def test_a_vita_game_is_installed_and_starts(qapp, tmp_path, monkeypatch):
     b.press("x")
     assert ("X", "Delete install files") in w.legend.items
     b.press("x")
-    assert path.is_file() and "Press X again to delete a.vpk" in w.details.status.text()
+    assert path.is_file() and w.details.status.short.text().startswith("a.vpk (")
     b.press("x")
-    assert not path.exists() and "Lumines stays" in w.details.status.text() and w.current.file.is_dir()
+    assert not path.exists() and w.details.status.status.glyph is glyphs.check and w.current.file.is_dir()
     assert not any(button == "X" for button, _text in w.legend.items)
     b.press("y", "y")
     assert not w.shelf.entries and not (vita.storage / "ux0" / "app" / "PCSB00001").exists()
@@ -445,10 +486,10 @@ def test_a_ps3_game_that_cannot_start_says_why(qapp, tmp_path, monkeypatch):
     b.settle()
     assert b.titles() == ["Demon", "patch (update)"] and [tile.badge for tile in w.tiles[:2]] == ["", "New"]
     b.press("accept")
-    assert "no valid PS3_DISC.SFB" in w.strip.line.text()
+    assert "no valid PS3_DISC.SFB" in b.box()
     (home / "Demon" / "PS3_DISC.SFB").write_bytes(b".SFB")
     b.press("right", "accept")
-    assert "Install its game first" in w.strip.line.text() and started == []
+    assert "Install its game first" in b.box() and started == []
     b.press("left", "accept")
     assert started and started[0][1:3] == ["--no-gui", "--fullscreen"]
     w.close()

@@ -1,3 +1,14 @@
+Changelog: 27-12-2026 04:40:06
+
+Fixed. A tile is only as high as what it shows. The room under the names is gone, and the second row moved up.
+Fixed. A name on a tile is always one line. Windows Portable Suite is Windows PS there, and Windows Portable Test is
+Portable Test.
+
+Changelog: 26-12-2026 19:52:55
+
+Added. The new Nexus icon, the N in a hexagon without the word under it.
+Added. Convert icons also replaces the Nexus icon and the icon of an app that has its own, such as Game Loader.
+
 Changelog: 26-12-2026 12:53:18
 
 Added. A tile starts Nexus Website, which writes the suite's website.

@@ -41,6 +41,7 @@ section { padding: 90px 0; }
 .site { border-bottom: 1px solid var(--edge); }
 .site .inner { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 30px; padding-top: 18px; padding-bottom: 18px; }
 .site a { color: var(--dim); font-weight: 700; }
+.site a.on { color: var(--text); box-shadow: 0 3px 0 var(--amber); }
 .site a:hover { color: var(--amber); }
 .site .name { display: flex; align-items: center; gap: 12px; margin-right: auto; color: var(--text); font-size: 20px; font-weight: 800; }
 .site .name img { width: 36px; }

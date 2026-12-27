@@ -5,6 +5,8 @@
 # this file has no app tables: tools/make_icons.py copies each category's icon to the app's images/<app id>.webp
 # (512 px) and -128.png (a wide picture centered on a transparent square there), its tile
 # portal/images/apps/<key>.webp (256 px) and its chapter's icon docs/images/apps/<key>.webp (256 px).
+# An app with a folder of its own here, icons/<key>/ (loader), has that icon instead. icons/nexus/ is the icon of the
+# Nexus apps in dev/. Both have the same sizes and are replaced the same way.
 #
 # To replace a category's icons, drop the new picture in icons/<category>/ and run
 #   python3 tools/sync_icons.py

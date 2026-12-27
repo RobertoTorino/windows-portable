@@ -37,6 +37,16 @@ def test_the_page_has_every_app_with_its_chapter_and_icon():
         assert built.files[f"images/apps/{app.key}.webp"].is_file()
 
 
+def test_the_menu_and_the_buttons_are_as_on_the_other_suites_websites():
+    """Home comes first in the menu, as the page you are on, and View on GitHub is the last button (owner,
+    27-12-2026)."""
+    page = article.build().html
+    assert re.findall(r">([^<>]+)</a>", page.split("</nav>")[0]) == [
+        "Windows Portable Suite", "Home", "Apps", "Tour", "Wiki", "GitHub"]
+    assert '<a class="on" href="index.html">Home</a>' in page
+    assert page.count(f'<a class="button" href="{article.SUITE_REPO_URL}">View on GitHub</a></div>') == 2
+
+
 def test_a_category_without_apps_is_left_out():
     """The portal has no tab for it."""
     used = {app.category for app in article.apps()}
