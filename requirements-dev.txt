@@ -23,4 +23,3 @@ winrt-Windows.UI>=3.2,<5!0; sys_platform == "win32"
 pyinstaller; sys_platform == "win32"   # tools/build_release.py
 mkdocs-material
 mkdocs>=1.6,<2                  # MkDocs 2.0 drops the plugin and theme system Material needs
-tzdata; sys_platform == "win32" # Windows has no time zone data: the CHANGELOG time (CLAUDE.md), tools/new_app.py

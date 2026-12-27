@@ -2,3 +2,4 @@
 pytest>=8
 pyyaml>=6,<7                    # tools/ci_local.py reads ci.yml
 pillow>=12,<13                  # tests/test_make_icons.py reads the icons' pixels and sizes
+tzdata; sys_platform == "win32" # Windows has no time zone data: the CHANGELOG time (CLAUDE.md), new_app.py, move_pin.py

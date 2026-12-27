@@ -1,3 +1,8 @@
+Changelog: 27-12-2026 15:39:10
+
+Fixed. The tests of the tools pass on GitHub again. Windows has no time zone data, and tools/move_pin.py needs it, so tzdata
+is now in tools/requirements-dev.txt.
+
 Changelog: 27-12-2026 08:36:44
 
 Added. Nexus Dependencies (dev/deps), with its tile in Nexus Dashboard. It shows what the suite needs, what is missing and
