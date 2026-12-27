@@ -1,8 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The RPCS3 this version of the app installs (release.py): the Windows build of a tagged version, or a later one when the
-tagged build has a fault (0.0.44: build 20681 crashes on some graphics cards, repaired in 20690). RPCS3 has no stable
-releases. It publishes a build for every change (RPCS3/rpcs3-binaries-win, a release per build) and now and then tags a
-version (v0.0.44, in RPCS3/rpcs3). The archive is a .7z, which Windows' own tar.exe unpacks. RPCS3 needs Microsoft's Visual
+"""The RPCS3 this version of the app installs (release.py): one of its Windows builds. RPCS3 has no stable releases. It
+publishes a build for every change (RPCS3/rpcs3-binaries-win, a release per build) and now and then tags a version
+(v0.0.44, in RPCS3/rpcs3). A tagged build is no better than another: 20681 has a graphics fault that 20690 repairs. The archive is a .7z, which Windows' own tar.exe unpacks. RPCS3 needs Microsoft's Visual
 C++ runtime (runtime.py), and does not run from a temporary folder.
 
 RPCS3 keeps everything beside rpcs3.exe: its settings (config\\, GuiConfigs\\), the PS3's drives with the installed games and
@@ -19,10 +18,11 @@ from bc250_core.platform import NO_WINDOW
 from .base import EngineError
 from .release import Release, tar_extract
 
-LANDMARK = "0.0.44"                     # the tagged version the build is of, or follows
+LANDMARK = "0.0.44"                     # the tagged version before the build
 BUILD = 20783                           # RPCS3's build number
 VERSION = f"{LANDMARK}-{BUILD}"         # as RPCS3 names its builds
 COMMIT = "127867be7ace3eb40b2bdc0ac0b2e75bfedce18b"
+CADENCE = "daily"                       # compared as a build (tools/check_upstream.py)
 REPO = "RPCS3/rpcs3"                    # the tagged versions
 TAG = f"v{LANDMARK}"
 BUILDS = "RPCS3/rpcs3-binaries-win"     # the Windows builds: where the archive is

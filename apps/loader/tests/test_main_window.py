@@ -407,7 +407,7 @@ def test_a_ps2_game_from_no_bios_to_its_title(qapp, tmp_path):
 class Vita(Vita3k):
     """Vita3K without a download and without a program."""
 
-    there, fails = "4282", ""
+    there, fails = Vita3k.release.version, ""
 
     def installed(self):
         return self.there

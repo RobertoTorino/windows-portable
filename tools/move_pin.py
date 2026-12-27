@@ -11,8 +11,8 @@ where the pin has them, the commit and the day. A build GitHub publishes without
 app's CHANGELOG entry (Added, "Not tried on the device yet.") and ends with the lines that still name the old build
 (comments, tests, the wiki), to look at by hand.
 
-What "newest" is: the latest stable release of PPSSPP, PCSX2 and shadPS4, the Windows build of RPCS3's latest tagged
-version (a pin on a later build stays), and the latest build of Vita3K and Xenia Canary, which have no stable releases.
+What "newest" is: the latest stable release of PPSSPP, PCSX2 and shadPS4, the latest build of RPCS3,
+Vita3K and Xenia Canary, which have no stable releases.
 
 ffmpeg moves Remote Play's FFmpeg to the newest release on its pinned branch (7.1.x), never to a newer branch.
 ffmpeg.org publishes no SHA-256, so the tool downloads the release's tarball and its signature. It checks the signature
@@ -46,10 +46,11 @@ ENGINES = Path("apps") / "loader" / "game_loader" / "engines"
 NAMES = {"pcsx2": "PCSX2", "ppsspp": "PPSSPP", "rpcs3": "RPCS3", "shadps4": "shadPS4", "vita3k": "Vita3K", "xenia": "Xenia"}
 API = "https://api.github.com/repos/{repo}"
 TIMEOUT = 30
+GPG_TIMEOUT = 60
 SHA = "sha256:"
 SHAD_ASSET = re.compile(r"shadps4-win64-sdl-(.+)\.zip")
 VITA3K_ASSET = re.compile(r"vita3k-(\d+)-[0-9a-f]{7,40}-windows-x86_64\.7z")
-RPCS3_ASSET = re.compile(r"rpcs3-v(\d+(?:\.\d+)+)-(\d+)-[0-9a-f]{8}_win64_msvc\.7z")
+RPCS3_ASSET = re.compile(r"rpcs3-v(\d+(?:\.\d+)+)-(\d+)-([0-9a-f]{8})_win64_msvc\.7z")
 LOOK_IN = ("apps", "docs", "tools/installer-tests")                # where a line may still name the old build
 
 Fetch = Callable[[str], bytes]
@@ -110,16 +111,17 @@ def _file(release: dict, name: str | re.Pattern) -> tuple[re.Match | None, Value
 
 def newest(key: str, pin: Values, get: Fetch = fetch) -> Values:
     """The newest build of the emulator *key*: the constants of its _install.py."""
-    repo = str(pin["REPO"])
+    repo = str(pin["BUILDS" if key == "rpcs3" else "REPO"])     # RPCS3's builds are in a repository of their own
     latest = json.loads(get(f"{API.format(repo=repo)}/releases/latest"))
     tag = str(latest.get("tag_name", ""))
     if not tag:
         raise CheckError(f"{repo} has no latest release")
     version = tag.lstrip("v.")
-    if key == "rpcs3":                              # the build of the tagged version is in a repository of its own
-        commit = str(json.loads(get(f"{API.format(repo=repo)}/commits/{tag}"))["sha"])
-        latest = json.loads(get(f"{API.format(repo=pin['BUILDS'])}/releases/tags/build-{commit}"))
+    if key == "rpcs3":                              # its tag is build-<commit>
         match, values = _file(latest, RPCS3_ASSET)
+        commit = tag.removeprefix("build-")
+        if not commit.startswith(match[3]):
+            raise CheckError(f"{tag} has the archive of commit {match[3]}")
         return {"LANDMARK": match[1], "BUILD": int(match[2]), "COMMIT": commit, "ASSET": match[0], **values}
     if key == "shadps4":
         match, values = _file(latest, SHAD_ASSET)
@@ -201,9 +203,6 @@ def move(key: str, get: Fetch = fetch, dry_run: bool = False, suite: Path = SUIT
     if old == new:
         print(f"{title}: {old} is the newest build, and the pin is on it.")
         return False
-    if key == "rpcs3" and int(pin["BUILD"]) > int(values["BUILD"]):     # a later build than the tagged one, on purpose
-        print(f"{title}: the pin is on {old}, later than the newest tagged build ({new}).")
-        return False
     text = rewrite(path.read_text(encoding="utf-8"), values)
     print(f"{title}: {'would move' if dry_run else 'moved'} to {new}.")
     for constant, value in values.items():
@@ -275,22 +274,24 @@ def verify_signature(data: bytes, signature: bytes, key: bytes) -> None:
     gpg = git_tool("gpg")
     if not gpg:
         raise CheckError("gpg is needed to check FFmpeg's signature: Git for Windows brings it")
-    with tempfile.TemporaryDirectory() as folder:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         files = Path(folder)
         home = files / "gnupg"
         home.mkdir(mode=0o700)
         for name, content in (("key.asc", key), ("ffmpeg.tar.xz", data), ("ffmpeg.tar.xz.asc", signature)):
             (files / name).write_bytes(content)
-        # Paths relative to the folder: Git for Windows' gpg is an MSYS program and reads C:\... as a relative path
-        base = [gpg, "--batch", "--no-tty", "--homedir", home.name]
-        subprocess.run([*base, "--import", "key.asc"], cwd=files, capture_output=True, check=False)
-        done = subprocess.run([*base, "--status-fd", "1", "--verify", "ffmpeg.tar.xz.asc", "ffmpeg.tar.xz"],
-                              cwd=files, capture_output=True, text=True, check=False)
-        gpgconf = git_tool("gpgconf")
-        if gpgconf:
-            subprocess.run([gpgconf, "--homedir", home.name, "--kill", "all"], cwd=files, capture_output=True,
-                           check=False)
-    if FFMPEG_FINGERPRINT not in signed_by(done.stdout):
+        # Paths relative to the folder: Git for Windows' gpg is an MSYS program and reads C:\... as a relative path.
+        # --no-autostart: a public key needs no gpg-agent, and Git's gpg waits forever for the one it starts.
+        base = [gpg, "--batch", "--no-tty", "--no-autostart", "--homedir", home.name]
+        status = ""
+        try:
+            for step in (["--import", "key.asc"],
+                         ["--status-fd", "1", "--verify", "ffmpeg.tar.xz.asc", "ffmpeg.tar.xz"]):
+                status = subprocess.run([*base, *step], cwd=files, stdin=subprocess.DEVNULL, capture_output=True,
+                                        text=True, check=False, timeout=GPG_TIMEOUT).stdout
+        except subprocess.TimeoutExpired as error:
+            raise CheckError(f"gpg gave no answer in {GPG_TIMEOUT} seconds") from error
+    if FFMPEG_FINGERPRINT not in signed_by(status):
         raise CheckError("the tarball has no good signature by FFmpeg's release key")
 
 

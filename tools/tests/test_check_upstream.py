@@ -50,7 +50,7 @@ def test_the_suites_own_pins_are_read():
     rpcs3 = found["rpcs3"]
     assert rpcs3.repo == "RPCS3/rpcs3" and rpcs3.tag == "v" + rpcs3.version.split("-")[0]
     assert rpcs3.file_repo == "RPCS3/rpcs3-binaries-win" and rpcs3.file_tag.startswith("build-")
-    assert rpcs3.asset.endswith("_win64_msvc.7z") and rpcs3.version in rpcs3.asset
+    assert rpcs3.asset.endswith("_win64_msvc.7z") and rpcs3.version in rpcs3.asset and rpcs3.daily
     # shadPS4 tags its releases "v.0.20.0"
     shadps4 = found["shadps4"]
     assert shadps4.repo == "shadps4-emu/shadPS4" and shadps4.tag == f"v.{shadps4.version}"
@@ -59,7 +59,7 @@ def test_the_suites_own_pins_are_read():
     vita3k = found["vita3k"]
     assert vita3k.repo == "Vita3K/Vita3K-builds" and vita3k.tag == vita3k.version and vita3k.version.isdigit()
     assert vita3k.daily and vita3k.version in vita3k.asset and vita3k.asset.endswith("-windows-x86_64.7z")
-    assert not any(found[name].daily for name in ("pcsx2", "ppsspp", "rpcs3", "shadps4"))
+    assert not any(found[name].daily for name in ("pcsx2", "ppsspp", "shadps4"))
     # Xenia Canary too, each build tagged with its commit
     xenia = found["xenia"]
     assert xenia.repo == "xenia-canary/xenia-canary" and xenia.tag == xenia.version and xenia.daily
@@ -67,19 +67,19 @@ def test_the_suites_own_pins_are_read():
 
 
 def test_a_pin_whose_file_is_in_another_repository(tmp_path):
-    """The latest release from REPO, the file from BUILDS at BUILD_TAG (RPCS3's layout)."""
+    """The newest build and the file from BUILDS, the pinned file at BUILD_TAG (RPCS3's layout)."""
     package = tmp_path / "windows-portable" / "apps" / "emu" / "emu_app"
     (package / "engines").mkdir(parents=True)
     (package / "engines" / "emu_install.py").write_text(
-        'LANDMARK = "0.0.43"\nBUILD = 20395\nVERSION = f"{LANDMARK}-20395"\nTAG = f"v{LANDMARK}"\n'
-        'REPO = "someone/emu"\nBUILDS = "someone/emu-builds"\nBUILD_TAG = "build-abc"\n'
+        'LANDMARK = "0.0.43"\nBUILD = 20395\nVERSION = f"{LANDMARK}-{BUILD}"\nTAG = f"v{LANDMARK}"\n'
+        'REPO = "someone/emu"\nBUILDS = "someone/emu-builds"\nBUILD_TAG = "build-abc"\nCADENCE = "daily"\n'
         f'ASSET = "emu-v0.0.43-20395_win64.7z"\nSHA256 = "{SHA}"\n', encoding="utf-8")
     asked = []
 
     def get(url: str) -> bytes:
         asked.append(url)
-        if url.endswith("someone/emu/releases/latest"):
-            return json.dumps({"tag_name": "v0.0.43", "published_at": "2030-01-02T00:00:00Z"}).encode()
+        if url.endswith("someone/emu-builds/releases/latest"):
+            return json.dumps({"tag_name": "build-abc", "name": "0.0.43-20395", "published_at": "2030-01-02"}).encode()
         if url.endswith("someone/emu-builds/releases/tags/build-abc"):
             return json.dumps({"assets": [{"name": "emu-v0.0.43-20395_win64.7z", "digest": f"sha256:{SHA}"}]}).encode()
         raise AssertionError(url)
@@ -91,10 +91,10 @@ def test_a_pin_whose_file_is_in_another_repository(tmp_path):
 
     def newer(url: str) -> bytes:
         if url.endswith("/releases/latest"):
-            return json.dumps({"tag_name": "v0.0.44", "published_at": "2030-02-02T00:00:00Z", "html_url": "u"}).encode()
+            return json.dumps({"tag_name": "build-def", "name": "0.0.43-20400", "published_at": "2030-02-02"}).encode()
         return get(url)
     assert cu.main(["--report", str(report)], newer, tmp_path / "windows-portable") == 1
-    assert "v0.0.44 is out" in report.read_text()
+    assert "build 0.0.43-20400 is out (2030-02-02, 5 builds later)" in report.read_text()
 
 
 def test_all_in_step_writes_an_empty_report(tmp_path, capsys):

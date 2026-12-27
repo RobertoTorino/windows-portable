@@ -1,3 +1,10 @@
+Changelog: 27-12-2026 18:27:40
+
+Fixed. RPCS3 follows its newest build in tools/move_pin.py, tools/check_upstream.py and Nexus Dependencies, as in
+bc250-windows. It followed the tagged versions, and the one of 0.0.44 has a graphics fault.
+Fixed. The pin button of FFmpeg no longer hangs. Git's gpg waited forever for a helper that it does not need.
+Fixed. The tests of Game Loader read the version of Vita3K from its pin, so a new pin does not break them.
+
 Changelog: 27-12-2026 17:13:41
 
 Fixed. tools/move_pin.py no longer moves RPCS3 back to the build of its tagged version when the pin is on a later build.

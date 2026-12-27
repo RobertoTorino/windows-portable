@@ -48,8 +48,8 @@ NEWEST = {
                {"VERSION": "9999", "ASSET": "vita3k-9999-60622f44-windows-x86_64.7z"}, "9999"),
     "xenia": ({"/releases/latest": release("60622f4", "xenia_canary_windows.7z")},
               {"VERSION": "60622f4", "PUBLISHED": "2027-01-02T11:02:15Z"}, "60622f4"),
-    "rpcs3": ({"/releases/latest": release("v0.0.99"), "/commits/v0.0.99": {"sha": COMMIT},
-               f"/releases/tags/build-{COMMIT}": release(f"build-{COMMIT}", "rpcs3-v0.0.99-20684-60622f44_win64_msvc.7z")},
+    "rpcs3": ({"rpcs3-binaries-win/releases/latest": release(f"build-{COMMIT}",
+                                                             "rpcs3-v0.0.99-20684-60622f44_win64_msvc.7z")},
               {"LANDMARK": "0.0.99", "BUILD": 20684, "COMMIT": COMMIT,
                "ASSET": "rpcs3-v0.0.99-20684-60622f44_win64_msvc.7z"}, "0.0.99-20684"),
 }
@@ -66,16 +66,6 @@ def test_the_newest_build_gives_the_engines_constants(key):
     text = engine(key).read_text(encoding="utf-8")
     assert move_pin.rewrite(text, {name: pin[name] for name in found}) == text
     assert move_pin.rewrite(text, found) != text
-
-
-def test_rpcs3_never_goes_back_from_a_later_build(tmp_path, capsys):
-    """Its tagged build can have a fault that a later build repairs: that one can be pinned, and stays."""
-    path = tmp_path / move_pin.ENGINES / "rpcs3_install.py"
-    path.parent.mkdir(parents=True)
-    text = move_pin.rewrite(engine("rpcs3").read_text(encoding="utf-8"), {"LANDMARK": "0.0.99", "BUILD": 20700})
-    path.write_text(text, encoding="utf-8")
-    assert move_pin.move("rpcs3", github(NEWEST["rpcs3"][0]), suite=tmp_path) is False
-    assert path.read_text(encoding="utf-8") == text and "later than the newest tagged build" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("answer, said", [
@@ -227,3 +217,19 @@ def test_gpg_is_found_where_git_for_windows_keeps_it(tmp_path, monkeypatch):
     monkeypatch.setattr(move_pin.shutil, "which", found.get)
     assert move_pin.git_tool("gpg") == str((tmp_path / "Git" / "usr" / "bin" / "gpg.exe").resolve())
     assert move_pin.git_tool("gpgconf") is None
+
+
+def test_gpg_starts_no_agent_and_never_waits_forever(monkeypatch):
+    """Git for Windows' gpg waits forever for the gpg-agent it starts (27-12-2026)."""
+    asked = []
+
+    def run(command, **how):
+        asked.append(command)
+        if "--verify" in command:
+            raise move_pin.subprocess.TimeoutExpired(command, how["timeout"])
+        return move_pin.subprocess.CompletedProcess(command, 0, "", "")
+    monkeypatch.setattr(move_pin, "git_tool", lambda name: name)
+    monkeypatch.setattr(move_pin.subprocess, "run", run)
+    with pytest.raises(move_pin.CheckError, match="no answer in 60 seconds"):
+        move_pin.verify_signature(b"tarball", b"signature", b"key")
+    assert len(asked) == 2 and all("--no-autostart" in command for command in asked)

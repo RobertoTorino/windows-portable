@@ -2075,7 +2075,7 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 | `test_check_release_ps1.py` | `test_the_tag_defaults_to_the_version_of_the_portal` |  | 1.8 s | The tag defaults to the version of the portal. |
 | `test_check_release_ps1.py` | `test_an_unknown_mode_prints_the_usage` |  | 0.4 s | An unknown mode prints the usage. |
 | `test_check_upstream.py` | `test_the_suites_own_pins_are_read` |  |  | The suites own pins are read. |
-| `test_check_upstream.py` | `test_a_pin_whose_file_is_in_another_repository` |  |  | The latest release from REPO, the file from BUILDS at BUILD_TAG (RPCS3's layout). |
+| `test_check_upstream.py` | `test_a_pin_whose_file_is_in_another_repository` |  |  | The newest build and the file from BUILDS, the pinned file at BUILD_TAG (RPCS3's layout). |
 | `test_check_upstream.py` | `test_all_in_step_writes_an_empty_report` |  |  | All in step writes an empty report. |
 | `test_check_upstream.py` | `test_a_newer_release_is_reported` |  |  | A newer release is reported. |
 | `test_check_upstream.py` | `test_a_replaced_or_missing_asset_is_reported` |  |  | A replaced or missing asset is reported. |
@@ -2161,7 +2161,6 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 | `test_make_icons.py` | `test_every_picture_shown_is_in_the_checkout` |  |  | Every picture shown is in the checkout. |
 | `test_make_icons.py` | `test_every_material_icon_of_the_wiki_is_listed` |  |  | Every material icon of the wiki is listed. |
 | `test_move_pin.py` | `test_the_newest_build_gives_the_engines_constants` | 6 |  | What GitHub publishes, by the names the engine has: each can be rewritten in the real file, and what it has now changes nothing. |
-| `test_move_pin.py` | `test_rpcs3_never_goes_back_from_a_later_build` |  |  | Its tagged build can have a fault that a later build repairs: that one can be pinned, and stays. |
 | `test_move_pin.py` | `test_a_build_that_cannot_be_checked_is_refused` | 3 |  | A build that cannot be checked is refused. |
 | `test_move_pin.py` | `test_a_vita3k_release_with_another_builds_archive_is_refused` |  |  | A vita3k release with another builds archive is refused. |
 | `test_move_pin.py` | `test_rewrite_keeps_the_comments_in_their_column` |  |  | Rewrite keeps the comments in their column. |
@@ -2173,6 +2172,7 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 | `test_move_pin.py` | `test_a_tarball_whose_signature_fails_is_not_pinned` |  |  | A tarball whose signature fails is not pinned. |
 | `test_move_pin.py` | `test_move_ffmpeg_writes_both_files_and_the_changelog` |  |  | Move ffmpeg writes both files and the changelog. |
 | `test_move_pin.py` | `test_gpg_is_found_where_git_for_windows_keeps_it` |  |  | gpg is not on Windows' PATH; Git for Windows brings one in its usr\bin. |
+| `test_move_pin.py` | `test_gpg_starts_no_agent_and_never_waits_forever` |  |  | Git for Windows' gpg waits forever for the gpg-agent it starts (27-12-2026). |
 | `test_move_requirement.py` | `test_the_new_cap_is_just_above_the_release` | 5 |  | The new cap is just above the release. |
 | `test_move_requirement.py` | `test_a_less_or_equal_cap_is_refused` |  |  | A less or equal cap is refused. |
 | `test_move_requirement.py` | `test_a_copy_is_the_requirement_written_out_whole` |  |  | A copy is the requirement written out whole. |

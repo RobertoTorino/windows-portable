@@ -6,14 +6,14 @@
 
 Game Loader pins one release of each emulator in its engines/<emulator>_install.py: REPO, its GitHub repository;
 VERSION (or TAG), the release; ASSET, the file it downloads; SHA256, the checksum it was tried with; and, where the
-file is published in another repository than the releases (RPCS3's builds, RPCS3/rpcs3-binaries-win, one release per build, its landmarks tagged in RPCS3/rpcs3), BUILDS, that repository, and
-BUILD_TAG, the file's release there. They are read here without importing the app, from every
+file is published in another repository than the releases (RPCS3's
+builds, in RPCS3/rpcs3-binaries-win, a release per build), BUILDS, that repository, and BUILD_TAG, the file's release there. They are read here without importing the app, from every
 apps/<name>/<package>/engines/<emulator>_install.py of the suite. For each:
  * the latest stable release: newer than the pin means a new version of the app, which brings it once tried on the
    device (owner, 29-10-2026: a new emulator can break things, so it never reaches the device without a release of
    the app); the report names the release and the constant to move. An emulator that publishes a build for every
-   change (CADENCE = "daily": Vita3K, Xenia) is compared as a build (owner,
-   04-11-2026: they come in): a higher build number (Vita3K), or a release published after PUBLISHED (Xenia, whose
+   change (CADENCE = "daily": RPCS3, Vita3K, Xenia) is compared as a build (owner,
+   04-11-2026: they come in): a higher build number (RPCS3, Vita3K), or a release published after PUBLISHED (Xenia, whose
    tags are commits) is a newer build, which a new version of the app could bring once tried on the device;
  * the pinned release's asset: GitHub's published SHA-256 for it must still be the pinned one (a replaced file would
    fail every install).
@@ -90,15 +90,15 @@ class Pin:
 
 
 def _constants(path: Path) -> dict[str, str]:
-    """The module's string constants, f-strings and names worked out from the constants before them
+    """The module's plain constants as text, f-strings and names worked out from the constants before them
     (TAG = f"v{VERSION}", TAG = VERSION)."""
     found: dict[str, str] = {}
     for node in ast.parse(path.read_text(encoding="utf-8")).body:
         if not (isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)):
             continue
         value = node.value
-        if isinstance(value, ast.Constant) and isinstance(value.value, str):
-            found[node.targets[0].id] = value.value
+        if isinstance(value, ast.Constant) and isinstance(value.value, (str, int)):
+            found[node.targets[0].id] = str(value.value)
         elif isinstance(value, ast.Name) and value.id in found:     # TAG = VERSION
             found[node.targets[0].id] = found[value.id]
         elif isinstance(value, ast.JoinedStr):
@@ -171,18 +171,26 @@ def _newer_build(pin: Pin, tag: str, published: str) -> bool:
     build tagged with its commit (PUBLISHED, ISO 8601 in UTC, compared as text), else a higher build number."""
     if pin.published:
         return bool(tag) and tag != pin.tag and published > pin.published
-    return tag.isdigit() and pin.version.isdigit() and int(tag) > int(pin.version)
+    number, pinned = _build(tag), _build(pin.version)
+    return number > pinned > 0
+
+
+def _build(version: str) -> int:
+    """The build number at the end: 4282, and 20783 of RPCS3's "0.0.44-20783". 0 without one."""
+    last = version.rsplit("-", 1)[-1]
+    return int(last) if last.isdigit() else 0
 
 
 def check(pin: Pin, get: Fetch = fetch) -> Report:
     report = Report(pin)
     if pin.daily:
-        latest = json.loads(get(f"{API.format(repo=pin.repo)}/releases/latest"))
-        tag, published = str(latest.get("tag_name", "")), str(latest.get("published_at", ""))
+        latest = json.loads(get(f"{API.format(repo=pin.file_repo)}/releases/latest"))
+        # RPCS3's builds are tagged with their commit, and named "0.0.44-20783"
+        tag, published = str(latest.get("name" if pin.asset_repo else "tag_name", "")), str(latest.get("published_at", ""))
         report.latest = tag
         if _newer_build(pin, tag, published):
             report.newer = True
-            later = f", {int(tag) - int(pin.version)} builds later" if not pin.published else ""
+            later = f", {_build(tag) - _build(pin.version)} builds later" if not pin.published else ""
             report.drift.append(f"build {tag} is out ({published[:10]}{later}): a new version of {pin.app} could "
                                 f"bring it, once tried on the device ({pin.where}). "
                                 f"{latest.get('html_url', '')}")
