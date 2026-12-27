@@ -5,15 +5,26 @@ Microsoft's Visual C++ runtime.
 
 Before a game starts there is a profile that Xenia signs in (xenia_profiles.py): without one a game cannot save. Xenia
 tells Discord nothing (xenia_config.py). Every other setting is Xenia's own choice, and what the user set in Xenia
-stays."""
+stays.
+
+A game that quits by itself leaves Xenia open since build 9f27f98, on an empty screen that a controller cannot leave. The
+app closes Xenia then (windows)."""
 
 from __future__ import annotations
 
+import re
+import time
 from collections.abc import Callable
 from pathlib import Path
 
+from bc250_core import play
+
 from . import runtime, x360_games, xenia_config, xenia_install, xenia_profiles
 from .base import Engine, Game
+from .window import title
+
+RUNS = re.compile(r"\| \[[0-9A-F]{8}")     # the game's title ID in Xenia's title bar, there only while a game is open
+GONE_S = 2.0                            # s without a game before Xenia is closed: a game may start its next part
 
 
 class Xenia(Engine):
@@ -22,6 +33,7 @@ class Xenia(Engine):
     games_home = Path("Games") / "XBOX360"
     needs_help = runtime.HELP
     saves_note = "They are in Xenia's folder. They stay when you remove Xenia or a game."
+    _ran: float | None = None           # when Xenia last had a game open
 
     def games(self) -> list[Game]:
         return [Game(self.key, game.file, game.title, game.title_id) for game in x360_games.scan(self.folders())]
@@ -37,6 +49,20 @@ class Xenia(Engine):
 
     def command(self, game: Game) -> list[str]:
         return [str(self.program()), *xenia_install.GAME_ARGS, str(game.file)]
+
+    def windows(self, pid: int) -> str:
+        """Closes Xenia once its game has quit. For play.run(windows=), while the game runs: what it did."""
+        open_ = play.main_windows(pid)
+        if not open_:
+            return ""
+        now = time.monotonic()
+        if any(RUNS.search(title(hwnd)) for hwnd in open_):
+            self._ran = now
+        if self._ran is None or now - self._ran < GONE_S:           # no game yet, or it was there a moment ago
+            return ""
+        self._ran = None                                            # asked once; View, LB and RB still work
+        play.close_windows(pid)
+        return "the game quit, so Xenia was asked to close."
 
     def removal(self, game: Game, found: list[Game]) -> tuple[list[Path], str]:
         """An unpacked disc (default.xex) is its own folder, but never a drive, one of the game folders or a folder with

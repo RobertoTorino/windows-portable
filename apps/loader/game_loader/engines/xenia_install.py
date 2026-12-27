@@ -9,14 +9,14 @@ from __future__ import annotations
 
 from .release import Release, tar_extract
 
-VERSION = "cf206a3"                     # the build's tag: the commit it was built from
+VERSION = "9f27f98"                     # the build's tag: the commit it was built from
 TAG = VERSION
 ASSET = "xenia_canary_windows.7z"       # the same name in every build's release
-SHA256 = "3e4d1cb73e0e74b20651822c0c75e88852da9909c4294d12447161f2a804ade8"
-SIZE = 3_726_879                        # bytes
+SHA256 = "1488a97b1120285320ee687b6ec6c8df50046992385f643dcc256315b385058c"
+SIZE = 4_055_320                        # bytes
 REPO = "xenia-canary/xenia-canary"
 CADENCE = "daily"                       # a build for almost every change (tools/check_upstream.py)
-PUBLISHED = "2026-11-09T00:16:59Z"      # when GitHub published it: a later release is a newer build
+PUBLISHED = "2026-12-24T20:49:32Z"      # when GitHub published it: a later release is a newer build
 RELEASE = Release("Xenia", "windows-portable-xenia", VERSION,
                   f"https://github.com/{REPO}/releases/download/{TAG}/{ASSET}", SHA256, SIZE, "xenia_canary.exe",
                   tar_extract)

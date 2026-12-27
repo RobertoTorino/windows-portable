@@ -1,3 +1,8 @@
+Changelog: 27-12-2026 23:20:57
+
+Added. Game Loader installs Xenia 9f27f98. It was cf206a3. Not tried on the device yet.
+Added. Xenia closes when you quit an XBOX 360 game from the game's own menu.
+
 Changelog: 27-12-2026 22:44:35
 
 Release 0.12.0.

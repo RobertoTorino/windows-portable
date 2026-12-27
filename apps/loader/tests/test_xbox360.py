@@ -151,6 +151,24 @@ def test_the_command(x360):
     assert x360.command(game) == [str(x360.program()), "--fullscreen=true", str(game.file)]
 
 
+def test_xenia_closes_when_its_game_has_quit(x360, monkeypatch):
+    bar, closed, now = {7: "Xenia-canary (canary_experimental@9f27f985e)"}, [], [100.0]
+    monkeypatch.setattr(xenia.play, "main_windows", lambda pid: list(bar))
+    monkeypatch.setattr(xenia.play, "close_windows", closed.append)
+    monkeypatch.setattr(xenia, "title", bar.__getitem__)
+    monkeypatch.setattr(xenia.time, "monotonic", lambda: now[0])
+
+    def look(text: str, seconds: float = 0.5) -> str:
+        bar[7], now[0] = f"Xenia-canary (canary_experimental@9f27f985e) {text}", now[0] + seconds
+        return x360.windows(42)
+    assert look("<Direct3D 12>", 60) == ""                                          # no game was there yet
+    assert look("| [4D5307E6 v1.0] Halo 3 <Direct3D 12> | 60.00 FPS") == ""
+    assert look("<Direct3D 12>") == "" and look("| [4D5307E6] Halo 3 <Direct3D 12>") == ""      # its next part
+    assert look("<Direct3D 12>") == "" and closed == []
+    assert "asked to close" in look("<Direct3D 12>", 2) and closed == [42]
+    assert look("<Direct3D 12>", 60) == "" and closed == [42]                       # asked once
+
+
 def test_removal_leaves_the_updates_and_add_ons(tmp_path, x360):
     home = games_home(tmp_path)
     package = make_package(home, "Halo 3")

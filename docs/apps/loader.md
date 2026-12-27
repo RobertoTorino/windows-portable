@@ -184,7 +184,7 @@ There are no emulator settings here. Game Loader sets what matters itself, and t
 - **Vita3K:** games full screen, no welcome window, no updates of its own and no question when it closes. The resolution is
   2x the PS Vita's own, about 1080p. Vita3K does not tell Discord what you play.
 - **Xenia:** a profile named Player, when you have none. A game saves only to a profile. The profile stays on the device.
-  Xenia does not tell Discord what you play.
+  Xenia does not tell Discord what you play. It closes when you quit a game from the game's own menu.
 
 A newer emulator comes with a newer Game Loader.
 

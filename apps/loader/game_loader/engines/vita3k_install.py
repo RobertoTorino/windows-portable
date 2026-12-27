@@ -22,6 +22,7 @@ from bc250_core import play
 
 from .base import EngineError
 from .release import Release, tar_extract
+from .window import title
 
 VERSION = "4790"                        # Vita3K's build number
 TAG = VERSION
@@ -85,16 +86,10 @@ def minimize_library(pid: int) -> str:
     screen). It is minimized, without the focus, once the game's window is up. For play.run(windows=): what it did."""
     user32 = ctypes.windll.user32  # type: ignore[attr-defined]
     windows = play.main_windows(pid)
-    library = [hwnd for hwnd in windows if _title(hwnd).startswith(LIBRARY_TITLE)]
+    library = [hwnd for hwnd in windows if title(hwnd).startswith(LIBRARY_TITLE)]
     if not library or len(windows) == len(library):                # the game's window is not up yet
         return ""
     shown = [hwnd for hwnd in library if not user32.IsIconic(hwnd)]
     for hwnd in shown:
         user32.ShowWindow(hwnd, 7)                                  # SW_SHOWMINNOACTIVE
     return "Vita3K's library window minimized." if shown else ""
-
-
-def _title(hwnd: int) -> str:
-    buffer = ctypes.create_unicode_buffer(256)
-    ctypes.windll.user32.GetWindowTextW(hwnd, buffer, len(buffer))  # type: ignore[attr-defined]
-    return buffer.value

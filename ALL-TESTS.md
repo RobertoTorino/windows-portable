@@ -4,7 +4,7 @@
 
 Every test of the suite, by test folder: the test file, the test, how many cases a parametrized test runs, the time it took when that was 0.1 s or more, and what it checks (its docstring's first sentence, else its name). `tools/all_tests.py` writes this page from the tests, and CI fails when it is not the list of the tests as they are. The cases and the times are of one local pytest run of each folder (`tools/all_tests.py --run`), without the container and package setup each CI job has first; a test added since has none yet.
 
-2073 test functions (2473 cases counting the parametrized ones) in 23 test folders, and 18 installer tests.
+2074 test functions (2474 cases counting the parametrized ones) in 23 test folders, and 18 installer tests.
 
 ## Summary
 
@@ -14,7 +14,7 @@ Every test of the suite, by test folder: the test file, the test, how many cases
 | [apps/datstat](#appsdatstat) | 6 | 48 | 7.0 s |
 | [apps/hdcam](#appshdcam) | 9 | 81 | 4.7 s |
 | [apps/hdcontrol](#appshdcontrol) | 13 | 123 | 7.7 s |
-| [apps/loader](#appsloader) | 14 | 148 | 9.8 s |
+| [apps/loader](#appsloader) | 14 | 149 | 9.8 s |
 | [apps/rplay](#appsrplay) | 19 | 206 | 17.5 s |
 | [apps/sftp](#appssftp) | 6 | 39 | 3.5 s |
 | [apps/smart](#appssmart) | 8 | 76 | 4.3 s |
@@ -33,7 +33,7 @@ Every test of the suite, by test folder: the test file, the test, how many cases
 | [dev/website](#devwebsite) | 2 | 29 | 4.4 s |
 | [portal](#portal) | 7 | 101 | 17.1 s |
 | [tools](#tools) | 43 | 287 | 182.7 s |
-| **All** | | **2073** | **842 s** |
+| **All** | | **2074** | **842 s** |
 
 The pytest runs together take the time above. The rest of a local CI run is the setup of each job (a venv on Python 3.12 with the job's own packages, once per test folder) and the jobs that are not pytest: the installer tests, the repository's rules and the portal's zip. A push runs the jobs of what it changed, not all of them.
 
@@ -412,7 +412,7 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 
 ## apps/loader
 
-148 tests in 14 files, 9.8 s in a local run.
+149 tests in 14 files, 9.8 s in a local run.
 
 | File | Test | Cases | Time | What it checks |
 |---|---|---|---|---|
@@ -562,6 +562,7 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 | `test_xbox360.py` | `test_the_users_own_profile_stays` |  | 0.1 s | The users own profile stays. |
 | `test_xbox360.py` | `test_the_runtime_is_asked_for` |  |  | The runtime is asked for. |
 | `test_xbox360.py` | `test_the_command` |  |  | The command. |
+| `test_xbox360.py` | `test_xenia_closes_when_its_game_has_quit` |  |  | Xenia closes when its game has quit. |
 | `test_xbox360.py` | `test_removal_leaves_the_updates_and_add_ons` |  |  | Removal leaves the updates and add ons. |
 | `test_xbox360.py` | `test_the_saves_are_counted` |  | 0.1 s | The saves are counted. |
 
