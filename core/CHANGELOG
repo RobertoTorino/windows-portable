@@ -1,3 +1,7 @@
+Changelog: 27-12-2026 16:09:40
+
+Version 3.2.0.
+
 Changelog: 27-12-2026 07:32:25
 
 Added. bc250_core/glyphs.py has the symbols of every window, taken over from Game Loader, with new ones such as a speaker, a
