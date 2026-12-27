@@ -166,13 +166,13 @@ def test_which_version_is_newer(one, two, newer):
 def test_the_system_modules(tmp_path, ps4):
     make_ps4_game(home_of(tmp_path) / "Galaga", "Galaga", "CUSA00001")
     game, = ps4.games()
-    assert not ps4.to_add(game) and ps4.saves()[1] == ("System modules", "0 of 25")
+    assert not ps4.to_add(game) and ps4.saves()[1] == ("System modules", f"0 of {len(shadps4_user.NEEDED)}")
     source = home_of(tmp_path) / "Modules"
     for name in ("libSceUlt.sprx", "libSceRtc.sprx", "readme.txt"):
         (source / name).write_bytes(b"x")
     assert ps4.to_add(game) and ps4.add(game, quiet) == game and not ps4.to_add(game)
     assert sorted(p.name for p in (ps4.user / "sys_modules").iterdir()) == ["libSceRtc.sprx", "libSceUlt.sprx"]
-    assert ps4.saves()[1] == ("System modules", "1 of 25")
+    assert ps4.saves()[1] == ("System modules", f"1 of {len(shadps4_user.NEEDED)}")
     os.utime(source / "libSceUlt.sprx", (1, 1))
     assert shadps4_user.new_modules(source, ps4.user) == [source / "libSceUlt.sprx"]
     (ps4.user / "config.json").write_text(json.dumps({"General": {"sys_modules_dir": str(tmp_path / "other")}}))

@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """shadPS4's own folder (user\\ beside shadPS4.exe): the hotkeys and the system modules that the app puts there, and the
-saves. shadPS4 0.21.0's own settings suit the app: it has no updates of its own and tells Discord nothing. What the user
+saves. shadPS4's own settings suit the app: it has no updates of its own and tells Discord nothing. What the user
 set in shadPS4 stays, the shadNet account too.
 
 * The save folder of player 1, so that shadPS4 does not ask about older saves on its first start.
 * The quit hotkeys (input_config\\global.ini): shadPS4 opens its quit window on Ctrl+Shift+End only. View and Menu together
   open it too. Its own default goes in as well, because shadPS4 adds that only to a file without a quit hotkey.
 * The system modules (.sprx) are libraries of the PS4's firmware, from the user's own console. shadPS4 has its own version
-  of some. A game that needs another one does not run without it (sysmodule_internal.cpp)."""
+  of some. A game that needs another one does not run without it (libs.cpp)."""
 
 from __future__ import annotations
 
@@ -20,10 +20,10 @@ QUIT_BINDINGS = ("hotkey_quit = lctrl, lshift, end", "hotkey_quit = lctrl, lshif
 HEADER = ("# Anything put here will be loaded for all games,\n"
           "# alongside the game's config or default.ini depending on your preference.\n")
 MODULE = ".sprx"
-# shadPS4 0.21.0 has no version of its own for these.
+# shadPS4 0.22.0 has no version of its own for these (libs.cpp, the entries with nullptr).
 NEEDED = frozenset(f"libSce{name}.sprx" for name in (
-    "Ult", "AvPlayerStreaming", "JpegDec", "Json", "Json2", "CesCs", "At9Enc", "Audiodec", "AudiodecCpu",
-    "AudiodecCpuDdp", "AudiodecCpuM4aac", "AudiodecCpuDtsHdLbr", "AudiodecCpuHevag", "FreeTypeOt", "FreeTypeOl",
+    "Ult", "AvPlayerStreaming", "Json", "Json2", "CesCs", "At9Enc", "AudiodecCpu", "AudiodecCpuDdp",
+    "AudiodecCpuM4aac", "AudiodecCpuDtsHdLbr", "AudiodecCpuHevag", "FreeTypeOt", "FreeTypeOl",
     "FreeTypeOptOl", "Beisobmf", "Bemp2sys", "VideoNativeExtEssential", "WkFontConfig", "PsmKitSystem", "Depth",
     "PadTracker", "MoveTracker", "Xml"))
 

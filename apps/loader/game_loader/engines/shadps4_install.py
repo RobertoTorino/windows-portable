@@ -11,11 +11,11 @@ from pathlib import Path
 
 from .release import Release
 
-VERSION = "0.21.0"
+VERSION = "0.22.0"
 TAG = f"v.{VERSION}"                    # shadPS4 tags its releases "v.0.21.0"
-ASSET = "shadps4-win64-sdl-0.21.0.zip"
-SHA256 = "95295b8f109663f70c2dac685e6232aa97be1353f6ed0a5d5e0c5dd24a797d88"
-SIZE = 31_725_856                       # bytes
+ASSET = "shadps4-win64-sdl-0.22.0.zip"
+SHA256 = "ca95a26142b93db98f66888cce672cda984f9dcc9e4797846f942b2fefa26938"
+SIZE = 33_977_659                       # bytes
 REPO = "shadps4-emu/shadPS4"
 RELEASE = Release("shadPS4", "windows-portable-shadps4", VERSION,
                   f"https://github.com/{REPO}/releases/download/{TAG}/{ASSET}", SHA256, SIZE, "shadPS4.exe")

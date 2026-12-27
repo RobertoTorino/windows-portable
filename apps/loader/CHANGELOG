@@ -1,3 +1,8 @@
+Changelog: 27-12-2026 20:03:25
+
+Added. Game Loader installs shadPS4 0.22.0. It was 0.21.0. Not tried on the device yet.
+Fixed. The count of PS4 system modules leaves out JpegDec and Audiodec, which shadPS4 0.22.0 has itself. It counts to 23, not 25.
+
 Changelog: 27-12-2026 19:30:50
 
 Release 0.10.1.
