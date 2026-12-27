@@ -175,7 +175,8 @@ There are no emulator settings here. Game Loader sets what matters itself, and t
 
 - **PCSX2:** no setup wizard, no updates of its own, no question when a game ends and no mouse pointer in a game. The
   first controller is player 1. The resolution is 3x the PS2's own, about 1080p.
-- **PPSSPP:** no notice of a newer version.
+- **PPSSPP:** no notice of a newer version. PPSSPP itself can install the PSP firmware from your game disc at the first
+  start. You see a progress bar then.
 - **RPCS3:** games full screen, no welcome window, no updates of its own and no question when a game ends. The first
   controller is player 1. RPCS3 does not tell Discord what you play. The resolution stays the PS3's own, 720p.
 - **shadPS4:** games full screen, no question about older saves at the first start, and **View** and **Menu** together open

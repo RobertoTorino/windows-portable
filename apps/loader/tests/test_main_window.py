@@ -18,7 +18,7 @@ from bc250_core.portable import BACK, EXIT, INFO as INFO_ITEM
 from conftest import make_bios, make_disc, make_firmware, make_memstick, make_ps3_disc, make_ps3_firmware, make_ps3_pkg, make_ps4_pkg, make_ps2_disc, make_vita_game, make_vpk
 from bc250_core import glyphs
 from game_loader import APP_ID, APP_NAME, EXE_NAME, INFO, LOGO_PATH, ROOT, __version__
-from game_loader.engines import EngineError, Pcsx2, Ppsspp, Rpcs3, ShadPs4, Vita3k, ps2_titles, runtime, vita3k_storage
+from game_loader.engines import EngineError, Pcsx2, Ppsspp, Rpcs3, ShadPs4, Vita3k, ps2_titles, runtime, vita3k_storage, ppsspp_install
 from game_loader.main_window import MainWindow
 
 
@@ -36,7 +36,7 @@ class FakePad:
 class Psp(Ppsspp):
     """PPSSPP without a download and without a program: *there* is the version installed."""
 
-    there, open, fails, needed = "1.20.4", False, "", ""
+    there, open, fails, needed = ppsspp_install.VERSION, False, "", ""
 
     def installed(self):
         return self.there
@@ -196,7 +196,7 @@ def test_what_keeps_a_game_from_starting(bench):
     b.psp.open, b.psp.needed, b.psp.needs_help, b.psp.there = False, "BIOS", "Put it there.", ""
     b.press("accept")                                           # said before a download that would not help yet
     assert b.box() == "PSP games need the BIOS. Put it there." and not b.psp.there
-    b.psp.there = "1.20.4"
+    b.psp.there = b.psp.version
     b.window.show_tab()
     assert b.window.tiles[0].badge == "Needs BIOS"
     b.psp.needed = ""

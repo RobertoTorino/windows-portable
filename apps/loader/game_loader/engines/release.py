@@ -130,6 +130,7 @@ class Release:
         """Download the release, check it, unpack it into *home* and record it; its version. What the player made stays.
         *expected* is the tests'."""
         home.mkdir(parents=True, exist_ok=True)
+        before = self.record(home).get("files") or []   # what only an older release brought, Remove deletes too
         asset = self.url.rsplit("/", 1)[-1]
         part = home.parent / f"{asset}.part"
         try:
@@ -145,7 +146,7 @@ class Release:
             part.unlink(missing_ok=True)
         if not self.program(home).is_file():
             raise EngineError(f"the release has no {self.exe}")
-        data = {"version": self.version, "exe_size": self.program(home).stat().st_size, "files": sorted(set(files))}
+        data = {"version": self.version, "exe_size": self.program(home).stat().st_size, "files": sorted({*before, *files})}
         (home / RECORD).write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
         return self.version
 

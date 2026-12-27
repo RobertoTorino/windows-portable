@@ -44,8 +44,8 @@ def left(home: Path) -> list[str]:
 
 
 def test_the_pins():
-    assert PSP.url == "https://github.com/hrydgard/ppsspp/releases/download/v1.20.4/PPSSPP-v1.20.4-Windows-x64.zip"
-    assert PS2.url == "https://github.com/PCSX2/pcsx2/releases/download/v2.8.2/pcsx2-v2.8.2-windows-x64-Qt.7z"
+    assert PSP.url == f"https://github.com/hrydgard/ppsspp/releases/download/v{PSP.version}/PPSSPP-v{PSP.version}-Windows-x64.zip"
+    assert PS2.url == f"https://github.com/PCSX2/pcsx2/releases/download/v{PS2.version}/pcsx2-v{PS2.version}-windows-x64-Qt.7z"
     for engine in ENGINES:
         assert len(engine.release.sha256) == 64 and engine.release.folder.startswith("windows-portable-")
 
@@ -100,10 +100,12 @@ def test_remove_keeps_what_the_player_made(tmp_path):
 
 def test_a_newer_release_is_unpacked_over_the_older(tmp_path):
     home = tmp_path / "emulator"
-    install(home, zip_bytes(FILES))
+    install(home, zip_bytes({**FILES, "assets/vfpu/sin.dat": b"only in the older one"}))
     (home / "memstick" / "save").write_bytes(b"mine")
     install(home, zip_bytes({**FILES, PSP.exe: b"a newer program"}))
     assert PSP.program(home).read_bytes() == b"a newer program" and (home / "memstick" / "save").read_bytes() == b"mine"
+    PSP.remove(home)
+    assert left(home) == ["memstick/save"]                      # the older release's own file is gone too
 
 
 @pytest.mark.skipif(sys.platform != "win32" or not TAR.is_file(), reason="Windows' tar.exe unpacks the 7z")

@@ -11,18 +11,18 @@ from pathlib import Path
 
 from .release import Release
 
-VERSION = "1.20.4"
+VERSION = "2.0.2"
 TAG = f"v{VERSION}"
 ASSET = f"PPSSPP-{TAG}-Windows-x64.zip"
-SHA256 = "fbc9cd2f5131b159a92424e5c458c35ce43ba603cdded64dfc98e4bd4f17ff93"
-SIZE = 20_390_334                       # bytes
+SHA256 = "2daea2ef643667d199978168d4a45d15dea50a37d0136a6f5283a68855250b0c"
+SIZE = 20_742_586                       # bytes
 REPO = "hrydgard/ppsspp"
 RELEASE = Release("PPSSPP", "windows-portable-ppsspp", VERSION,
                   f"https://github.com/{REPO}/releases/download/{TAG}/{ASSET}", SHA256, SIZE, "PPSSPPWindows64.exe")
 PORTABLE_OFF = "installed.txt"
 
 # A game alone and full screen, PPSSPP's own window never shown: with a game on its command line PPSSPP goes straight to
-# the game, and --pause-menu-exit makes its pause menu's Exit end PPSSPP (UI\NativeApp.cpp)
+# the game, and --pause-menu-exit makes its pause menu's Exit end PPSSPP (Core\CmdLine.cpp)
 GAME_ARGS = ("--fullscreen", "--pause-menu-exit")
 
 

@@ -15,7 +15,7 @@ from pathlib import Path
 
 from . import inifile, ppsspp_install
 
-# (section, key, value, what it does), as PPSSPP 1.20.4 names them (Core\Config.cpp)
+# (section, key, value, what it does), as PPSSPP 2.0.2 names them (Core\Config.cpp)
 OWN = (("General", "CheckForNewVersion", "False", "its notice of a newer release off"),)
 
 

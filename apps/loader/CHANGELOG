@@ -1,3 +1,8 @@
+Changelog: 27-12-2026 16:33:24
+
+Added. Game Loader installs PPSSPP 2.0.2. It was 1.20.4. Not tried on the device yet.
+Fixed. Remove also deletes the files that only an older version of an emulator brought.
+
 Changelog: 27-12-2026 16:09:40
 
 Release 0.8.0.
