@@ -4,7 +4,7 @@
 
 Every test of the suite, by test folder: the test file, the test, how many cases a parametrized test runs, the time it took when that was 0.1 s or more, and what it checks (its docstring's first sentence, else its name). `tools/all_tests.py` writes this page from the tests, and CI fails when it is not the list of the tests as they are. The cases and the times are of one local pytest run of each folder (`tools/all_tests.py --run`), without the container and package setup each CI job has first; a test added since has none yet.
 
-2072 test functions (2472 cases counting the parametrized ones) in 23 test folders, and 18 installer tests.
+2073 test functions (2473 cases counting the parametrized ones) in 23 test folders, and 18 installer tests.
 
 ## Summary
 
@@ -32,8 +32,8 @@ Every test of the suite, by test folder: the test file, the test, how many cases
 | [dev/textcheck](#devtextcheck) | 2 | 21 | 2.3 s |
 | [dev/website](#devwebsite) | 2 | 29 | 4.4 s |
 | [portal](#portal) | 7 | 101 | 17.1 s |
-| [tools](#tools) | 43 | 286 | 182.7 s |
-| **All** | | **2072** | **842 s** |
+| [tools](#tools) | 43 | 287 | 182.7 s |
+| **All** | | **2073** | **842 s** |
 
 The pytest runs together take the time above. The rest of a local CI run is the setup of each job (a venv on Python 3.12 with the job's own packages, once per test folder) and the jobs that are not pytest: the installer tests, the repository's rules and the portal's zip. A push runs the jobs of what it changed, not all of them.
 
@@ -2004,7 +2004,7 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 
 ## tools
 
-286 tests in 43 files, 182.7 s in a local run.
+287 tests in 43 files, 182.7 s in a local run.
 
 | File | Test | Cases | Time | What it checks |
 |---|---|---|---|---|
@@ -2161,6 +2161,7 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 | `test_make_icons.py` | `test_every_picture_shown_is_in_the_checkout` |  |  | Every picture shown is in the checkout. |
 | `test_make_icons.py` | `test_every_material_icon_of_the_wiki_is_listed` |  |  | Every material icon of the wiki is listed. |
 | `test_move_pin.py` | `test_the_newest_build_gives_the_engines_constants` | 6 |  | What GitHub publishes, by the names the engine has: each can be rewritten in the real file, and what it has now changes nothing. |
+| `test_move_pin.py` | `test_rpcs3_never_goes_back_from_a_later_build` |  |  | Its tagged build can have a fault that a later build repairs: that one can be pinned, and stays. |
 | `test_move_pin.py` | `test_a_build_that_cannot_be_checked_is_refused` | 3 |  | A build that cannot be checked is refused. |
 | `test_move_pin.py` | `test_a_vita3k_release_with_another_builds_archive_is_refused` |  |  | A vita3k release with another builds archive is refused. |
 | `test_move_pin.py` | `test_rewrite_keeps_the_comments_in_their_column` |  |  | Rewrite keeps the comments in their column. |

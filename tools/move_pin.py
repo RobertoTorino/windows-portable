@@ -12,7 +12,7 @@ app's CHANGELOG entry (Added, "Not tried on the device yet.") and ends with the 
 (comments, tests, the wiki), to look at by hand.
 
 What "newest" is: the latest stable release of PPSSPP, PCSX2 and shadPS4, the Windows build of RPCS3's latest tagged
-version, and the latest build of Vita3K and Xenia Canary, which have no stable releases.
+version (a pin on a later build stays), and the latest build of Vita3K and Xenia Canary, which have no stable releases.
 
 ffmpeg moves Remote Play's FFmpeg to the newest release on its pinned branch (7.1.x), never to a newer branch.
 ffmpeg.org publishes no SHA-256, so the tool downloads the release's tarball and its signature. It checks the signature
@@ -200,6 +200,9 @@ def move(key: str, get: Fetch = fetch, dry_run: bool = False, suite: Path = SUIT
     old, new = label(pin), label(values)
     if old == new:
         print(f"{title}: {old} is the newest build, and the pin is on it.")
+        return False
+    if key == "rpcs3" and int(pin["BUILD"]) > int(values["BUILD"]):     # a later build than the tagged one, on purpose
+        print(f"{title}: the pin is on {old}, later than the newest tagged build ({new}).")
         return False
     text = rewrite(path.read_text(encoding="utf-8"), values)
     print(f"{title}: {'would move' if dry_run else 'moved'} to {new}.")

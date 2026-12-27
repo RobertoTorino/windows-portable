@@ -1,3 +1,7 @@
+Changelog: 27-12-2026 17:13:41
+
+Fixed. tools/move_pin.py no longer moves RPCS3 back to the build of its tagged version when the pin is on a later build.
+
 Changelog: 27-12-2026 15:39:10
 
 Fixed. The tests of the tools pass on GitHub again. Windows has no time zone data, and tools/move_pin.py needs it, so tzdata

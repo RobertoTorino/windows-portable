@@ -68,6 +68,16 @@ def test_the_newest_build_gives_the_engines_constants(key):
     assert move_pin.rewrite(text, found) != text
 
 
+def test_rpcs3_never_goes_back_from_a_later_build(tmp_path, capsys):
+    """Its tagged build can have a fault that a later build repairs: that one can be pinned, and stays."""
+    path = tmp_path / move_pin.ENGINES / "rpcs3_install.py"
+    path.parent.mkdir(parents=True)
+    text = move_pin.rewrite(engine("rpcs3").read_text(encoding="utf-8"), {"LANDMARK": "0.0.99", "BUILD": 20700})
+    path.write_text(text, encoding="utf-8")
+    assert move_pin.move("rpcs3", github(NEWEST["rpcs3"][0]), suite=tmp_path) is False
+    assert path.read_text(encoding="utf-8") == text and "later than the newest tagged build" in capsys.readouterr().out
+
+
 @pytest.mark.parametrize("answer, said", [
     (release("v3.1", "PPSSPP-v3.1-Windows-x64.zip", digest=None), "published without a SHA-256"),
     (release("v3.1", "PPSSPP-v3.1-Android.apk"), "has no PPSSPP-v3.1-Windows-x64.zip"), ({}, "no latest release")])

@@ -1,3 +1,8 @@
+Changelog: 27-12-2026 17:13:41
+
+Added. Game Loader installs RPCS3 0.0.44-20783. It was 0.0.43-20395. The build that RPCS3 tagged as 0.0.44 (20681) has a fault
+in its graphics that later builds repair, so this is a later one. Not tried on the device yet.
+
 Changelog: 27-12-2026 16:45:06
 
 Release 0.9.0.

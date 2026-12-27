@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The RPCS3 this version of the app installs (release.py): the Windows build of a tagged version. RPCS3 has no stable
+"""The RPCS3 this version of the app installs (release.py): the Windows build of a tagged version, or a later one when the
+tagged build has a fault (0.0.44: build 20681 crashes on some graphics cards, repaired in 20690). RPCS3 has no stable
 releases. It publishes a build for every change (RPCS3/rpcs3-binaries-win, a release per build) and now and then tags a
-version (v0.0.43, in RPCS3/rpcs3). The archive is a .7z, which Windows' own tar.exe unpacks. RPCS3 needs Microsoft's Visual
+version (v0.0.44, in RPCS3/rpcs3). The archive is a .7z, which Windows' own tar.exe unpacks. RPCS3 needs Microsoft's Visual
 C++ runtime (runtime.py), and does not run from a temporary folder.
 
 RPCS3 keeps everything beside rpcs3.exe: its settings (config\\, GuiConfigs\\), the PS3's drives with the installed games and
@@ -18,17 +19,17 @@ from bc250_core.platform import NO_WINDOW
 from .base import EngineError
 from .release import Release, tar_extract
 
-LANDMARK = "0.0.43"                     # the tagged version the build is of
-BUILD = 20395                           # RPCS3's build number
+LANDMARK = "0.0.44"                     # the tagged version the build is of, or follows
+BUILD = 20783                           # RPCS3's build number
 VERSION = f"{LANDMARK}-{BUILD}"         # as RPCS3 names its builds
-COMMIT = "46b7fb670b280d08036c7670270b713daef912c2"
+COMMIT = "127867be7ace3eb40b2bdc0ac0b2e75bfedce18b"
 REPO = "RPCS3/rpcs3"                    # the tagged versions
 TAG = f"v{LANDMARK}"
 BUILDS = "RPCS3/rpcs3-binaries-win"     # the Windows builds: where the archive is
 BUILD_TAG = f"build-{COMMIT}"
-ASSET = "rpcs3-v0.0.43-20395-46b7fb67_win64_msvc.7z"
-SHA256 = "96713bbac660a512e487224f517dcf70ee7c346e2ce52f31a7388918536ab228"
-SIZE = 36_964_258                       # bytes
+ASSET = "rpcs3-v0.0.44-20783-127867be_win64_msvc.7z"
+SHA256 = "86704603ad1889da591bed5cfa05b57631681e931db2b3482f176e7be6fde79d"
+SIZE = 36_659_823                       # bytes
 RELEASE = Release("RPCS3", "windows-portable-rpcs3", VERSION,
                   f"https://github.com/{BUILDS}/releases/download/{BUILD_TAG}/{ASSET}", SHA256, SIZE, "rpcs3.exe",
                   tar_extract)
