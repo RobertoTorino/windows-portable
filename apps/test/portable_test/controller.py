@@ -14,7 +14,9 @@ from PyQt6.QtCore import QPointF, QRectF, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QColor, QFont, QPainter, QPen
 from PyQt6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QSizePolicy, QWidget
 
-from bc250_core.portable import AMBER, BODY, DIM, ON_AMBER, RAISED, TEXT, InfoPill, Pane, font, px, text_label
+from bc250_core import glyphs
+from bc250_core.portable import (AMBER, BODY, DIM, ON_AMBER, RAISED, TEXT, InfoPill, Pane, PaneStatus, font, px,
+                                 text_label)
 
 from . import lights
 
@@ -158,7 +160,7 @@ class ControllerPane(Pane):
         self.back_buttons = InfoPill(BACK_TITLE, BACK_BUTTONS)        # top right: the most room (owner, 28-10-2026)
         heading.addWidget(self.back_buttons, 0, Qt.AlignmentFlag.AlignTop)
         self.column.addLayout(heading)
-        self.name = text_label("", BODY + 1, color=DIM, wrap=True)
+        self.name = PaneStatus(self.back_buttons)       # the controller's name
         self.column.addWidget(self.name)
         self.column.addSpacing(px(12))
         grid = QGridLayout()
@@ -184,7 +186,7 @@ class ControllerPane(Pane):
         self.count = text_label("", BODY + 1, QFont.Weight.DemiBold)
         self.column.addWidget(self.count)
         self.column.addSpacing(px(6))
-        self.lights_line = text_label("", BODY + 1, color=DIM, wrap=True)     # what Windows reports, what is lit
+        self.lights_line = PaneStatus(self.back_buttons)        # what Windows reports, and the color that is lit
         self.lights_line.setVisible(lamps is not None)
         self.column.addWidget(self.lights_line)
         self.column.addStretch()
@@ -196,7 +198,9 @@ class ControllerPane(Pane):
         self.reset()
 
     def set_pads(self, names: list[str]) -> None:
-        self.name.setText(", ".join(names) if names else "No controller found. Connect one, or use the Ally's own.")
+        said = ", ".join(names)
+        self.name.show_as(glyphs.controller if names else glyphs.close,
+                          said or "No controller found. Connect one, or use the Ally's own.", said)
 
     def reset(self) -> None:
         for chip in self.chips.values():
@@ -239,23 +243,23 @@ class ControllerPane(Pane):
             self.found = self.lamps.open()
         except Exception as error:  # noqa: BLE001  (pywinrt's errors are not OSError: shown, never raised)
             self.found = None
-            self.lights_line.setText(f"Stick lights: Windows did not answer ({error}). {NO_LIGHTS}")
+            self.lights_line.warn(f"Stick lights: Windows did not answer ({error}). {NO_LIGHTS}")
             return
         if self.found is None:
-            self.lights_line.setText(NO_LIGHTS)
+            self.lights_line.show_as(glyphs.close, NO_LIGHTS)
         elif not self.found.enabled:
-            self.lights_line.setText(f"Stick lights: {self.found.text()} Switch it on in {lights.SETTINGS}, then "
-                                     "start the test again.")
+            self.lights_line.warn(f"Stick lights: {self.found.text()} Switch it on in {lights.SETTINGS}, then "
+                                  "start the test again.")
         elif not self.found.available:
-            self.lights_line.setText(f"Stick lights: {self.found.text()} {NOT_IN_FRONT}")
+            self.lights_line.warn(f"Stick lights: {self.found.text()} {NOT_IN_FRONT}")
         else:
-            self.lights_line.setText(f"Stick lights: {self.found.text()} {LIGHTS_HINT}")
+            self.lights_line.done(f"Stick lights: {self.found.text()} {LIGHTS_HINT}")
 
     def close_lights(self) -> None:
         """Windows gets the lights back (Armoury Crate sets them again)."""
         if self.lamps is not None and self.lamps.array is not None:
             self.lamps.close()
-            self.lights_line.setText(self.lights_line.text().split(" Now:")[0])
+            self.lights_line.show_as(self.lights_line.status.glyph, self.lights_line.text().split(" Now:")[0])
 
     def light(self, name: str, rgb: tuple[int, int, int], which: tuple[int, ...] | None) -> None:
         """*rgb* on *which* stick's ring (both when None), the other dark; only when it changes, and said on the
@@ -265,14 +269,14 @@ class ControllerPane(Pane):
         try:
             done = self.lamps.show(rgb, which)
         except Exception as error:  # noqa: BLE001  (as above)
-            self.lights_line.setText(f"Stick lights: Windows did not take it ({error}).")
+            self.lights_line.warn(f"Stick lights: Windows did not take it ({error}).")
             self.lamps.close()
             return
         if done:
             self.lit = (rgb, which)
             where = {lights.LEFT: "the left stick", lights.RIGHT: "the right stick"}.get(which, "both sticks")
             report = self.lights_line.text().split(" Now:")[0]
-            self.lights_line.setText(f"{report} Now: {name} on {where}.")
+            self.lights_line.done(f"{report} Now: {name} on {where}.", name)
 
     def buttons(self) -> list[str]:
         """The buttons this controller can answer with: M1/M2 and the Command Center's only where the ASUS channel
@@ -290,7 +294,7 @@ class ControllerPane(Pane):
         return [name for name in self.buttons() if self.chips[name].seen]
 
     def update_count(self) -> None:
-        self.count.setText(f"{len(self.seen())} of {len(self.buttons())} buttons answered")
+        self.count.setText(f"{len(self.seen())} / {len(self.buttons())}")
 
     def feed(self, kind: str, name: str, value) -> None:
         """A raw event of the pad: ("button", name, pressed) or ("axis", name, value)."""

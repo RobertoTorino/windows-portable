@@ -16,7 +16,8 @@ from bc250_core import portable
 from bc250_core.gamepad import Gamepad
 from bc250_core.portable import BACK, EXIT, INFO as INFO_ITEM
 from conftest import make_bios, make_disc, make_firmware, make_memstick, make_ps3_disc, make_ps3_firmware, make_ps3_pkg, make_ps4_pkg, make_ps2_disc, make_vita_game, make_vpk
-from game_loader import APP_ID, APP_NAME, EXE_NAME, INFO, LOGO_PATH, ROOT, __version__, glyphs
+from bc250_core import glyphs
+from game_loader import APP_ID, APP_NAME, EXE_NAME, INFO, LOGO_PATH, ROOT, __version__
 from game_loader.engines import EngineError, Pcsx2, Ppsspp, Rpcs3, ShadPs4, Vita3k, ps2_titles, runtime, vita3k_storage
 from game_loader.main_window import MainWindow
 

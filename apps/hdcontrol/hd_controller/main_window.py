@@ -30,7 +30,7 @@ from PyQt6.QtCore import QObject, QTimer, pyqtSignal
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QHBoxLayout, QStackedWidget, QVBoxLayout, QWidget
 
-from bc250_core import applog, browse, power
+from bc250_core import applog, browse, glyphs, power
 from bc250_core.gamepad import Gamepad
 from bc250_core.platform import private
 from bc250_core.portable import (AMBER, DIM, EXIT, KEYBOARD, Card, Legend, Pane, PortableHeader, PortableWindow, px,
@@ -155,7 +155,8 @@ class MainWindow(PortableWindow):
         self.updating = False
         self.update_target = 0              # the version the running or last update sends
         self.returning_until = 0.0          # after an update: until then a missing controller is restarting
-        self.firmware_message = ""          # the last outcome on the Firmware pane
+        self.firmware_message = ""          # the last outcome on the Firmware pane, and its symbol
+        self.firmware_glyph = glyphs.warn
         self.controller_message = ""        # why A, LB or RB on the Controller pane did nothing
         self.confirm = ""                   # "update" or "clear": pressed once, waiting for the second press
         self.confirm_data: tuple = ()
@@ -176,11 +177,11 @@ class MainWindow(PortableWindow):
         cards = QVBoxLayout(column)
         cards.setContentsMargins(0, 0, 0, 0)
         cards.setSpacing(px(10))
-        self.controller_card = Card("Controller", "Looking for a controller…")
-        self.test_card = Card("Test", TEST_CARD)
-        self.firmware_card = Card("Firmware", "")
-        self.profiles_card = Card("Profiles", "")
-        self.settings_card = Card("Settings", "")
+        self.controller_card = Card("Controller", glyph=glyphs.controller)
+        self.test_card = Card("Test", glyph=glyphs.tools)
+        self.firmware_card = Card("Firmware", glyph=glyphs.chip)
+        self.profiles_card = Card("Profiles", glyph=glyphs.person)
+        self.settings_card = Card("Settings", glyph=glyphs.settings)
         for card in (self.controller_card, self.test_card, self.firmware_card, self.profiles_card,
                      self.settings_card):
             card.setFixedHeight(px(CARD_HEIGHT))
@@ -193,11 +194,13 @@ class MainWindow(PortableWindow):
         self.test_pane = TestPane()
         self.firmware_pane = FirmwarePane()
         self.profiles_pane = ProfilesPane()
+        self.profiles_pane.list.set_blank(glyphs.person)
         self.settings_pane = ListPane("Settings", "The settings", SETTINGS_INFO)
         self.intro_pane = IntroPane()
         self.editor_pane = ListPane("Edit the profile", "The profile editor", EDITOR_INFO)
         self.name_pane = NamePane()
         self.browse_pane = ListPane("Use a file", "Pick the firmware", BROWSE_INFO)
+        self.browse_pane.list.set_blank(glyphs.folder)
         for pane in (self.controller_pane, self.test_pane, self.firmware_pane, self.profiles_pane,
                      self.settings_pane, self.intro_pane, self.editor_pane, self.name_pane, self.browse_pane):
             self.panes.addWidget(pane)
@@ -232,7 +235,8 @@ class MainWindow(PortableWindow):
         self.settings_pane.list.picked.connect(self.setting_picked)
         self.editor_pane.list.picked.connect(self.editor_picked)
         self.browse_pane.list.picked.connect(self.browse_picked)
-        self.test_pane.view.named.connect(self.test_pane.status.setText)
+        self.test_pane.view.named.connect(
+            lambda name: self.test_pane.status.show_as(glyphs.controller, name, name))
         self.controller_pane.tapped.connect(lambda: self.card_a(self.read_controller))
         self.bind("accept", self.a_action)
         self.bind("x", self.x_action)
@@ -317,6 +321,7 @@ class MainWindow(PortableWindow):
         if found is None or self.updating:
             self.controller_message = f"No controller found. {controller.NOT_FOUND}" if found is None else UPDATING
             self.show_state()
+            self.controller_pane.status.problem(self.controller_message)
             return
         self.controller_message = ""
         self.reading = True
@@ -354,6 +359,7 @@ class MainWindow(PortableWindow):
             self.controller_message = (UPDATING if self.updating else
                                        "One controller is connected: LB and RB choose between two or more.")
             self.show_state()
+            self.controller_pane.status.problem(self.controller_message)
             return
         self.controller_message = ""
         index = next((i for i, c in enumerate(self.controllers) if c.path == self.chosen), 0)
@@ -377,13 +383,14 @@ class MainWindow(PortableWindow):
 
     def _show_controller(self, found: Controller | None, latest: int | None) -> None:
         pane, card = self.controller_pane, self.controller_card
+        returning = self.updating or self.clock() < self.returning_until
         pane.show_found(found is not None or self.updating)
         if found is None:
-            pane.heading.setText("Connect your controller" if not self.updating else "Controller")
-            card.set_text("The controller restarts…" if self.updating or self.clock() < self.returning_until
-                          else "No controller")
+            pane.heading.setText("Controller")
+            card.set_status(glyphs.refresh if returning else glyphs.close, "", 
+                            "The controller restarts…" if returning else "No controller", DIM, busy=returning)
             pane.info.info = CONTROLLER_INFO
-            pane.status.setText(self.controller_message or ("" if self.updating else
+            pane.status.warn(self.controller_message or ("" if self.updating else
                                 "Plug your DualSense or DualSense Edge into a USB port of the handheld, with a "
                                 "USB-C cable. The app finds it by itself. A controller paired over Bluetooth shows "
                                 "up too. Only the firmware update needs the cable."))
@@ -392,9 +399,11 @@ class MainWindow(PortableWindow):
         count = len(self.controllers)
         more = f" · {self.controllers.index(found) + 1} of {count}" if count > 1 else ""
         if not self.reading:
-            card.set_text(f"{found.name} on {SHORT_CONNECTIONS[found.bus]}: the A button reads it{more}", AMBER)
+            card.set_status(glyphs.plug, SHORT_NAMES[found.product] + more,
+                            f"{found.name} on {SHORT_CONNECTIONS[found.bus]}: the A button reads it{more}", AMBER)
         else:
-            card.set_text(controller_label(found, battery) + more, DIM)
+            card.set_status(glyphs.check, controller_label(found, battery) + more,
+                            controller_label(found, battery) + more, DIM)
         pane.heading.setText(found.name)
         rows = self.info_rows(found)
         if self.reading and self.info is not None:
@@ -406,20 +415,25 @@ class MainWindow(PortableWindow):
         pane.battery.set_battery(battery.capacity if battery else None, battery.status if battery else "")
         pane.battery.setVisible(self.reading)
         pane.info.info = CONTROLLER_INFO + "\n\n" + spec_text(self.info_rows(found), found.product)
+        glyph = glyphs.check
         if self.updating:
+            glyph = glyphs.refresh
             state = "Updating the firmware: leave the controller plugged in until the update is done."
         elif not self.reading:
+            glyph = glyphs.look
             state = "The A button reads the controller's firmware, its profiles and its battery."
         elif self.read_problem:
-            state = self.read_problem
+            glyph, state = glyphs.warn, self.read_problem
         elif self.info is not None and latest is not None and latest > self.info.update:
+            glyph = glyphs.save
             state = (f"Firmware {firmware.version_text(latest)} is out. The controller runs "
                      f"{firmware.version_text(self.info.update)}. See the Firmware card.")
         elif self.info is not None and latest is not None:
             state = "The controller runs the latest official firmware."
         else:
             state = "Ready. Check for an update (the Firmware card) asks the official update server for the latest."
-        pane.status.setText(self.controller_message or state)
+        pane.status.show_as(glyphs.warn if self.controller_message else glyph, self.controller_message or state,
+                            busy=self.updating and not self.controller_message)
 
     def info_rows(self, found: Controller) -> list[tuple[str, str]]:
         """What the controller reports now, for the pane and the spec sheet; never its address or serial number."""
@@ -496,23 +510,27 @@ class MainWindow(PortableWindow):
         colour = feedback.parse_colour(self.settings.get("lightbar"))
         view.set_light(QColor(*colour) if colour and found is not None else None)
         if self.testing:
-            self.test_card.set_text("The test runs: hold B to end it.", AMBER)
+            self.test_card.set_status(glyphs.record, "", "The test runs: hold B to end it.", AMBER)
         else:
-            self.test_card.set_text(TEST_CARD, DIM)
+            self.test_card.set_status(None, "", TEST_CARD, DIM)
         status = self.test_pane.status.text()
         if not status or status in (TEST_HINT, NOT_READ, NO_CONTROLLER, TESTING):
-            self.test_pane.status.setText(TESTING if self.testing else TEST_HINT if self.reader is not None else
-                                          NOT_READ if found is not None else NO_CONTROLLER)
+            if self.testing:
+                self.test_pane.status.show_as(glyphs.record, TESTING)
+            elif self.reader is not None:
+                self.test_pane.status.show_as(glyphs.controller, TEST_HINT)
+            else:
+                self.test_pane.status.warn(NOT_READ if found is not None else NO_CONTROLLER)
 
     def _ready(self, status) -> Controller | None:
         """The controller shown when it was read and no update runs; else says why on *status* and gives None."""
         found = self.current()
         if found is None:
-            status.setText(f"No controller found. {controller.NOT_FOUND}")
+            status.problem(f"No controller found. {controller.NOT_FOUND}")
         elif self.updating:
-            status.setText(UPDATING)
+            status.busy(UPDATING)
         elif not self.reading or self.info is None:
-            status.setText(self.read_problem or NOT_READ)
+            status.problem(self.read_problem or NOT_READ)
         else:
             return found
         return None
@@ -522,7 +540,7 @@ class MainWindow(PortableWindow):
         if self._ready(self.test_pane.status) is None:
             return
         self.testing = True
-        self.test_pane.status.setText(TESTING)
+        self.test_pane.status.show_as(glyphs.record, TESTING)
         self.show_state()
 
     def end_test(self) -> None:
@@ -530,7 +548,7 @@ class MainWindow(PortableWindow):
         if not self.testing:
             return
         self.testing = False
-        self.test_pane.status.setText(ENDED)
+        self.test_pane.status.done(ENDED)
         self.test_card.setFocus()
         self.show_state()
 
@@ -561,7 +579,7 @@ class MainWindow(PortableWindow):
         if colour:
             self.apply_light(found)
         else:
-            self.test_pane.status.setText("The app leaves the light bar alone now: Windows, Steam or a game sets it.")
+            self.test_pane.status.done("The app leaves the light bar alone now: Windows, Steam or a game sets it.")
         self.show_state()
 
     def apply_light(self, found: Controller, quiet: bool = False) -> None:
@@ -574,10 +592,10 @@ class MainWindow(PortableWindow):
                 device.write(feedback.lightbar_report(found.bus, rgb, self.light_sequence))
         except OSError as exc:
             if not quiet:
-                self.test_pane.status.setText(f"The light bar could not be set: {_error(exc)}.")
+                self.test_pane.status.problem(f"The light bar could not be set: {_error(exc)}.")
             return
         if not quiet:
-            self.test_pane.status.setText("The light bar keeps this color until the controller disconnects, or "
+            self.test_pane.status.done("The light bar keeps this color until the controller disconnects, or "
                                           "Steam or a game sets another. The app sets it again when the controller "
                                           "connects while the app is open.")
 
@@ -587,14 +605,14 @@ class MainWindow(PortableWindow):
         if found is None:
             return
         if self.rumble is not None:
-            self.test_pane.status.setText("The vibration test runs.")
+            self.test_pane.status.busy("The vibration test runs.")
             return
         try:
             self.rumble = self.open_device(found.path, None)
         except OSError as exc:
-            self.test_pane.status.setText(f"The motors could not be reached: {_error(exc)}.")
+            self.test_pane.status.problem(f"The motors could not be reached: {_error(exc)}.")
             return
-        self.test_pane.status.setText("The left motor, then the right one. You should feel each on its own side.")
+        self.test_pane.status.done("The left motor, then the right one. You should feel each on its own side.")
         v2 = feedback.vibration_v2(found.edge, self.info.update if self.info else None)
         for when, side, strong, weak in feedback.VIBRATION_STEPS:
             QTimer.singleShot(when, lambda side=side, strong=strong, weak=weak, bus=found.bus:
@@ -609,7 +627,7 @@ class MainWindow(PortableWindow):
         try:
             self.rumble.write(feedback.rumble_report(bus, strong, weak, v2, self.light_sequence))
         except OSError as exc:
-            self.test_pane.status.setText(f"The motors could not be started: {_error(exc)}.")
+            self.test_pane.status.problem(f"The motors could not be started: {_error(exc)}.")
             self._vibration_done()
 
     def _vibration_done(self) -> None:
@@ -639,17 +657,21 @@ class MainWindow(PortableWindow):
         newer = info is not None and latest is not None and latest > info.update
         if self.updating:
             done = round(progress.done * 100 / progress.total) if progress and progress.total else 0
-            card.set_text(f"Updating to {firmware.version_text(self.update_target)}… {done} %", AMBER)
+            card.set_status(glyphs.refresh, f"{done} %",
+                            f"Updating to {firmware.version_text(self.update_target)}… {done} %", AMBER, busy=True)
         elif found is None or info is None:
-            card.set_text("Not read yet" if found is not None and not self.reading else
+            card.set_status(glyphs.warn if self.read_problem else None, "", "Not read yet" if found is not None and
+                            not self.reading else
                           "Cannot be read" if found is not None and self.read_problem else "No controller", DIM)
         elif newer:
-            card.set_text(f"{firmware.version_text(info.update)}: {firmware.version_text(latest)} is out", AMBER)
+            card.set_status(glyphs.refresh, firmware.version_text(latest),
+                            f"{firmware.version_text(info.update)}: {firmware.version_text(latest)} is out", AMBER)
         else:
-            card.set_text(f"{firmware.version_text(info.update)}"
+            card.set_status(glyphs.check, firmware.version_text(info.update), f"{firmware.version_text(info.update)}"
                           + (", the latest" if latest is not None else ": the latest is not known yet"), DIM)
         rows: list[tuple[str, str]] = []
         lines: list[str] = []
+        glyph = glyphs.warn
         if found is not None and info is not None:
             rows = [("Controller", f"{found.name} on {found.connection}"),
                     ("Installed", f"{firmware.version_text(info.update)}, built {info.build_date} {info.build_time}"),
@@ -658,15 +680,19 @@ class MainWindow(PortableWindow):
             if latest is not None:
                 rows += self._file_check(info.target, latest)
             if latest is None:
+                glyph = glyphs.look
                 lines.append("The latest version is not known yet. The Y button asks the official update server.")
             elif newer:
+                glyph = glyphs.save
                 stored = firmware.read(info.target, latest, self.firmware_home) is not None
                 lines.append(f"Firmware {firmware.version_text(latest)} is out. "
                              + ("It is downloaded already." if stored else
                                 "The A button downloads it (about 1 MB) and sends it."))
             else:
+                glyph = glyphs.check
                 lines.append("It is the latest official firmware.")
             if found.bus != "usb" and newer:    # only then: on the latest firmware it would only confuse (owner)
+                glyph = glyphs.plug
                 lines.append("The update needs the USB cable. Connect the controller with it.")
         elif found is not None:
             lines.append(self.read_problem or NOT_READ)
@@ -680,9 +706,11 @@ class MainWindow(PortableWindow):
             detail = (f"{progress.done // 1024} of {progress.total // 1024} KB" if progress.step == updater.WRITE
                       and progress.total else "")
             last = progress.log[-1] if progress.log else ""
-            pane.status.setText(" · ".join(part for part in (step, detail, last) if part))
+            pane.status.busy(" · ".join(part for part in (step, detail, last) if part), detail)
         else:
-            pane.status.setText(self.firmware_message or " ".join(lines))
+            if self.firmware_message:
+                glyph = self.firmware_glyph
+            pane.status.show_as(glyph, self.firmware_message or " ".join(lines), busy=glyph is glyphs.refresh)
 
     def _file_check(self, target: int, version: int) -> list[tuple[str, str]]:
         """The kept file of *version* and its SHA-256 check (the BC250 app's, as USB HD Cam shows its firmware's):
@@ -703,12 +731,12 @@ class MainWindow(PortableWindow):
     def check_latest(self) -> None:
         """Y on the Firmware pane: Sony's list of the latest versions, off the window's thread."""
         if self.check_worker.run(lambda: firmware.latest(self.get)):
-            self.firmware_message = "Asking the official update server…"
+            self.firmware_message, self.firmware_glyph = "Asking the official update server…", glyphs.refresh
             self.show_state()
 
     def _check_done(self, result: object) -> None:
         if isinstance(result, Exception):
-            self.firmware_message = _error(result)
+            self.firmware_message, self.firmware_glyph = _error(result), glyphs.warn
             self.log.error(f"The check for the latest firmware failed: {_error(result)}")
         else:
             self.settings.set_latest(result, time.strftime("%Y-%m-%d %H:%M", time.localtime(self.clock())))
@@ -721,7 +749,7 @@ class MainWindow(PortableWindow):
         """A on the Firmware card or pane: the update when one can start (a second press runs it); otherwise why
         not."""
         if self.updating:
-            self.firmware_pane.status.setText("The update is running.")
+            self.firmware_pane.status.busy("The update is running.")
             return
         if self.confirm == "update":
             data, version = self.confirm_data
@@ -732,10 +760,27 @@ class MainWindow(PortableWindow):
             return
         found, latest = self.current(), self.latest()
         if not self._can_update(found, latest):
-            self.firmware_message = self._why_not(found, latest)
-            self.show_state()
+            self.firmware_refused(self._why_not(found, latest))
             return
         self._ask(found, firmware.read(self.info.target, latest, self.firmware_home), latest)
+
+    def firmware_refused(self, text: str) -> None:
+        """A press on the Firmware pane that could not do its work: the words in a box, as they say what to do."""
+        self.firmware_message, self.firmware_glyph = text, glyphs.warn
+        self.show_state()
+        self.firmware_pane.status.problem(text)
+
+    def ask_update(self, text: str) -> None:
+        """The question before the firmware is sent, in a box, as it must be read. The time for the second press
+        starts when the box closes."""
+        self.firmware_pane.status.problem(text)
+        if self.popup is not None:
+            self.confirm_timer.stop()
+            self.popup.closed.connect(self._update_read)
+
+    def _update_read(self) -> None:
+        if self.confirm == "update":
+            self.confirm_timer.start()
 
     def _why_not(self, found: Controller | None, latest: int | None) -> str:
         if found is None:
@@ -752,9 +797,8 @@ class MainWindow(PortableWindow):
         """What the BC250 app's question said, on the status line, and the second press it waits for."""
         busy = self.holders()
         if busy:
-            self.firmware_message = (f"{', '.join(busy)} is running. Quit it first (Steam: Steam, Exit), so that "
-                                     "nothing else talks to the controller during the update.")
-            self.show_state()
+            self.firmware_refused(f"{', '.join(busy)} is running. Quit it first (Steam: Steam, Exit), so that "
+                                  "nothing else talks to the controller during the update.")
             return
         if data is not None:
             check = (f"SHA-256 {firmware.sha256(data)[:16]}…: "
@@ -766,8 +810,7 @@ class MainWindow(PortableWindow):
         level = f" The battery is at {battery.capacity} %." if battery and battery.capacity is not None else ""
         self.confirm, self.confirm_data, self.firmware_message = "update", (data, version), ""
         self.confirm_timer.start()
-        self.firmware_pane.status.setText(
-            f"This sends firmware {firmware.version_text(version)} to the {found.name}, which runs "
+        self.ask_update(f"This sends firmware {firmware.version_text(version)} to the {found.name}, which runs "
             f"{firmware.version_text(self.info.update)}. {check} It takes about half a minute. Leave the USB cable "
             f"in until the pane says it is done. The controller then restarts by itself.{level} The app saves a "
             "backup of the profiles first. Press the A button again to update the controller now.")
@@ -813,10 +856,12 @@ class MainWindow(PortableWindow):
         self.returning_until = self.clock() + RETURN_S
         if isinstance(result, Exception):
             text = _error(result)
-            self.firmware_message = f"The update did not finish: {text}"
+            self.firmware_message, self.firmware_glyph = f"The update did not finish: {text}", glyphs.warn
+            self.firmware_pane.status.problem(self.firmware_message)
             self.log.error(f"The update did not finish: {text}")
         else:
             saved = f" The profiles from before are saved in {private(result)}." if result else ""
+            self.firmware_glyph = glyphs.check
             self.firmware_message = (f"Firmware {firmware.version_text(self.update_target)} is sent. The controller "
                                      "restarts with it and comes back in a few seconds, and the pane then shows "
                                      "its new version. The update ends the Bluetooth pairing. To use Bluetooth, "
@@ -831,23 +876,23 @@ class MainWindow(PortableWindow):
     def show_browser(self) -> None:
         """X on the Firmware pane: a firmware file of yours, picked in core's browser."""
         if self.updating:
-            self.firmware_pane.status.setText("The update is running.")
+            self.firmware_pane.status.busy("The update is running.")
             return
         found = self.current()
         if found is None or self.info is None:
-            self.firmware_message = self._why_not(found, None)
-            self.show_state()
+            self.firmware_refused(self._why_not(found, None))
             return
         self.browser = browse.Browser(browse.places(self.user_home, self.roots), (".bin",),
                                       path=browse.remembered(self.settings.qsettings, BROWSED))
-        self.browse_pane.status.setText("")
+        self.browse_pane.status.clear()
         self.open_page(self.browse_pane)
         self.show_browse()
 
     def show_browse(self) -> None:
         path = self.browser.path if self.browser is not None else None
         self.browse_pane.summary.setText(private(path) if path is not None else
-                                         "Where is the firmware file? Open a place, then the folder it is in.")
+                                         "Where is the firmware file? Open a place, then the folder it is in.",
+                                         private(path) if path is not None else "")
         self.browse_pane.list.set_items(self.browser.rows() if self.browser is not None else [])
         self.focus_list(self.browse_pane)
         self.update_legend()
@@ -861,19 +906,19 @@ class MainWindow(PortableWindow):
             return
         found = self.current()
         if found is None or self.info is None:
-            self.browse_pane.status.setText("The controller is gone. Connect it again, then pick the file.")
+            self.browse_pane.status.problem("The controller is gone. Connect it again, then pick the file.")
             return
         try:
             data = picked.read_bytes()
         except OSError as exc:
-            self.browse_pane.status.setText(f"{picked.name} could not be read: {_error(exc)}.")
+            self.browse_pane.status.problem(f"{picked.name} could not be read: {_error(exc)}.")
             return
         problem = firmware.problem(data, found, self.info)
         if problem:
-            self.browse_pane.status.setText(f"{picked.name} is not sent: {problem}")
+            self.browse_pane.status.problem(f"{picked.name} is not sent: {problem}")
             return
         if found.bus != "usb":
-            self.browse_pane.status.setText("The update needs the USB cable. Connect the controller with it.")
+            self.browse_pane.status.problem("The update needs the USB cable. Connect the controller with it.")
             return
         browse.remember(self.settings.qsettings, BROWSED, picked.parent)
         self.leave_browser()
@@ -903,14 +948,13 @@ class MainWindow(PortableWindow):
         else:
             text = ""                       # the rows say it; the information explains them
         pane.summary.setText(text)
-        pane.summary.setVisible(bool(text))
         shown = self.profiles if edge else []
         active = next((p for p in shown if p.slot == self.active_slot), None)
         named = [p for p in shown if not p.empty]
-        card.set_text(f"{len(named)} of 4: {', '.join(p.name for p in named)}" if named else
+        card.set_status(None, f"{len(named)} / {len(shown)}" if named else "",
+                        f"{len(named)} of 4: {', '.join(p.name for p in named)}" if named else
                       "Only on the DualSense Edge" if found is not None and not edge else
-                      "No profile yet" if shown else "Not read yet" if found is not None else "No controller",
-                      DIM)
+                      "No profile yet" if shown else "Not read yet" if found is not None else "No controller", DIM)
         rows = []
         for profile in shown:
             name = ("Empty" if profile.empty else profile.name
@@ -946,13 +990,13 @@ class MainWindow(PortableWindow):
         status = self.profiles_pane.status
         found = self.current()
         if profile is None:
-            status.setText("Put the focus on a profile first.")
+            status.problem("Put the focus on a profile first.")
         elif profile.slot not in profiles.WRITE_REPORTS:
-            status.setText(f"Fn + {profile.slot} is the default profile. The app does not change it.")
+            status.problem(f"Fn + {profile.slot} is the default profile. The app does not change it.")
         elif self.updating:
-            status.setText(UPDATING)
+            status.busy(UPDATING)
         elif found is None or found.bus != "usb":
-            status.setText("Plug in the USB cable to change the profiles.")
+            status.problem("Plug in the USB cable to change the profiles.")
         else:
             return True
         return False
@@ -971,7 +1015,7 @@ class MainWindow(PortableWindow):
         self.editor_pane.heading.setText(self.editor.title)
         self.editor_pane.summary.setText("A profile made from the default one's settings." if creating else
                                          f"{profile.name}, as the controller holds it.")
-        self.editor_pane.status.setText("")
+        self.editor_pane.status.clear()
         self.open_page(self.editor_pane)
         self.show_editor()
         self.focus_list(self.editor_pane)
@@ -981,7 +1025,7 @@ class MainWindow(PortableWindow):
             self.editor_pane.list.set_items(self.editor.rows())
             problem = self.editor.problem()
             if problem or self.editor_pane.status.text().startswith(("Give", "The name", "L2", "R2")):
-                self.editor_pane.status.setText(problem)
+                self.editor_pane.status.problem(problem)
 
     def editor_picked(self, key: str) -> None:
         """A on a row of the editor: its next value; on the name, the name's page."""
@@ -990,7 +1034,7 @@ class MainWindow(PortableWindow):
         if key == "name":
             self.name_pane.heading.setText(f"Name of Fn + {self.editor.slot}")
             self.name_pane.field.setText(self.editor.name)
-            self.name_pane.status.setText("")
+            self.name_pane.status.clear()
             self.open_page(self.name_pane)
             self.name_pane.field.setFocus()
             return
@@ -1026,17 +1070,17 @@ class MainWindow(PortableWindow):
             return
         problem = editor.problem()
         if problem:
-            self.editor_pane.status.setText(problem)
+            self.editor_pane.status.problem(problem)
             return
         base = self.profiles[0] if editor.creating else profile
         try:
             parts = profiles.build(editor.settings(), base.reports, profiles.new_id() if editor.creating else None)
         except profiles.ProfileError as exc:
-            self.editor_pane.status.setText(f"The profile cannot be saved: {exc}.")
+            self.editor_pane.status.problem(f"The profile cannot be saved: {exc}.")
             return
         said = self._change(lambda device: profiles.write(device, profile.slot, parts))
         if said:
-            self.editor_pane.status.setText(said)
+            self.editor_pane.status.problem(said)
             return
         self.log.info(f"Profile {editor.name} saved in Fn + {profile.slot}.")
         self.leave_editor(f"{editor.name} is saved in Fn + {profile.slot}.")
@@ -1045,7 +1089,7 @@ class MainWindow(PortableWindow):
         self.editor, self.editing = None, None
         self.open_page(self.profiles_pane)
         self.show_profiles()
-        self.profiles_pane.status.setText(said)
+        self.profiles_pane.status.done(said)
         self.focus_list(self.profiles_pane)
 
     def clear_profile(self) -> None:
@@ -1054,12 +1098,12 @@ class MainWindow(PortableWindow):
         if not self._profile_ready(profile):
             return
         if profile.empty:
-            self.profiles_pane.status.setText(f"Fn + {profile.slot} holds no profile. There is nothing to clear.")
+            self.profiles_pane.status.warn(f"Fn + {profile.slot} holds no profile. There is nothing to clear.")
             return
         if self.confirm != "clear" or self.confirm_data != (profile.slot,):
             self.confirm, self.confirm_data = "clear", (profile.slot,)
             self.confirm_timer.start()
-            self.profiles_pane.status.setText(f"Press the X button again to remove {profile.name} from Fn + "
+            self.profiles_pane.status.warn(f"Press the X button again to remove {profile.name} from Fn + "
                                               f"{profile.slot}. The app saves a backup of the profiles first.")
             self.update_legend()
             return
@@ -1067,7 +1111,8 @@ class MainWindow(PortableWindow):
         said = self._change(lambda device: profiles.clear(device, profile.slot))
         if not said:
             self.log.info(f"Profile {profile.name} cleared from Fn + {profile.slot}.")
-        self.profiles_pane.status.setText(said or f"{profile.name} is removed from Fn + {profile.slot}.")
+        (self.profiles_pane.status.problem if said else
+         self.profiles_pane.status.done)(said or f"{profile.name} is removed from Fn + {profile.slot}.")
 
     def _change(self, action: Callable) -> str:
         """Backs up the profiles, changes one, and reads them again; what went wrong, or ""."""
@@ -1095,15 +1140,15 @@ class MainWindow(PortableWindow):
         """Y on the Profiles pane: the profiles as the controller holds them, in a JSON file in the app's folder."""
         found = self.current()
         if found is None or not found.edge or not self.profiles:
-            self.profiles_pane.status.setText("A DualSense Edge's profiles, once read, are what is backed up.")
+            self.profiles_pane.status.problem("A DualSense Edge's profiles, once read, are what is backed up.")
             return
         try:
             path = profiles.backup(self.profiles, profiles.backup_path(self.firmware_home), found.name,
                                    firmware.version_text(self.info.update) if self.info else "")
         except OSError as exc:
-            self.profiles_pane.status.setText(f"The backup could not be written: {_error(exc)}.")
+            self.profiles_pane.status.problem(f"The backup could not be written: {_error(exc)}.")
             return
-        self.profiles_pane.status.setText(f"The profiles are saved in {private(path)}.")
+        self.profiles_pane.status.done(f"The profiles are saved in {private(path)}.", path.name)
 
     def read_again(self) -> None:
         """LT on the Profiles pane: the firmware and the profiles read from the controller again."""
@@ -1111,12 +1156,13 @@ class MainWindow(PortableWindow):
             return
         self.read_key = b""
         self.refresh()
-        self.profiles_pane.status.setText(self.read_problem or "The profiles are read again.")
+        (self.profiles_pane.status.problem if self.read_problem else
+         self.profiles_pane.status.done)(self.read_problem or "The profiles are read again.")
 
     # ------------------------------------------------------------- settings
     def show_settings(self) -> None:
         on = self.settings.get("check_at_start")
-        self.settings_card.set_text(f"Check at start: {'On' if on else 'Off'}")
+        self.settings_card.set_status(None, "", f"Check at start: {'On' if on else 'Off'}")
         self.settings_pane.summary.setText("The A button changes the setting the focus is on.")
         self.settings_pane.list.set_items([
             ("check", f"Check for an update when the app opens: {'On' if on else 'Off'}"),
@@ -1248,7 +1294,7 @@ class MainWindow(PortableWindow):
             self.next_light()
         elif pane is self.firmware_pane:
             if self.updating:
-                self.firmware_pane.status.setText("The update is running.")
+                self.firmware_pane.status.busy("The update is running.")
             else:
                 self.check_latest()
         elif pane is self.profiles_pane:
@@ -1264,7 +1310,7 @@ class MainWindow(PortableWindow):
         self.confirm_timer.stop()
         was, self.confirm, self.confirm_data = self.confirm, "", ()
         if was == "clear" and self.profiles_pane.status.text().startswith("Press the X button again"):
-            self.profiles_pane.status.setText("")
+            self.profiles_pane.status.clear()
         if was:
             self.show_state()
 
@@ -1292,7 +1338,7 @@ class MainWindow(PortableWindow):
     def exit_app(self) -> None:
         """View: the app closes, but not while the firmware update runs (the BC250 app's rule)."""
         if self.updating:
-            self.firmware_pane.status.setText("The update is still running. The app closes once it is done.")
+            self.firmware_pane.status.busy("The update is still running. The app closes once it is done.")
             self.show_pane(self.firmware_pane)
             return
         self.close()

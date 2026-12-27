@@ -18,7 +18,7 @@ from pathlib import Path
 from PyQt6.QtCore import QObject, QStandardPaths, QTimer, pyqtSignal
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QScrollArea, QVBoxLayout, QWidget
 
-from bc250_core import applog, power
+from bc250_core import applog, glyphs, power
 from bc250_core.gamepad import Gamepad
 from bc250_core.platform import private, show_in_folder, suite_data
 from bc250_core.portable import (AMBER, DIM, DOT, TEXT, Card, Legend, PortableHeader, PortableWindow, px,
@@ -178,11 +178,11 @@ class MainWindow(PortableWindow):
         if not self.drives:
             self.pane.title.setText(APP_NAME)
             self.pane.set_state(READING, DIM)
-        self.pane.status.setText(READING)
+        self.pane.status.busy(READING)
         self.update_legend()
 
     def _read(self, result: object) -> None:
-        self.pane.status.setText("")
+        self.pane.status.clear()
         if isinstance(result, Exception):
             self.log.error(f"The drives could not be read: {result}")
             self.drives = []
@@ -219,9 +219,13 @@ class MainWindow(PortableWindow):
             card.deleteLater()
         self.cards = []
         for n, drive in enumerate(self.drives):
-            card = Card(f"Drive {n + 1}")
+            card = Card(f"Drive {n + 1}", glyph=glyphs.card if drive.kind == "Memory card" else glyphs.drive)
             card.setFixedHeight(px(CARD_HEIGHT))
-            card.set_text(*card_text(drive))
+            text, color = card_text(drive)
+            if drive.warnings:
+                card.set_status(glyphs.warn, "", text, color)
+            else:
+                card.set_text(text, color)
             card.focused.connect(lambda n=n: self.drive_chosen(n))
             self.card_column.insertWidget(n, card)
             self.cards.append(card)
@@ -328,7 +332,7 @@ class MainWindow(PortableWindow):
         if not self.tester.run():
             self.measuring = None
             return
-        self.pane.status.setText("Writing a test file of 1 GB and reading it back. This takes a few seconds.")
+        self.pane.status.busy("Writing a test file of 1 GB and reading it back. This takes a few seconds.")
         self.show_drive()
         self.update_legend()
 
@@ -339,10 +343,10 @@ class MainWindow(PortableWindow):
         number, self.measuring = self.measuring, None
         if isinstance(result, tuple) and number is not None:
             self.measured[number] = result
-            self.pane.status.setText("")
+            self.pane.status.clear()
             self.log.info(f"Measured drive {number}: read {result[0]:,.0f}, write {result[1]:,.0f} MB/s.")
         else:
-            self.pane.status.setText(str(result))
+            self.pane.status.problem(str(result))
             self.log.error(f"The speed test failed: {result}")
         self.show_drive()
         self.update_legend()
@@ -352,7 +356,7 @@ class MainWindow(PortableWindow):
     def screenshot(self) -> None:
         """RB: the window as it shows now, as a PNG in Pictures\\SSD Check; Explorer then shows it (owner,
         06-11-2026). The line at the bottom is left out of the picture."""
-        self.pane.status.setText("")
+        self.pane.status.clear()
         path = new_path(self.pictures, ".png")
         try:
             self.pictures.mkdir(parents=True, exist_ok=True)
@@ -360,9 +364,9 @@ class MainWindow(PortableWindow):
         except OSError:
             saved = False
         if not saved:
-            self.pane.status.setText(f"The screenshot could not be saved in {private(self.pictures)}.")
+            self.pane.status.problem(f"The screenshot could not be saved in {private(self.pictures)}.")
             return
-        self.pane.status.setText(f"Saved: {private(path)}")
+        self.pane.status.done(f"Saved: {private(path)}", path.name)
         self.log.info(f"Screenshot saved: {private(path)}.")
         show_in_folder(path)
 

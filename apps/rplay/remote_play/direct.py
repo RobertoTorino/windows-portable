@@ -68,7 +68,7 @@ class DirectStream:
         on = self.ops.wake_and_wait(self.console, window.say)
         if not on.ok:
             self.outcome = on
-            window.say(on.message)
+            window.fail(on.message)
             return
         window.say(f"{on.message} Starting the stream…")
         self.outcome = self.ops.watch_stream(on.value, window.deliver, window.wanted, self.stop, window.play,
@@ -76,7 +76,7 @@ class DirectStream:
                                              on_quit=window.end,
                                              **({"played": self.played} if self.played is not None else {}))
         if not self.stop.is_set():                      # ended by the console or a fault, not by closing
-            window.messenger.status.emit(self.outcome.message)
+            window.fail(self.outcome.message)
 
 
 def run(wanted: str, app: QApplication, folder: Path | None = None) -> int:
@@ -88,8 +88,8 @@ def run(wanted: str, app: QApplication, folder: Path | None = None) -> int:
         names = ", ".join(c.nickname or c.address for c in consoles) or "none yet"
         window = PlayWindow(APP_NAME, lambda: None)
         window.showFullScreen()
-        window.say(f"No registered console is called {wanted!r}. Registered: {names}. Remove its entry from Steam, "
-                   f"or add it again from {APP_NAME}'s My consoles.")
+        window.fail(f"No registered console is called {wanted!r}. Registered: {names}. Remove its entry from Steam, "
+                    f"or add it again from {APP_NAME}'s My consoles.")
         exec_app(app)
         return 2
     direct = DirectStream(console, app, played=HistoryStore(folder))     # noqa: F841 (kept alive while it runs)

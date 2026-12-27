@@ -259,6 +259,7 @@ def test_a_search_at_one_address_keeps_the_others(qapp, make):
     window = make(ops)
     press(window, "y")
     assert "Fill in the address first" in window.consoles_pane.status.text() and ops.calls == []
+    window.popup.dismiss()                                  # read: its box closes
     window.settings.setValue("address", "192.168.1.21")
     press(window, "x")
     idle(qapp, window)
@@ -315,10 +316,12 @@ def test_registering_with_the_sign_in_and_the_pin(qapp, make, tmp_path):
     assert window.register_pane.list.focused() == "pin"
     press(window, "x")
     assert "8 digits" in window.register_pane.status.text()
+    window.popup.dismiss()                                  # read: its box closes
     press(window, "accept")
     window.field_pane.field.setText("1234567")
     press(window, "accept")
     assert window.panes.currentWidget() is window.field_pane and "8 digits" in window.field_pane.status.text()
+    window.popup.dismiss()                                  # read: its box closes
     window.field_pane.field.setText("1234 5678")
     press(window, "accept")
     assert window.register_pane.list.pills["pin"].label.text() == "PIN: Typed"
@@ -338,6 +341,7 @@ def test_register_says_what_is_missing(qapp, make):
     press(window, "accept")
     press(window, "x")
     assert "Choose the console first: Search first" in window.register_pane.status.text()
+    window.popup.dismiss()                                  # read: its box closes
     window.register_pane.list.focus("console")
     press(window, "accept")
     assert "No console to register" in window.register_pane.status.text()
@@ -465,6 +469,7 @@ def test_the_login_passcode_page(qapp, make, tmp_path):
     window.field_pane.field.setText("12a4")
     press(window, "accept")
     assert "4 digits" in window.field_pane.status.text()
+    window.popup.dismiss()                                  # read: its box closes
     window.field_pane.field.setText("0420")
     press(window, "accept")
     assert ConsoleStore(tmp_path / "data").load()[0].login_pin == "0420"

@@ -1,3 +1,8 @@
+Changelog: 27-12-2026 07:32:25
+
+Fixed. The symbols now come from bc250_core, so every window of the suite has the same ones. A box about a problem no longer
+swallows the next button you press.
+
 Changelog: 27-12-2026 06:06:19
 
 Release 0.7.0.

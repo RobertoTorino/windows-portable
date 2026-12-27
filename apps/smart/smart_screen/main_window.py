@@ -24,7 +24,7 @@ from PyQt6.QtCore import QObject, QStandardPaths, QTimer, pyqtSignal
 from PyQt6.QtGui import QColor, QGuiApplication, QImage
 from PyQt6.QtWidgets import QHBoxLayout, QStackedWidget, QVBoxLayout, QWidget
 
-from bc250_core import applog, browse, power
+from bc250_core import applog, browse, glyphs, power
 from bc250_core.gamepad import Gamepad
 from bc250_core.platform import private, show_in_folder
 from bc250_core.portable import (AMBER, DIM, KEYBOARD, VIEW, Card, Legend, PortableHeader, PortableWindow, px,
@@ -237,12 +237,12 @@ class MainWindow(PortableWindow):
         cards = QVBoxLayout(column)
         cards.setContentsMargins(0, 0, 0, 0)
         cards.setSpacing(px(10))
-        self.screen_card = Card("Screen", "")
-        self.values_card = Card("Values", "")
-        self.look_card = Card("Look", "")
-        self.clock_card = Card("Clock", "")
-        self.weather_card = Card("Weather", "")
-        self.start_card = Card("Start", "")
+        self.screen_card = Card("Screen", glyph=glyphs.screen)
+        self.values_card = Card("Values", glyph=glyphs.gauge)
+        self.look_card = Card("Look", glyph=glyphs.look)
+        self.clock_card = Card("Clock", glyph=glyphs.clock)
+        self.weather_card = Card("Weather", glyph=glyphs.weather)
+        self.start_card = Card("Start", glyph=glyphs.leave)
         for card in (self.screen_card, self.values_card, self.look_card, self.clock_card, self.weather_card,
                      self.start_card):
             card.setFixedHeight(px(CARD_HEIGHT))
@@ -258,6 +258,7 @@ class MainWindow(PortableWindow):
         self.weather_pane = ListPane("Weather", WEATHER_INFO)
         self.start_pane = ListPane("Start", START_INFO)
         self.browse_pane = ListPane("Pick a picture", BROWSE_INFO)
+        self.browse_pane.list.set_blank(glyphs.folder)
         self.field_pane = FieldPane()
         for pane in (self.screen_pane, self.values_pane, self.look_pane, self.clock_pane, self.weather_pane,
                      self.start_pane, self.browse_pane, self.field_pane):
@@ -504,7 +505,11 @@ class MainWindow(PortableWindow):
                 "resetting": "Starting the screen",
                 "connected": f"{self.model.short}{port}",
                 "error": "It stopped: the pane says why"}[kind]
-        self.screen_card.set_text(card, AMBER if kind in ("in-use", "error") else DIM)
+        glyph = {"searching": glyphs.close, "in-use": glyphs.warn, "resetting": glyphs.refresh,
+                 "connected": glyphs.check, "error": glyphs.warn}[kind]
+        short = self.model.short if kind == "connected" else ""
+        self.screen_card.set_status(glyph, short, card, AMBER if kind in ("in-use", "error") else DIM,
+                                    busy=kind == "resetting")
         summary = {"searching": "No Turzx USB screen (USB ID 1a86:5722) is plugged in. Plug it into the handheld "
                                 "or a dock. The app finds it by itself.",
                    "in-use": f"The screen is plugged in{port}, but another program has its port. Close the screen "
@@ -538,15 +543,15 @@ class MainWindow(PortableWindow):
             now = self.settings.get("brightness")
             value = step(list(range(0, 101, BRIGHTNESS_STEP)), now - now % BRIGHTNESS_STEP, delta, wrap=False)
             self.set_brightness(value)
-            pane.status.setText(f"Brightness {value} %." if value != now else
+            (pane.status.done if value != now else pane.status.warn)(f"Brightness {value} %." if value != now else
                                 "The brightest already: LB makes it darker." if delta > 0 else
-                                "The darkest already: the A button or RB makes it brighter.")
+                                "The darkest already: the A button or RB makes it brighter.", f"{value} %")
         else:
             name = step(list(render.ORIENTATIONS), self.orientation(), delta)
             self.settings.set("orientation", name)
             self.log.info(f"Orientation: {name}.")
             self.refresh(read=False)
-            pane.status.setText(f"{name}.")
+            pane.status.done(f"{name}.", name)
         self.show_screen()
 
     def set_brightness(self, value: int) -> None:
@@ -556,7 +561,7 @@ class MainWindow(PortableWindow):
     def set_power(self, on: bool) -> None:
         self.screen_off = not on
         self.link.set_power(on)
-        self.screen_pane.status.setText("The backlight is on." if on else
+        self.screen_pane.status.done("The backlight is on." if on else
                                         "The screen is dark, and the app keeps running. The A button switches it on.")
         self.show_screen()
 
@@ -568,13 +573,13 @@ class MainWindow(PortableWindow):
         try:
             self.pictures.mkdir(parents=True, exist_ok=True)
         except OSError as error:
-            self.screen_pane.status.setText(f"{private(self.pictures)} could not be made: {error.strerror}.")
+            self.screen_pane.status.problem(f"{private(self.pictures)} could not be made: {error.strerror}.")
             return
         path = new_path(self.pictures, ".png")
         if not self.image.save(str(path), "PNG"):
-            self.screen_pane.status.setText(f"{private(path)} could not be written.")
+            self.screen_pane.status.problem(f"{private(path)} could not be written.")
             return
-        self.screen_pane.status.setText(f"Saved: {private(path)}")
+        self.screen_pane.status.done(f"Saved: {private(path)}", path.name)
         self.log.info(f"Picture saved: {private(path)}.")
         show_in_folder(path)
 
@@ -590,9 +595,9 @@ class MainWindow(PortableWindow):
             self.documents.mkdir(parents=True, exist_ok=True)
             path.write_text(self.report_text(), encoding="utf-8")
         except OSError as error:
-            self.screen_pane.status.setText(f"{private(path)} could not be written: {error.strerror}.")
+            self.screen_pane.status.problem(f"{private(path)} could not be written: {error.strerror}.")
             return
-        self.screen_pane.status.setText(f"Saved: {private(path)}")
+        self.screen_pane.status.done(f"Saved: {private(path)}", path.name)
         self.log.info(f"Report saved: {private(path)}.")
 
     def show_state(self, state: State) -> None:
@@ -625,7 +630,8 @@ class MainWindow(PortableWindow):
         rows.append(("interface", f"Network adapter: {self.settings.get('interface') or ALL_ADAPTERS}"))
         self.values_pane.list.set_items(rows)
         captions = [caption for key, caption in render.TILES if key in shown]
-        self.values_card.set_text(f"{len(captions)} on the screen" if captions else "None: only the header")
+        self.values_card.set_status(None, str(len(captions)), f"{len(captions)} on the screen" if captions else
+                                    "None: only the header")
         self.values_pane.summary.setText(f"{len(captions)} on the screen. The A button puts a value on it or takes it "
                                          "off.")
         self.update_legend()
@@ -638,7 +644,7 @@ class MainWindow(PortableWindow):
         shown = self.shown_tiles()
         shown = [k for k in shown if k != tile] if tile in shown else [*shown, tile]
         self.settings.set("tiles", ",".join(k for k, _ in render.TILES if k in shown))
-        self.values_pane.status.setText("")
+        self.values_pane.status.clear()
         self.show_values()
         self.refresh(read=False)
         self.update_weather()                   # the weather tile may just have been put on
@@ -651,7 +657,7 @@ class MainWindow(PortableWindow):
         name = step(names, chosen, delta)
         self.settings.set("interface", name)
         self.values.interface = name or None
-        self.values_pane.status.setText(f"The Network tile measures {name or 'every adapter, added up'}.")
+        self.values_pane.status.done(f"The Network tile measures {name or 'every adapter, added up'}.", name or "")
         self.show_values()
 
     # The Look card
@@ -672,7 +678,8 @@ class MainWindow(PortableWindow):
         rows.append(("picture", f"Background: {picture}"))
         self.look_pane.list.set_items(rows)
         self.look_pane.summary.setText("The screen changes at once, as the picture beside shows.")
-        self.look_card.set_text(f"{self.settings.get('theme')}, {title or 'only the time'}")
+        self.look_card.set_status(None, self.settings.get("theme"),
+                                  f"{self.settings.get('theme')}, {title or 'only the time'}")
         self.update_legend()
 
     def look_row(self, key: str) -> None:
@@ -687,7 +694,7 @@ class MainWindow(PortableWindow):
         if key == "theme":
             name = step(list(render.THEMES), self.settings.get("theme"), delta)
             self.settings.set("theme", name)
-            self.look_pane.status.setText(f"{name}.")
+            self.look_pane.status.done(f"{name}.", name)
             self.refresh(read=False)
             self.show_look()
         else:
@@ -698,7 +705,7 @@ class MainWindow(PortableWindow):
     def set_color(self, key: str, value: str) -> None:
         """*value* "#rrggbb", or "" for the theme's own."""
         self.settings.set(f"color_{key}", value)
-        self.look_pane.status.setText(f"{COLOR_NAMES[key]}: {color_name(value)}.")
+        self.look_pane.status.done(f"{COLOR_NAMES[key]}: {color_name(value)}.", color_name(value))
         self.refresh(read=False)
         self.show_look()
 
@@ -717,11 +724,11 @@ class MainWindow(PortableWindow):
     def set_picture(self, path: str) -> bool:
         """*path* behind the tiles ("": none); False when it is not a picture the app can read."""
         if path and QImage(path).isNull():
-            self.browse_pane.status.setText(f"{Path(path).name} is not a picture the app can read.")
+            self.browse_pane.status.problem(f"{Path(path).name} is not a picture the app can read.")
             return False
         self.settings.set("picture", path)
         self._load_picture()
-        self.look_pane.status.setText(f"Background: {Path(path).name}." if path else "No background picture.")
+        self.look_pane.status.done(f"Background: {Path(path).name}." if path else "No background picture.")
         self.refresh(read=False)
         self.show_look()
         return True
@@ -733,14 +740,15 @@ class MainWindow(PortableWindow):
         start = Path(current).parent if current else browse.remembered(self.settings.qsettings, BROWSED)
         self.browser = browse.Browser(browse.places(self.user_home, self.roots), PICTURES,
                                       path=start if start is not None and start.is_dir() else None)
-        self.browse_pane.status.setText("")
+        self.browse_pane.status.clear()
         self.show_pane(self.browse_pane)
         self.show_browse()
 
     def show_browse(self) -> None:
         path = self.browser.path if self.browser is not None else None
         self.browse_pane.summary.setText(private(path) if path is not None else
-                                         "Where is the picture? Open a place, then the folder it is in.")
+                                         "Where is the picture? Open a place, then the folder it is in.",
+                                          private(path) if path is not None else "")
         self.browse_pane.list.set_items(self.browser.rows() if self.browser is not None else [])
         self.focus_list(self.browse_pane)
         self.update_legend()
@@ -779,10 +787,10 @@ class MainWindow(PortableWindow):
             self.leave_field(f"Header text: {value or NO_TITLE}.")
         elif key == "search":
             if not value:
-                self.field_pane.status.setText("Type a city or a town first.")
+                self.field_pane.status.problem("Type a city or a town first.")
                 return
             if not self.search_worker.start(lambda: weather.search(value, self.fetch)):
-                self.field_pane.status.setText("Still looking for the place before. One moment.")
+                self.field_pane.status.busy("Still looking for the place before. One moment.")
                 return
             self.leave_field(f"Looking for {value} …")
 
@@ -791,17 +799,17 @@ class MainWindow(PortableWindow):
         self.field_pane.field.clear()
         pane, row = (self.look_pane, "title") if key == "title" else (self.weather_pane, "place")
         self.show_pane(pane)
-        pane.status.setText(said)
+        pane.status.done(said)
         pane.list.focus(row)
 
     def paste(self) -> None:
         """The clipboard's text into the page's field (copied in a browser on the device)."""
         text = QGuiApplication.clipboard().text().strip()
         if not text:
-            self.field_pane.status.setText("The clipboard is empty. Copy the text on this device first.")
+            self.field_pane.status.problem("The clipboard is empty. Copy the text on this device first.")
             return
         self.field_pane.field.setText(text)
-        self.field_pane.status.setText("The text is in the field. The A button keeps it.")
+        self.field_pane.status.done("The text is in the field. The A button keeps it.")
 
     # The Clock card
 
@@ -814,7 +822,8 @@ class MainWindow(PortableWindow):
             ("date", f"Date: {DATES.get(self.settings.get('date'), DATES[''])}")])
         self.clock_pane.summary.setText(f"The time is Windows', in its time zone ({offset} now).")
         date = DATES.get(self.settings.get("date"), "")
-        self.clock_card.set_text(f"{HOURS.get(self.settings.get('hours'), HOURS[24]).split(' ')[0]}"
+        self.clock_card.set_status(None, HOURS.get(self.settings.get("hours"), HOURS[24]).split(" ")[0],
+                                   f"{HOURS.get(self.settings.get('hours'), HOURS[24]).split(' ')[0]}"
                                  + (f", {date}" if self.settings.get("date") else ", no date"))
         self.update_legend()
 
@@ -825,14 +834,14 @@ class MainWindow(PortableWindow):
         choices = {"hours": HOURS, "zone": ZONES, "date": DATES}[key]
         value = step(list(choices), self.settings.get(key), delta)
         self.settings.set(key, value)
-        self.clock_pane.status.setText(f"{choices[value]}.")
+        self.clock_pane.status.done(f"{choices[value]}.")
         self.refresh(read=False)
         self.show_clock()
 
     # The Weather card
 
     def show_weather(self) -> None:
-        rows = [("place", f"Place: {self.place.label if self.place else 'None: no weather, nothing is sent'}")]
+        rows = [("place", f"Place: {self.place.label if self.place else 'None'}")]
         rows += [(f"found:{n}", f"Use {place.label}") for n, place in enumerate(self.places)]
         if self.place is not None:
             rows.append(("forget", "No weather"))
@@ -842,8 +851,10 @@ class MainWindow(PortableWindow):
             self.weather_pane.summary.setText("No place chosen: the A button on the Place row looks for one.")
         else:
             self.weather_pane.summary.setText(self.weather_text or ("The weather comes in a moment." if on_screen else
-                                              "The Weather tile is not on the screen. The Values card puts it on."))
-        self.weather_card.set_text(self.place.name if self.place else "No place: no weather")
+                                              "The Weather tile is not on the screen. The Values card puts it on."),
+                                              self.weather_text)
+        self.weather_card.set_status(None, self.place.name if self.place else "", self.place.name if self.place else
+                                     "No place: no weather")
         self.update_legend()
 
     def weather_row(self, key: str) -> None:
@@ -858,13 +869,14 @@ class MainWindow(PortableWindow):
 
     def _search_done(self, places) -> None:
         self.places = places
-        self.weather_pane.status.setText(f"{len(places)} found: the A button on one uses it." if places else
-                                         "Nothing found by that name.")
+        (self.weather_pane.status.done if places else
+         self.weather_pane.status.problem)(f"{len(places)} found: the A button on one uses it." if places else
+                                         "Nothing found by that name.", str(len(places)))
         self.show_weather()
         self.weather_pane.list.focus("found:0" if places else "place")
 
     def _search_failed(self, error) -> None:
-        self.weather_pane.status.setText(str(error))
+        self.weather_pane.status.problem(str(error))
 
     def use_place(self, place: weather.Place) -> None:
         self.places = []
@@ -879,7 +891,8 @@ class MainWindow(PortableWindow):
     def set_place(self, place: weather.Place | None) -> None:
         self.place, self.weather, self.weather_text, self.weather_unavailable = place, None, "", False
         self.settings.set("weather_place", place.to_json() if place else "")
-        self.weather_pane.status.setText(f"{place.label}." if place else "No weather: nothing is sent.")
+        self.weather_pane.status.done(f"{place.label}." if place else "No weather: nothing is sent.", place.label
+                                      if place else "")
         self.log.info("Weather place chosen." if place else "Weather place forgotten.")
         self.show_weather()
         self.refresh(read=False)
@@ -921,7 +934,7 @@ class MainWindow(PortableWindow):
                                                        else "the screen keeps the last picture")),
             ("background", "Run in the background now"), ("log", "The app's log")])
         self.start_pane.summary.setText("The screen shows the values while the app runs. Minimized is enough.")
-        self.start_card.set_text("Starts with Windows" if on else "Started by hand")
+        self.start_card.set_status(glyphs.check if on else None, "", "Starts with Windows" if on else "Started by hand")
         self.update_legend()
 
     def start_row(self, key: str) -> None:
@@ -931,13 +944,13 @@ class MainWindow(PortableWindow):
             try:
                 autostart.set_enabled(on, self.startup, self.program)
             except (OSError, RuntimeError) as error:
-                pane.status.setText(str(error))
+                pane.status.problem(str(error))
                 return
-            pane.status.setText("It starts minimized when you sign in." if on else "It no longer starts with Windows.")
+            pane.status.done("It starts minimized when you sign in." if on else "It no longer starts with Windows.")
             self.log.info(f"Start with Windows: {'on' if on else 'off'}.")
         elif key == "off_on_quit":
             self.settings.set("off_on_quit", not self.settings.get("off_on_quit"))
-            pane.status.setText("")
+            pane.status.clear()
         elif key == "background":
             self.showMinimized()
             return
@@ -958,7 +971,7 @@ class MainWindow(PortableWindow):
         """The log's newest lines in the Start pane: the d-pad scrolls it, B goes back (not in Notepad)."""
         self.start_pane.show_text("The log", private("\n".join(self.log_lines()[-LOG_MAX:])) or "Nothing logged yet.",
                                   end=True)
-        self.start_pane.status.setText("The d-pad scrolls it, the B button goes back.")
+        self.start_pane.status.show_as(glyphs.log, "The d-pad scrolls it, the B button goes back.")
         self.update_legend()
 
     # View
@@ -971,7 +984,7 @@ class MainWindow(PortableWindow):
             self.confirm_timer.start()
             pane = self.panes.currentWidget()
             if hasattr(pane, "status"):
-                pane.status.setText("Press View again to exit: " + (
+                pane.status.warn("Press View again to exit: " + (
                     "the screen goes dark." if self.settings.get("off_on_quit") else
                     "the screen keeps its last picture.") + " Run in the background (the Start card) keeps it going.")
             self.update_legend()
@@ -984,7 +997,7 @@ class MainWindow(PortableWindow):
             self.close_asked = False
             pane = self.panes.currentWidget()
             if hasattr(pane, "status") and pane.status.text().startswith("Press View again"):
-                pane.status.setText("")
+                pane.status.clear()
             self.update_legend()
 
     def shut_down(self) -> None:

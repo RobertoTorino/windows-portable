@@ -22,7 +22,7 @@ from PyQt6.QtCore import QObject, QSettings, QTimer, pyqtSignal
 from PyQt6.QtGui import QImage
 from PyQt6.QtWidgets import QHBoxLayout, QStackedWidget, QVBoxLayout, QWidget
 
-from bc250_core import applog, browse, power
+from bc250_core import applog, browse, glyphs, power
 from bc250_core.gamepad import Gamepad
 from bc250_core.platform import private, show_in_folder
 from bc250_core.portable import VIEW, Card, Legend, PortableHeader, PortableWindow, px, status_clock
@@ -42,8 +42,8 @@ MODE_KEY = "mode"               # the setting: the Picture card's mode (Mode.key
 GRAY_KEY = "black_and_white"    # the setting: the full-screen picture in black and white
 BROWSED = "firmware"            # the browser's folder kept for next time (browse.remember)
 BANDWIDTH_NAMES = {
-    "full": "Full: what the firmware asks for, every mode at its full rate",
-    "reduced": "Reduced: for a USB controller that refuses full. The three largest side-by-side modes give no picture",
+    "full": "Full",
+    "reduced": "Reduced",
 }
 
 CAMERA_INFO = (
@@ -87,8 +87,9 @@ FIRMWARE_INFO = (
 BANDWIDTH_INFO = (
     "The firmware asks the USB controller for the most video bandwidth USB 3 has. Some controllers refuse it, and "
     "then the largest modes give no picture.\n\n"
-    "Reduced asks for two thirds. Every one-camera mode still runs at its full rate. Side by side goes up to 2560 "
-    "x 800 at 30 fps. The file stays as it is. Only the copy the app sends changes.\n\n"
+    "Full is what the firmware asks for: every mode at its full rate. Reduced asks for two thirds. Every "
+    "one-camera mode still runs at its full rate. Side by side goes up to 2560 x 800 at 30 fps. The file stays as it "
+    "is. Only the copy the app sends changes.\n\n"
     "It counts from the next load. Unplug the camera and plug it in again, then load it.")
 BROWSE_INFO = (
     "Find the firmware file. The A button opens the folder the focus is on, or takes the file. The B button goes a "
@@ -180,10 +181,10 @@ class MainWindow(PortableWindow):
         cards = QVBoxLayout(column)
         cards.setContentsMargins(0, 0, 0, 0)
         cards.setSpacing(px(12))
-        self.camera_card = Card("Camera", "Plug it in, then press the A button. The app does the next step.")
-        self.picture_card = Card("Picture", "The camera's picture, in each mode that gives one.")
-        self.firmware_card = Card("Firmware", "")
-        self.bandwidth_card = Card("Bandwidth", "")
+        self.camera_card = Card("Camera", glyph=glyphs.camera)
+        self.picture_card = Card("Picture", glyph=glyphs.picture)
+        self.firmware_card = Card("Firmware", glyph=glyphs.chip)
+        self.bandwidth_card = Card("Bandwidth", glyph=glyphs.gauge)
         for card in (self.camera_card, self.picture_card, self.firmware_card, self.bandwidth_card):
             card.setFixedHeight(px(100))
             cards.addWidget(card)
@@ -198,6 +199,7 @@ class MainWindow(PortableWindow):
                                       FIRMWARE_INFO, "Download")
         self.bandwidth_pane = ListPane("Bandwidth", BANDWIDTH_INFO)
         self.browse_pane = ListPane("Pick the firmware", BROWSE_INFO)
+        self.browse_pane.list.set_blank(glyphs.folder)
         for pane in (self.camera_pane, self.picture_pane, self.firmware_pane, self.bandwidth_pane, self.browse_pane):
             self.panes.addWidget(pane)
         body.addWidget(self.panes, 1)
@@ -229,7 +231,7 @@ class MainWindow(PortableWindow):
         self.full.view.wheeled.connect(self.zoom)
         self.shot_worker = _Worker()
         self.shot_worker.done.connect(self.shot_done)
-        self.shot_worker.failed.connect(self.say)
+        self.shot_worker.failed.connect(lambda text: self.say(text, "problem"))
         self.recording.finished.connect(self.recorded)
         self.recording.failed.connect(self.record_failed)
         self.recording_timer = QTimer(self)
@@ -359,30 +361,30 @@ class MainWindow(PortableWindow):
         """A on the camera: the next step for what was found; while one runs, the pane says so (owner, 29-10-2026:
         nothing is grayed out)."""
         if self.camera_worker.busy:
-            self.camera_pane.status.setText("The camera is still busy with the step before.")
+            self.camera_pane.status.busy("The camera is still busy with the step before.")
             return
         found = self.camera
         if found is not None and found.state == camera.NO_DRIVER:
             self.step = "allow"
-            self.camera_pane.status.setText("Windows asks for an administrator. Its prompt may be behind this "
+            self.camera_pane.status.busy("Windows asks for an administrator. Its prompt may be behind this "
                                             "window. The app installs only Microsoft's WinUSB driver.")
             self.log.info("Allow access: asking Windows for an administrator.")
             self.camera_worker.start(lambda: self.allow(found.instance))
         elif found is not None and found.state == camera.BOOT_LOADER:
             data = firmware.read(self.home)
             if data is None:
-                self.camera_pane.status.setText("No firmware yet: the Firmware card gets it, then the A button here "
+                self.camera_pane.status.problem("No firmware yet: the Firmware card gets it, then the A button here "
                                                 "loads it.")
                 return
             bandwidth = self.bandwidth()
             self.step = "load"
-            self.camera_pane.status.setText(f"Sending the firmware ({firmware.short(data)}, {bandwidth} bandwidth) …")
+            self.camera_pane.status.busy(f"Sending the firmware ({firmware.short(data)}, {bandwidth} bandwidth) …")
             self.log.info(f"Loading the firmware: {firmware.describe(data)}, {bandwidth} bandwidth.")
             self.camera_worker.start(lambda: self.load(found, data, bandwidth, open_device=self.open_device,
                                                        find=self.find))
         else:
             self.step = "find"
-            self.camera_pane.status.setText("Looking for the camera …")
+            self.camera_pane.status.busy("Looking for the camera …")
             self.camera_worker.start(self.find)
 
     def camera_done(self, result) -> None:
@@ -390,7 +392,8 @@ class MainWindow(PortableWindow):
         if step == "find":
             self.looked = True
             self.camera = result[0] if result else None
-            self.camera_pane.status.setText(self.carry or self.next_text())
+            (self.camera_pane.status.done if self.camera is not None and self.camera.state == camera.READY_STATE else
+             self.camera_pane.status.warn)(self.carry or self.next_text())
             self.carry = ""
             self.log.info(f"Looked for the camera: {self.state_text()}.")
             if self.keep_picture():
@@ -398,7 +401,7 @@ class MainWindow(PortableWindow):
                 return
         elif step == "allow":
             if result:
-                self.camera_pane.status.setText(result)
+                self.camera_pane.status.problem(result)
                 self.log.warning(f"Allow access: {result}")
                 return
             self.log.info("Allow access: WinUSB is the boot loader's driver.")
@@ -406,14 +409,14 @@ class MainWindow(PortableWindow):
             self.camera_worker.start(self.find)
         elif step == "keep":
             self.kept = result
-            self.camera_pane.status.setText(" ".join(part for part in (self.carry, KEPT) if part))
+            self.camera_pane.status.done(" ".join(part for part in (self.carry, KEPT) if part))
             self.carry = ""
             self.log.info("The picture: Auto Exposure set, the webcam kept open.")
         elif step == "load":
             outcome: loader.Outcome = result
             self.camera = outcome.camera or self.camera
             if outcome.ok:
-                self.camera_pane.status.setText(outcome.message)
+                self.camera_pane.status.done(outcome.message)
                 self.log.info(outcome.message)
                 self.carry = outcome.message
                 self.keep_picture()
@@ -429,12 +432,12 @@ class MainWindow(PortableWindow):
         step, self.step = self.step, ""
         if step == "keep":
             text = f"The webcam's picture could not be set, so it may be dark: {error} The A button tries again."
-            self.camera_pane.status.setText(" ".join(part for part in (self.carry, text) if part))
+            self.camera_pane.status.problem(" ".join(part for part in (self.carry, text) if part))
             self.carry = ""
             self.log.error(f"Setting the picture failed: {error}")
             self.show_camera()
             return
-        self.camera_pane.status.setText(f"That did not work: {error}")
+        self.camera_pane.status.problem(f"That did not work: {error}")
         self.log.error(f"The camera's step failed: {error}")
 
     def keep_picture(self) -> bool:
@@ -486,7 +489,9 @@ class MainWindow(PortableWindow):
     def show_camera(self) -> None:
         found = self.camera
         state = self.state_text()
-        self.camera_card.set_text(state)
+        self.camera_card.set_status((None if not self.looked and found is None else glyphs.close if found is None else
+                                     glyphs.check
+                                    if found.state == camera.READY_STATE else glyphs.warn), "", state)
         if found is None:
             self.camera_pane.show_rows([("State", state)])
             self.camera_pane.action = "Look again" if self.looked else "Look for it"
@@ -514,7 +519,9 @@ class MainWindow(PortableWindow):
         """The modes the camera gives a picture in now, and the chosen one."""
         self.modes = modes.offered(self.camera_modes(), self.bandwidth())
         chosen = self.mode()
-        self.picture_pane.summary.setText(chosen.label if chosen else "The camera is not a webcam yet.")
+        self.picture_pane.summary.setText(
+            f"{chosen.label}. The A button starts the picture full screen." if chosen else
+            "The camera is not a webcam yet. Make it one on the Camera card first.", chosen.label if chosen else "")
         if not self.live.running:
             self.picture_pane.view.clear("The A button starts the picture full screen." if chosen else
                                          "Make the camera a webcam on the Camera card first.")
@@ -531,19 +538,19 @@ class MainWindow(PortableWindow):
         picture; LB and RB start it again in another mode."""
         found = self.camera
         if found is None or found.state != camera.READY_STATE:
-            self.say("The camera is not a webcam yet. The A button on the Camera card makes it one first.")
+            self.say("The camera is not a webcam yet. The A button on the Camera card makes it one first.", "problem")
             return
         self.show_picture()
         chosen = self.mode()
         if chosen is None:
-            self.say("Windows does not list the webcam. Look for the camera again on the Camera card.")
+            self.say("Windows does not list the webcam. Look for the camera again on the Camera card.", "problem")
             return
         problem = self.live.start(chosen)
         if problem:
-            self.say(problem)
+            self.say(problem, "problem")
             return
         self.raw = self.last = None
-        self.full.view.clear("Starting the picture …")
+        self.full.view.clear("Starting the picture …", glyphs.refresh)
         self.enter_full()
         self.say("" if self.kept is not None else "The camera's own exposure is set, so the picture may be dark.")
         self.show_look()
@@ -564,7 +571,7 @@ class MainWindow(PortableWindow):
         self.raw = self.last = None
         self.full.view.clear(text)
         self.picture_pane.view.clear(text)
-        self.say(text)
+        self.say(text, "problem")
         self.log.warning(f"The picture stopped: {text}")
         self.update_legend()
 
@@ -580,13 +587,15 @@ class MainWindow(PortableWindow):
         at = self.modes.index(chosen) if chosen in self.modes else 0
         picked = self.modes[(at + delta) % len(self.modes)]
         self.settings.setValue(MODE_KEY, picked.key)
-        self.picture_pane.summary.setText(picked.label)
+        self.picture_pane.summary.setText(picked.label, picked.label)
         if self.live.running or self.full_screen:
             self.start_picture()
 
-    def say(self, text: str) -> None:
-        """*text* on the status line of what shows: the full screen's, else the Picture pane's."""
-        (self.full.status if self.full_screen else self.picture_pane.status).setText(text)
+    def say(self, text: str, kind: str = "warn", short: str = "") -> None:
+        """*text* behind the Info of what shows, the full screen's or the Picture pane's, with the symbol of its
+        *kind* (PaneStatus: busy, done, warn or problem) and *short* beside it."""
+        status = self.full.status if self.full_screen else self.picture_pane.status
+        getattr(status, kind)(text, short)
 
     # The picture full screen
 
@@ -610,13 +619,13 @@ class MainWindow(PortableWindow):
         """B: a recording ends (and is kept), the picture stops, and the Picture card has the focus again."""
         if self.recording.running:
             self.stop_recording()
-        status = self.full.status.text()
+        status = self.full.status.status
         if self.full_screen:
             self.pages.setCurrentWidget(self.main_page)
             self.page.setContentsMargins(*self.margins())
             self.legend.setContentsMargins(0, 0, 0, 0)
         self.stop_picture()
-        self.picture_pane.status.setText(status)        # a screenshot or a video just saved, said again
+        self.picture_pane.status.fill(status)        # a screenshot or a video just saved, said again
         self.picture_card.setFocus()
         self.update_legend()
 
@@ -680,16 +689,16 @@ class MainWindow(PortableWindow):
         """A: what shows now, saved as a PNG in the Pictures folder (off the window's thread); Explorer then shows it
         (owner, 06-11-2026)."""
         if self.last is None:
-            self.say("There is no picture to save yet.")
+            self.say("There is no picture to save yet.", "problem")
             return
         if self.shot_worker.busy:
-            self.say("Still saving the screenshot before.")
+            self.say("Still saving the screenshot before.", "busy")
             return
         image, path = self.last, record.new_path(self.pictures(), ".png")
         self.shot_worker.start(lambda: record.save_picture(image, path))
 
     def shot_done(self, path) -> None:
-        self.say(f"Screenshot saved: {private(path)}")
+        self.say(f"Screenshot saved: {private(path)}", "done", path.name)
         self.log.info(f"Screenshot saved: {private(path)}.")
         show_in_folder(path)
 
@@ -701,15 +710,15 @@ class MainWindow(PortableWindow):
             return
         chosen = self.mode()
         if not self.live.running or chosen is None:
-            self.say("There is no picture to record. Choose a mode that gives one with LB or RB.")
+            self.say("There is no picture to record. Choose a mode that gives one with LB or RB.", "problem")
             return
         path = record.new_path(self.videos(), ".mp4")
         problem = self.recording.start(path, chosen.width, chosen.height)
         if problem:
-            self.say(problem)
+            self.say(problem, "problem")
             return
         self.recording_timer.start()
-        self.say("Recording …")
+        self.say("")                                    # the time beside the red dot says that it records
         self.log.info(f"Recording started: {chosen.key}, {self.look.label}.")
         self.show_look()
         self.update_legend()
@@ -717,18 +726,18 @@ class MainWindow(PortableWindow):
     def stop_recording(self) -> None:
         """The recording ends; recorded() says where once its file is written."""
         self.recording_timer.stop()
-        self.say("Writing the video …")
+        self.say("Writing the video …", "busy")
         self.recording.stop()
         self.show_look()
         self.update_legend()
 
     def recorded(self, path: str) -> None:
-        self.say(f"Video saved: {private(path)}")
+        self.say(f"Video saved: {private(path)}", "done", Path(path).name)
         self.log.info(f"Video saved: {private(path)}.")
 
     def record_failed(self, text: str) -> None:
         self.recording_timer.stop()
-        self.say(text)
+        self.say(text, "problem")
         self.log.error(text)
         self.show_look()
         self.update_legend()
@@ -738,11 +747,11 @@ class MainWindow(PortableWindow):
     def show_firmware(self) -> None:
         data = firmware.read(self.home)
         if data is None:
-            self.firmware_card.set_text("None yet: the A button downloads it.")
+            self.firmware_card.set_status(None, "", "None yet: the A button downloads it.")
             self.firmware_pane.show_rows([("File", "None yet")])
             self.firmware_pane.action = "Download"
         else:
-            self.firmware_card.set_text(firmware.describe(data))
+            self.firmware_card.set_status(glyphs.check, firmware.short(data), firmware.describe(data))
             known = firmware.known(data)
             self.firmware_pane.show_rows([("File", firmware.describe(data)),
                                           ("Known", "Yes, by its SHA-256" if known else "No: your own file"),
@@ -752,18 +761,18 @@ class MainWindow(PortableWindow):
 
     def get_firmware(self) -> None:
         if self.firmware_worker.busy:
-            self.firmware_pane.status.setText("Still downloading …")
+            self.firmware_pane.status.busy("Still downloading …")
             return
-        self.firmware_pane.status.setText(f"Downloading from {firmware.PINNED.source} …")
+        self.firmware_pane.status.busy(f"Downloading from {firmware.PINNED.source} …")
         self.firmware_worker.start(self.download)
 
     def firmware_done(self, _path) -> None:
-        self.firmware_pane.status.setText("Downloaded and checked: the Camera card loads it.")
+        self.firmware_pane.status.done("Downloaded and checked: the Camera card loads it.")
         self.log.info("Firmware downloaded and checked.")
         self.show_firmware()
 
     def firmware_failed(self, error: str) -> None:
-        self.firmware_pane.status.setText(error)
+        self.firmware_pane.status.problem(error)
         self.log.error(f"The firmware download failed: {error}")
 
     # The firmware browser (core's browse)
@@ -771,14 +780,15 @@ class MainWindow(PortableWindow):
     def show_browser(self) -> None:
         self.browser = browse.Browser(browse.places(self.user_home, self.roots), firmware.SUFFIXES,
                                       path=browse.remembered(self.settings, BROWSED))
-        self.browse_pane.status.setText("")
+        self.browse_pane.status.clear()
         self.show_pane(self.browse_pane)
         self.show_browse()
 
     def show_browse(self) -> None:
         path = self.browser.path if self.browser is not None else None
         self.browse_pane.summary.setText(private(path) if path is not None else
-                                         "Where is the firmware file? Open a place, then the folder it is in.")
+                                         "Where is the firmware file? Open a place, then the folder it is in.",
+                                          private(path) if path is not None else "")
         self.browse_pane.list.set_items(self.browser.rows() if self.browser is not None else [])
         self.focus_list(self.browse_pane)
         self.update_legend()
@@ -793,12 +803,12 @@ class MainWindow(PortableWindow):
         try:
             firmware.take(picked, self.home)
         except firmware.FirmwareError as error:
-            self.browse_pane.status.setText(str(error))
+            self.browse_pane.status.problem(str(error))
             return
         browse.remember(self.settings, BROWSED, picked.parent)
         self.log.info(f"Firmware taken from a file: {firmware.describe(firmware.read(self.home) or b'')}.")
         self.leave_browser()
-        self.firmware_pane.status.setText("Your file is the camera's firmware now.")
+        self.firmware_pane.status.done("Your file is the camera's firmware now.")
 
     def leave_browser(self) -> None:
         self.browser = None
@@ -814,7 +824,7 @@ class MainWindow(PortableWindow):
 
     def show_bandwidth(self) -> None:
         chosen = self.bandwidth()
-        self.bandwidth_card.set_text(BANDWIDTH_NAMES[chosen].split(":")[0])
+        self.bandwidth_card.set_status(None, BANDWIDTH_NAMES[chosen], BANDWIDTH_NAMES[chosen])
         self.bandwidth_pane.summary.setText("What the firmware asks of the USB controller.")
         self.bandwidth_pane.list.set_items([(key, ("✓ " if key == chosen else "") + text)
                                             for key, text in BANDWIDTH_NAMES.items()])
@@ -822,7 +832,7 @@ class MainWindow(PortableWindow):
     def set_bandwidth(self, key: str) -> None:
         self.settings.setValue(BANDWIDTH_KEY, key)
         self.show_bandwidth()
-        self.bandwidth_pane.status.setText("It counts from the next load." if not (
+        self.bandwidth_pane.status.done("It counts from the next load." if not (
             self.camera and self.camera.state == camera.READY_STATE) else
             "It counts from the next load. Unplug the camera, plug it in again and load it.")
         self.log.info(f"Bandwidth: {key}.")
@@ -833,8 +843,9 @@ class MainWindow(PortableWindow):
         if (self.kept is not None or self.recording.busy) and not self.close_asked:
             self.close_asked = True
             self.confirm_timer.start()
-            (self.full.status if self.full_screen else self.camera_pane.status).setText(
-                "Press View again to exit. The recording stops and is saved." if self.recording.busy else
+            (self.full.status if self.full_screen else
+             self.camera_pane.status).warn("Press View again to exit. The recording stops and is saved."
+                                           if self.recording.busy else
                 "Press View again to exit. The camera's picture goes dark when the app closes.")
             self.update_legend()
             return
@@ -845,9 +856,9 @@ class MainWindow(PortableWindow):
         if self.close_asked:
             self.close_asked = False
             if self.full.status.text().startswith("Press View again"):
-                self.full.status.setText("")
+                self.full.status.clear()
             if self.camera_pane.status.text().startswith("Press View again"):
-                self.camera_pane.status.setText(KEPT)
+                self.camera_pane.status.done(KEPT)
             self.update_legend()
 
     def closeEvent(self, event) -> None:

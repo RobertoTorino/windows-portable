@@ -10,11 +10,12 @@ from __future__ import annotations
 import time
 from collections.abc import Callable
 
-from PyQt6.QtCore import QObject, QPointF, QRect, QRectF, Qt, QTimer, pyqtSignal
+from PyQt6.QtCore import QObject, QPointF, QRect, QRectF, QTimer, pyqtSignal
 from PyQt6.QtGui import QColor, QImage, QPainter
 from PyQt6.QtWidgets import QWidget
 
-from bc250_core.portable import DIM, font, px
+from bc250_core import glyphs
+from bc250_core.portable import DIM, px
 
 from .modes import Mode
 
@@ -164,7 +165,7 @@ class Preview(QObject):
 
 
 class PictureView(QWidget):
-    """The newest picture, whole and centered on black; a line of text when there is none. A finger (or the mouse)
+    """The newest picture, whole and centered on black; a symbol when there is none. A finger (or the mouse)
     dragged over it sends dragged(dx, dy), how far as a part of the picture drawn; the mouse wheel sends wheeled(+1
     or -1)."""
 
@@ -174,7 +175,7 @@ class PictureView(QWidget):
     def __init__(self, parent: QWidget | None = None):
         super().__init__(parent)
         self.image: QImage | None = None
-        self.text = ""
+        self.text, self.glyph = "", glyphs.camera
         self.pressed_at: QPointF | None = None
         self.setMinimumHeight(px(200))
 
@@ -211,8 +212,10 @@ class PictureView(QWidget):
         self.image = image
         self.update()
 
-    def clear(self, text: str = "") -> None:
-        self.image, self.text = None, text
+    def clear(self, text: str = "", glyph: glyphs.Glyph = glyphs.camera) -> None:
+        """No picture: *glyph*, and *text* for a screen reader."""
+        self.image, self.text, self.glyph = None, text, glyph
+        self.setAccessibleName(text)
         self.update()
 
     def paintEvent(self, event) -> None:
@@ -220,9 +223,8 @@ class PictureView(QWidget):
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
         painter.fillRect(self.rect(), QColor("black"))
         if self.image is None:
-            painter.setPen(QColor(DIM))
-            painter.setFont(font(15))
-            painter.drawText(self.rect().adjusted(px(16), 0, -px(16), 0),
-                             Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap, self.text)
+            side = px(110)
+            glyphs.draw(painter, self.glyph, DIM,
+                        QRectF((self.width() - side) / 2, (self.height() - side) / 2, side, side))
             return
         painter.drawImage(self.drawn(), self.image)

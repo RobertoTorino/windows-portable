@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import re
 import subprocess
+from pathlib import Path
 
 import pytest
 from nexus_website import CHECKOUT, article
@@ -132,3 +133,22 @@ def test_what_github_lacks(tmp_path):
     git(site, "commit", "-qm", "second")
     assert article.unsent(site) == ["CHANGELOG"] and not article.uncommitted(site)      # committed, not pushed
     assert article.unsent(tmp_path / "nowhere") == []
+
+
+def test_a_row_of_a_list_is_one_line(qapp):
+    """Owner, 27-12-2026: a list's row never runs to a second line. Measured in the page's own font at its size, in
+    the narrowest column the style gives it on a screen: 474 px for the lists beside a picture (they lie under each
+    other below 1280 px), 232 px in a step's box."""
+    from bc250_core import portable
+    from PyQt6.QtGui import QFont, QFontDatabase, QFontMetricsF
+    face = QFont(QFontDatabase.applicationFontFamilies(QFontDatabase.addApplicationFont(
+        str(Path(portable.__file__).with_name("fonts") / "Inter-SemiBold.ttf")))[0])
+    face.setPixelSize(170)                              # the page's 17 px, ten times, to measure finely
+    face.setWeight(QFont.Weight.DemiBold)
+    width = QFontMetricsF(face).horizontalAdvance
+    copy = article.read_copy()
+    for part, room in (("Portal", 474), ("And more", 474), ("Get it", 232)):
+        for row in article.items(copy[part]):
+            assert width(row) / 10 <= room, f"{part}: {row}"
+    style = article.STYLE.read_text(encoding="utf-8")
+    assert "@media (max-width: 1279px)" in style and "minmax(280px, 1fr)" in style

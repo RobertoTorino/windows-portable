@@ -18,6 +18,8 @@ from pathlib import Path
 import pytest
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QPixmap
+from PyQt6.QtWidgets import QLabel
+
 from bc250_core import portable, steam
 from bc250_core.platform import private
 from bc250_core.portable import MENU, VIEW
@@ -372,7 +374,7 @@ def test_the_operating_mode_page_on_the_ally_x(world, qapp, monkeypatch):
     assert window.stack.currentWidget() is pane and pane.rows["T"].hasFocus()
     assert pane.source.text() == "On battery"                       # the fixture's battery: 82 %, unplugged
     assert [r.label.text() for r in pane.rows.values()] == [
-        "Silent: 13 / 16 / 20 W", "Performance: 17 / 21 / 26 W", "Turbo: 25 / 30 / 36 W  (active)",
+        "Silent: 13 / 16 / 20 W", "Performance: 17 / 21 / 26 W", "Turbo: 25 / 30 / 36 W",
         "Windows: 17 / 21 / 26 W"]
     assert window.legend.items[0] == ("A", "Set") and ("B", "Back") in window.legend.items
     window.on_action("up")
@@ -382,7 +384,7 @@ def test_the_operating_mode_page_on_the_ally_x(world, qapp, monkeypatch):
     window.on_action("accept")
     assert api.calls == [("plan", om.BY_LETTER["S"].plan), ("overlay", om.EFFICIENCY)]
     assert pane.status.text().startswith("Silent set: its power plan and power mode. The watts stay as Armoury Crate")
-    assert pane.rows["S"].label.text().endswith("(active)")
+    assert pane.active == "S" and pane.marks["S"].isVisible() and not pane.marks["T"].isVisible()
     assert window.header.second.text().endswith("|  S  |  82%")
     window.battery = lambda: (82, True)                             # the charger in: its watts
     window.update_status()
@@ -390,6 +392,8 @@ def test_the_operating_mode_page_on_the_ally_x(world, qapp, monkeypatch):
     api.fails = ("plan",)
     pane.rows["T"].activated.emit()
     assert pane.status.text() == "Turbo not set: Windows did not take its power plan or power mode."
+    assert window.popup is not None                                 # a problem opens its box by itself
+    window.on_action("back")
     window.on_action("menu")
     assert window.popup is not None and "Command Center keeps its own record" in pane.info.info
     window.on_action("back")
@@ -451,7 +455,11 @@ def test_x_shows_the_details_and_remove_takes_a_second_press(world, qapp):
     window = world.make()
     window.on_action("x")
     assert window.stack.currentWidget() is window.details_pane
-    assert window.legend.items == [("A", "Open"), ("Y", "Remove"), portable.KEYBOARD, ("B", "Back"), (VIEW, "Exit")]
+    assert window.legend.items == [("A", "Open"), ("Y", "Remove"), portable.KEYBOARD, (MENU, "Info"), ("B", "Back"),
+                                   (VIEW, "Exit")]
+    window.on_action("menu")                                    # what the app does: behind Info, not on the page
+    assert window.popup is not None and window.details_pane.summary.text() in window.details_pane.info.words()
+    window.on_action("back")
     rows = {window.details_pane.grid.itemAt(i).widget().text(): window.details_pane.grid.itemAt(i + 1).widget().text()
             for i in range(0, window.details_pane.grid.count(), 2)}
     assert rows["Installed"] == "0.1.0 (wp-test-v0.1.0)" and rows["This portal pins"] == "wp-test-v0.1.0"
@@ -531,25 +539,22 @@ def test_a_portal_newer_than_the_newest_release_says_so(world, qapp):
     window = world.make(portal_check=lambda: older)
     assert wait_for(qapp, lambda: window.update is not None)
     window.show_suite()
-    rows = {window.suite_pane.grid.itemAt(i).widget().text(): window.suite_pane.grid.itemAt(i + 1).widget().text()
-            for i in range(0, window.suite_pane.grid.count(), 2)}
+    rows = dict(line.split(": ", 1) for line in window.suite_pane.news.text().splitlines())
     assert rows["Newest release"] == "0.0.1, 2026-10-30: older than this portal, which is not published yet"
-    assert ("Y", "Check again") in window.legend.items and "available" not in window.header.status.text()
+    assert ("Y", "Check again") in window.legend.items and not window.banner.isVisible()
 
 
 def test_the_suite_page_offers_the_portals_own_update_and_installs_it(world, qapp, monkeypatch):
     window = world.make(portal_check=lambda: world.update, exe=r"C:\portal\Windows-Portable-Suite.exe")
     assert wait_for(qapp, lambda: window.update is not None)
-    assert f"Suite {NEWER} available" in window.header.status.text()
     window.show_suite()
-    rows = {window.suite_pane.grid.itemAt(i).widget().text(): window.suite_pane.grid.itemAt(i + 1).widget().text()
-            for i in range(0, window.suite_pane.grid.count(), 2)}
+    rows = dict(line.split(": ", 1) for line in window.suite_pane.news.text().splitlines())
     assert rows == {"Newest release": f"{NEWER}, 2030-01-01", "It brings": "updates Test"}    # this portal: the line
-    assert window.suite_pane.version.text() == f"{mw.__version__}, the portal of the suite"   # under the title
+    assert window.suite_pane.status.status.short == f"{NEWER}, 2030-01-01"     # beside the arrows
     # App by app in the information (owner, 01-11-2026: eight apps' lines ran over each other)
     assert window.suite_pane.info.info.startswith("The update brings:\nWindows Portable Test: 0.1.0 → 0.2.0\n\n")
     assert ("Y", f"Update to {NEWER}") in window.legend.items           # A switches the setting, Y updates
-    assert window.banner.isVisible() and window.banner.text() == mw.BANNER
+    assert window.banner.isVisible() and window.banner.text() == f"Update to {NEWER}"
     closed = []
     monkeypatch.setattr(window, "close", lambda: closed.append(True))
     window.on_action("y")
@@ -571,7 +576,7 @@ def test_the_banner_offers_the_portals_update_on_the_tiles(world, qapp, monkeypa
     world.records.set("test", "wp-test-v0.0.9")         # an app update waits too: the portal goes first
     window = world.make(portal_check=lambda: world.update, exe=r"C:\portal\Windows-Portable-Suite.exe")
     assert wait_for(qapp, lambda: window.update is not None)
-    assert window.banner.isVisible() and window.banner.text() == "UPDATE: PRESS Y" and window.count.isVisible()
+    assert window.banner.isVisible() and window.banner.short.text() == NEWER and window.count.isVisible()
     assert ("Y", "Update suite") in window.legend.items
     window.on_action("x")
     assert window.stack.currentWidget() is window.details_pane and not window.banner.isVisible()
@@ -694,7 +699,7 @@ def test_the_intro_says_a_portal_update_is_out(world, qapp):
     window.intro.player = lambda wav: None             # no sound in the tests
     window.start()
     assert wait_for(qapp, lambda: window.update is not None)
-    assert window.intro.banner == "PORTAL UPDATE AVAILABLE"
+    assert window.intro.banner == NEWER
     window.intro.progress = window.intro.banner_at + 0.2   # drawn, faded in
     assert not window.intro.grab().isNull()
     window.intro.skip()
@@ -705,14 +710,14 @@ def test_the_suite_page_without_an_update(world, qapp):
     same = PortalUpdate(ReleaseInfo(version=mw.__version__, tag=f"wp-portal-v{mw.__version__}"))
     window = world.make(portal_check=lambda: same)
     assert wait_for(qapp, lambda: window.update is not None)
-    assert "available" not in window.header.status.text()
+    assert not window.banner.isVisible()
     window.show_suite()
     assert ("Y", "Check again") in window.legend.items
     offline = PortalUpdate(ReleaseInfo(error="no connection (offline)"))
     window.portal_check = lambda: offline
     window.legend.entries["Y"].pressed.emit()
     assert wait_for(qapp, lambda: window.update is offline)
-    assert window.suite_pane.grid.itemAt(1).widget().text() == "not known: no connection (offline)"
+    assert window.suite_pane.news.text() == "Newest release: not known: no connection (offline)"
     assert not window.banner.isVisible() and not window.suite_pane.info.info.startswith("The update brings")
 
 
@@ -725,10 +730,9 @@ def test_a_new_build_of_this_version_is_offered(world, qapp):
                            sha256="a" * 64)
     window = world.make(portal_check=lambda: rebuilt, build="b" * 64)
     assert wait_for(qapp, lambda: window.update is not None)
-    assert window.update_available() and f"Suite {mw.__version__} available" in window.header.status.text()
+    assert window.update_available() and window.banner.isVisible()
     window.show_suite()
-    rows = {window.suite_pane.grid.itemAt(i).widget().text(): window.suite_pane.grid.itemAt(i + 1).widget().text()
-            for i in range(0, window.suite_pane.grid.count(), 2)}
+    rows = dict(line.split(": ", 1) for line in window.suite_pane.news.text().splitlines())
     assert rows["Newest release"] == f"{mw.__version__}, 2026-10-31: a new build of this version"
     assert rows["It brings"] == "updates Test" and ("Y", f"Update to {mw.__version__}") in window.legend.items
     window.build = ""                                   # installed before build.sha256: offered once
@@ -744,14 +748,15 @@ def test_a_new_build_of_this_version_is_offered(world, qapp):
     assert not window.update_available()
 
 
-def test_every_summary_fits_one_line_of_the_app_pane(world, qapp):
-    """The pane under the tiles is the title and two lines, the versions and the summary (owner, 31-10-2026:
-    shadPS4's wrapped to a third): every summary of apps.toml fits one line at 1280 x 720."""
+def test_the_strip_has_no_sentences(world, qapp):
+    """The pane under the tiles is the app's name and a symbol with at most a version (owner, 27-12-2026: no text but
+    what is needed); every name of apps.toml fits one line at 1280 x 720."""
     window = world.make()
-    label = window.app_pane.summary
-    width = label.contentsRect().width()
+    pane = window.app_pane
+    assert [label.text() for label in pane.findChildren(QLabel) if label.isVisible()] == ["Windows Portable Test"]
+    assert pane.status.symbol.isVisible() and pane.summary.text() in pane.info.words()
     for entry in load(MANIFEST):
-        assert label.fontMetrics().horizontalAdvance(entry.summary) <= width, f"{entry.key}: summary longer than a line"
+        assert pane.name.fontMetrics().horizontalAdvance(entry.name) <= pane.name.contentsRect().width(), entry.key
 
 
 def test_ps_line_and_launch_argv(monkeypatch):
@@ -877,11 +882,11 @@ def test_a_tab_with_more_apps_than_a_page_has_pages(world, qapp, monkeypatch):
     monkeypatch.setattr(window, "isActiveWindow", lambda: True)
     shown = lambda: [key for key, tile in window.page_tiles() if tile.isVisible()]     # noqa: E731
     assert shown() == [f"g{i}" for i in range(8)] and not window.tiles["g8"].isVisible()
-    assert window.page_marker.isVisible() and window.page_marker.text() == "Page 1 of 2"
+    assert window.page_marker.isVisible() and window.page_marker.accessibleName() == "Page 1 of 2"
     window.tiles["g3"].setFocus()                       # the first row's last tile
     window.on_action("right")                           # past the edge: the next page, its only tile
     assert shown() == ["g8"] and window.tiles["g8"].hasFocus() and window.current_key == "g8"
-    assert window.page_marker.text() == "Page 2 of 2"
+    assert window.page_marker.accessibleName() == "Page 2 of 2"
     window.on_action("right")                           # the last page: nothing further
     assert window.page == 1 and window.tiles["g8"].hasFocus()
     window.on_action("left")                            # back: the first row's last tile
@@ -1341,7 +1346,7 @@ def test_the_settings_lie_in_columns(world, qapp, monkeypatch):
     window.on_action("menu")
     pane = window.suite_pane
     pane.set_screen("Other screen")
-    window.say("", mw.SWITCHED_MODE)                    # two lines under the rows
+    window.say("", mw.SWITCHED_MODE)                    # the words are behind Info
     qapp.processEvents()
     columns = [[pane.wallpaper, pane.transparency, pane.mode, pane.xbox_mode],
                [pane.sound, pane.music],
@@ -1356,7 +1361,8 @@ def test_the_settings_lie_in_columns(world, qapp, monkeypatch):
         assert all(b - a > row.height() for a, b, row in zip(tops, tops[1:], rows))   # apart: no edge cut off
         assert all(row.height() == portable.px(portable.ROW_HEIGHT) for row in rows)
         last = rows[-1]
-        assert last.mapTo(window, last.rect().bottomLeft()).y() < pane.status.mapTo(window, pane.status.rect().topLeft()).y()
+        assert last.mapTo(window, last.rect().bottomLeft()).y() < pane.mapTo(window, pane.rect().bottomLeft()).y()
+        assert tops[0] > pane.status.mapTo(window, pane.status.rect().bottomLeft()).y()
     assert lefts == sorted(lefts) and len(set(lefts)) == 4
     assert all(len(rows) <= 5 for rows in columns)
     status = pane.status.mapTo(window, pane.status.rect().bottomLeft()).y()
@@ -1441,6 +1447,7 @@ def test_a_search_without_a_connection_says_so(world, qapp, monkeypatch):
     window.place_pane.field.setText("A")
     window.on_action("accept")
     assert window.place_pane.status.text().startswith("Type at least two letters")
+    window.on_action("back")                                        # the box of the problem
     window.place_pane.field.setText("Amsterdam")
     window.on_action("accept")
     assert wait_for(qapp, lambda: "could not be reached" in window.place_pane.status.text())

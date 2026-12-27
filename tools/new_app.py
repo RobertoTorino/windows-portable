@@ -734,11 +734,11 @@ from pathlib import Path
 
 from PyQt6.QtCore import QTimer
 from PyQt6.QtGui import QFont
-from PyQt6.QtWidgets import QVBoxLayout
+from PyQt6.QtWidgets import QHBoxLayout, QVBoxLayout
 
 from @CORE@ import applog, power
 from @CORE@.gamepad import Gamepad
-from @CORE@.portable import (BODY, DIM, Legend, Pane, PortableHeader, PortableWindow, px, status_clock,
+from @CORE@.portable import (InfoPill, Legend, Pane, PortableHeader, PortableWindow, px, status_clock,
                                  text_label)
 
 from . import APP_ID, APP_NAME, __version__
@@ -762,8 +762,13 @@ class MainWindow(PortableWindow):
         page.addWidget(self.header)
         page.addSpacing(px(14))
         self.pane = Pane()
-        self.pane.column.addWidget(text_label(APP_NAME, 24, QFont.Weight.ExtraBold))
-        self.pane.column.addWidget(text_label(SUMMARY, BODY + 1, color=DIM, wrap=True))
+        heading = QHBoxLayout()
+        heading.addWidget(text_label(APP_NAME, 24, QFont.Weight.ExtraBold))
+        heading.addStretch()
+        # The words go behind Info; the window shows names, numbers and core's symbols (glyphs.py, PaneStatus)
+        self.info = InfoPill(APP_NAME, SUMMARY)
+        heading.addWidget(self.info)
+        self.pane.column.addLayout(heading)
         self.pane.column.addStretch()
         page.addWidget(self.pane, 1)
         page.addSpacing(px(8))
@@ -779,6 +784,7 @@ class MainWindow(PortableWindow):
         """After the window is shown: the controller and the status line."""
         self.start_gamepad()
         self.update_status()
+        self.update_legend()
         self.status_timer.start()
 
     def update_status(self) -> None:

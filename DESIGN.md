@@ -34,10 +34,15 @@ Each design (the suite's, Nexus's) has its own; none is carried over to another.
   (A Play, X Details, Y Look for games), its glyph gray, and every legend ends with the shared
   ones: ☰ Info (the pane's information), B Back (while B can act) and ⧉ Exit; a tap on an entry does what the
   button does. The information icon at a pane's top right is touch only, a ring with its sign.
-- **A tile is a card with an icon** (the portal's apps, 28-10-2026): the app's icon centered above its name and
-  its status, two rows of four under the category tabs; a status that asks for something (an update, a reinstall,
-  an install running) is amber, the rest dimmed. The strip under the tiles is the detail pane, flat, with the
-  focused app's pills at its right.
+- **Symbols, not sentences** (owner, 27-12-2026): a window has no text but what is needed, which is names, numbers,
+  the rows of a list and the legend. How something is or what happened is a symbol of `core/bc250_core/glyphs.py`
+  with at most a name or a number beside it, on one line; two arrows turn while the app is at work. The words are
+  behind Info. A press that cannot do its work opens a box with the words by itself. An empty page is one large
+  symbol. When no symbol fits, draw one in `glyphs.py`, so the portal and all apps share one set.
+- **A tile is a card with an icon** (the portal's apps, 28-10-2026): the app's icon centered above its name, on one
+  line, and the symbol of its status, two rows of four under the category tabs; a status that asks for something (an
+  update, a reinstall, an install running) is amber, the rest dimmed. The strip under the tiles is flat, with the
+  focused app's name and the same symbol.
 
 ### Nexus
 

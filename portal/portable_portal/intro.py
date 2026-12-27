@@ -18,6 +18,7 @@ from PyQt6.QtCore import QEasingCurve, QPointF, QRect, QRectF, Qt, QVariantAnima
 from PyQt6.QtGui import QColor, QFont, QLinearGradient, QPainter, QPen, QPixmap, QRadialGradient
 from PyQt6.QtWidgets import QWidget
 
+from bc250_core import glyphs
 from bc250_core.portable import AMBER, BACKGROUND, ON_AMBER, font
 
 from . import APP_NAME, INTRO_SOUND, LOGO_PATH
@@ -59,12 +60,13 @@ class Intro(QWidget):
         self.animation.valueChanged.connect(self._step)
         self.animation.finished.connect(self._done)
         self.done = False
-        self.banner = ""                        # "PORTAL UPDATE AVAILABLE", from set_banner()
+        self.banner = ""                        # the newer portal's version, from set_banner()
         self.banner_at = 0.0                    # the progress when it came
 
-    def set_banner(self, text: str) -> None:
-        """A banner under the name for the rest of the intro (the portal's update check answered)."""
-        self.banner, self.banner_at = text, self.progress
+    def set_banner(self, version: str) -> None:
+        """A banner under the name for the rest of the intro (the portal's update check answered): two arrows and the
+        newer portal's *version*, as on the tabs' line."""
+        self.banner, self.banner_at = version, self.progress
         self.update()
 
     def cover(self) -> None:
@@ -218,7 +220,7 @@ class Intro(QWidget):
             painter.drawText(box, int(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter),
                              self.name.upper())
 
-        # The banner under the name: amber with dark capitals, fading in when the update check answers.
+        # The banner under the name: amber with the arrows and the version, fading in when the update check answers.
         if self.banner:
             face = font(10, QFont.Weight.ExtraBold)
             face.setPixelSize(max(14, int(h * 0.03)))
@@ -226,7 +228,8 @@ class Intro(QWidget):
             painter.setFont(face)
             metrics = painter.fontMetrics()
             pad = face.pixelSize()
-            width, height = metrics.horizontalAdvance(self.banner) + 2 * pad, metrics.height() + pad
+            side = metrics.height()                     # the arrows, as high as the version
+            width, height = metrics.horizontalAdvance(self.banner) + side + 2.5 * pad, metrics.height() + pad
             top = center.y() + min(w, h) * 0.17 + h * 0.055 * 2 + h * 0.03
             plate = QRectF((w - width) / 2, top, width, height)
             painter.setOpacity(min(1.0, (p - self.banner_at) / BANNER_IN) * fade)
@@ -234,6 +237,8 @@ class Intro(QWidget):
             painter.setBrush(QColor(AMBER))
             painter.drawRoundedRect(plate, height / 4, height / 4)
             painter.setPen(QColor(ON_AMBER))
-            painter.drawText(plate, int(Qt.AlignmentFlag.AlignCenter), self.banner)
+            glyphs.draw(painter, glyphs.refresh, ON_AMBER, QRectF(plate.x() + pad, plate.y() + pad / 2, side, side))
+            painter.drawText(plate.adjusted(side + 1.5 * pad, 0, 0, 0),
+                             int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter), self.banner)
             painter.setOpacity(1.0)
         painter.end()

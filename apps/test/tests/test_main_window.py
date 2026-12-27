@@ -126,7 +126,7 @@ def test_the_device_is_read_and_shown(make, qapp):
     assert re.fullmatch(r"\w+day \d\d/\d\d/\d{4}  \|  \d\d:\d\d", window.header.status.text())
     assert window.header.second.text() == "CPU 47° GPU 45°  |  18 W  |  120 Hz  |  82%"   # under it (owner, 29-10-2026)
     assert window.header.icon is None                       # the screen is too small for it (owner, 27-10-2026)
-    assert [text for _, text in window.legend.items] == ["Read again", "Save report", "Exit"]
+    assert [text for _, text in window.legend.items] == ["Read again", "Save report", "Info", "Exit"]
 
 
 def test_read_again_and_a_failed_read(make, qapp, ally_json):
@@ -206,7 +206,7 @@ def test_one_read_fills_the_device_hardware_and_connected_cards(make, qapp, monk
     window.hardware_card.setFocus()
     qapp.processEvents()
     assert window.panes.currentWidget() is window.hardware_pane
-    assert window.legend.items[1:] == [("X", "Save report"), EXIT]
+    assert window.legend.items[1:] == [("X", "Save report"), MENU_INFO, EXIT]
     hardware = window.hardware_pane.grid
     assert [hardware.itemAt(i).widget().text() for i in range(0, hardware.count(), 2)][:2] == ["Panel", "Touch"]
     window.connected_card.setFocus()
@@ -241,7 +241,7 @@ def test_the_network_is_measured_on_a_and_saved_with_x(make, qapp, monkeypatch):
     window.network_card.setFocus()
     qapp.processEvents()
     assert window.panes.currentWidget() is window.network_pane
-    assert window.legend.items[1:] == [("X", "Save report"), EXIT]
+    assert window.legend.items[1:] == [("X", "Save report"), MENU_INFO, EXIT]
     assert said == [] and window.network_pane.status.text() == ""
     monkeypatch.setattr(window, "isActiveWindow", lambda: True)
     window.on_action("accept")
@@ -283,12 +283,12 @@ def test_the_back_buttons_light_one_chip(make, qapp):
     back = FakeBack(True)
     window, _ = make(back=back)
     pane = window.controller_pane
-    assert pane.chips["m1m2"].isVisibleTo(pane) and pane.count.text() == "0 of 18 buttons answered"
+    assert pane.chips["m1m2"].isVisibleTo(pane) and pane.count.text() == "0 / 18"
     window.start_test()
     back.changed.emit(True)
     assert pane.chips["m1m2"].held
     back.changed.emit(False)
-    assert pane.seen() == ["m1m2"] and pane.count.text() == "1 of 18 buttons answered"
+    assert pane.seen() == ["m1m2"] and pane.count.text() == "1 / 18"
     assert "cannot tell them apart" in pane.back_buttons.info
 
 
@@ -306,14 +306,14 @@ def test_the_command_center_button_lights_command_or_armoury(make, qapp):
     assert wait_for(qapp, lambda: not pane.chips["command"].held)
     back.tapped.emit("armoury")
     assert wait_for(qapp, lambda: pane.chips["armoury"].seen and not pane.chips["armoury"].held)
-    assert sorted(pane.seen()) == ["armoury", "command"] and pane.count.text() == "2 of 18 buttons answered"
+    assert sorted(pane.seen()) == ["armoury", "command"] and pane.count.text() == "2 / 18"
     assert "Command Center" in pane.back_buttons.title and "Guide Button Focuses Steam" in pane.back_buttons.info
 
 
 def test_without_the_asus_channel_there_is_no_back_buttons_chip(make, qapp):
     window, _ = make(back=FakeBack(False))
     pane = window.controller_pane
-    assert not pane.chips["m1m2"].isVisibleTo(pane) and pane.count.text() == "0 of 15 buttons answered"
+    assert not pane.chips["m1m2"].isVisibleTo(pane) and pane.count.text() == "0 / 15"
     assert not pane.chips["command"].isVisibleTo(pane) and not pane.chips["armoury"].isVisibleTo(pane)
     assert "reports none" in pane.back_buttons.info
 

@@ -51,6 +51,8 @@ The portal's wallpaper is behind these cards too. To turn it off, use the portal
 The information icon, a ring with an i, is at the top right of a pane. It opens more about the pane, and so does
 **☰**. **A**, **B** or **☰** closes it. With the focus on the icon, its ring is amber.
 
+The app uses symbols where it can, with the words behind **Info**. See [The symbols](../portal.md#the-symbols).
+
 ## Device
 
 The Device card shows what Windows reports about the device:
@@ -72,7 +74,7 @@ at the bottom. One read fills all three cards. Windows takes about five seconds 
 once more.
 
 **X** saves what the three cards show as one text report, with a section for each card. When you measured the
-network, that is the last section. The card says where the report is. Its name is `device-<date>-<time>.txt`, in
+network, that is the last section. **☰ Info** says where the report is. Its name is `device-<date>-<time>.txt`, in
 `%LOCALAPPDATA%\windows-portable-suite\windows-portable-test\reports\`.
 
 ## Hardware
@@ -98,7 +100,7 @@ no driver, disabled or cannot start. Without such a device the row is left out.
 ## Connected
 
 The Connected card shows what is plugged in. Windows keeps that apart from what is built in. With nothing plugged
-in, the card says so.
+in, the pane is a single large symbol.
 
 | Row | What it shows |
 |---|---|
@@ -150,7 +152,7 @@ A slow download with a high rate and a good signal points past the device. The c
 internet connection or GitHub at that moment.
 
 When a cable and Wi-Fi are both connected, each gets a download of its own, so you can compare the two. Without
-Wi-Fi the card says so and times the wired download. The network's name, the access point's address and the device's
+Wi-Fi the card times the wired download only. The network's name, the access point's address and the device's
 IP addresses are never shown.
 
 **X** saves the measurement in the same report as the device, in its Network section.
@@ -158,7 +160,7 @@ IP addresses are never shown.
 ## Controller
 
 **A** on the Controller card starts the test. Every button lights amber while you hold it, and keeps an amber label
-once it answered. A button that never answers stands out that way. The count under them says how many answered. A
+once it answered. A button that never answers stands out that way. The count under them, such as **3 / 18**, is how many answered. A
 stick shows as a dot in a circle, with its position. A trigger shows as a bar from 0 to 100 %.
 
 During the test every button is part of the test, B too. To end it, **hold B** for a second and a half, or tap **B
@@ -201,19 +203,19 @@ The controller test also tests the lights around the sticks:
 - **A**, **B**, **X** and **Y** light both sticks in their own color, which is green, red, blue or yellow
 - A stick you move or press lights its own ring white, and the other goes dark
 
-The line under the count says what Windows reports, which is the controller and its lamps, and what is lit now. The
+**☰ Info** before or after the test says what Windows reports, which is the controller and its lamps. The
 ROG XBOX Ally X has four lamps, two around each stick.
 
 The app sets the lights through Windows' Dynamic Lighting. Windows allows that only while the app's window is in
 front. When the test ends, the lights go back to the app that sets them otherwise, such as Armoury Crate.
 
-When the line says that there are no lights:
+When it says that there are no lights:
 
 1. Open Settings > Personalization > Dynamic Lighting in Windows.
 2. Turn Dynamic Lighting on, and check that the controller is listed and on.
 3. Start the test again.
 
-When the line says that another window is in front, close that window first. It can be the overlay of Armoury Crate
+When it says that another window is in front, close that window first. It can be the overlay of Armoury Crate
 or Steam.
 
 ## Install it on its own

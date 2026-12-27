@@ -1,0 +1,260 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# The Windows Portable Suite's catalog for Nexus Dependencies (dev/deps).
+#
+# from_checkout  the apps come from portal/apps.toml, and who needs a package at which version from the requirements of
+#                the apps, the portal and core. Only what those files do not say is written here.
+# [app.<owner>]  an owner that is no app of the portal's list. launchers: files whose existence means it is there (core
+#                has none: every app carries it). %CHECKOUT% is this checkout. manual: the address that says how to
+#                install its tools, else the app's chapter in the wiki.
+# [[tool]]       a program one of the owners runs. executables (any one of them) and/or locations, probe ("steam": the
+#                folder Steam's registry key names; "path": a file that is not a program), every (there only when every
+#                location is), winget (the package Fix installs), and per owner a [[tool.source]] with need ("required"
+#                or "optional") and usage.
+# [[dependency]] a Python package: what it is for.
+from_checkout = true
+
+[app.portal]
+name = "Portal"
+launchers = ["%LOCALAPPDATA%/windows-portable-suite/portal/app/Windows-Portable-Suite.exe"]
+
+[app.core]
+name = "Shared core"
+
+[app.dev]
+name = "Development"
+launchers = ["%CHECKOUT%/test.sh"]
+manual = "https://github.com/RobertoTorino/windows-portable#readme"
+
+[[tool]]
+name = "PowerShell"
+description = "Windows PowerShell, the command line that is part of Windows."
+executables = ["powershell.exe"]
+locations = ["%SystemRoot%/System32/WindowsPowerShell/v1.0/powershell.exe"]
+
+[[tool.source]]
+owner = "portal"
+need = "required"
+usage = "Runs the apps' installers."
+
+[[tool.source]]
+owner = "core"
+need = "optional"
+usage = "Runs a command in a window when an app asks for one."
+
+[[tool.source]]
+owner = "dev"
+need = "required"
+usage = "Starts the Nexus apps and runs the installer tests."
+
+[[tool]]
+name = "Visual C++ runtime"
+description = "Microsoft's C++ runtime libraries, which programs built with Visual C++ load."
+locations = [
+    "%SystemRoot%/System32/vcruntime140.dll",
+    "%SystemRoot%/System32/vcruntime140_1.dll",
+    "%SystemRoot%/System32/msvcp140.dll",
+    "%SystemRoot%/System32/msvcp140_atomic_wait.dll",
+]
+every = true
+winget = "Microsoft.VCRedist.2015+.x64"
+
+[[tool.source]]
+owner = "loader"
+need = "required"
+usage = "RPCS3, shadPS4, Vita3K and Xenia do not start without it."
+
+[[tool]]
+name = "tar"
+description = "Windows' own tar, part of Windows. On Windows 11 it also unpacks a .7z archive."
+executables = ["tar.exe"]
+locations = ["%SystemRoot%/System32/tar.exe"]
+
+[[tool.source]]
+owner = "loader"
+need = "required"
+usage = "Unpacks the emulators' .7z archives."
+
+[[tool]]
+name = "Steam"
+description = "Valve's game client. It is found in the folder its own registry key names."
+executables = ["steam.exe"]
+locations = ["%ProgramFiles(x86)%/Steam/steam.exe"]
+probe = "steam"
+winget = "Valve.Steam"
+
+[[tool.source]]
+owner = "portal"
+need = "optional"
+usage = "The Steam button."
+
+[[tool.source]]
+owner = "rplay"
+need = "optional"
+usage = "Starts Remote Play from the Steam library."
+
+[[tool.source]]
+owner = "datstat"
+need = "optional"
+usage = "Its shortcut in the Steam library."
+
+[[tool.source]]
+owner = "upscale"
+need = "optional"
+usage = "Lists the Steam games."
+
+[[tool]]
+name = "XBOX app"
+description = "Microsoft's XBOX app, the home of the handheld's XBOX mode. It is found by its package folder."
+locations = ["%LOCALAPPDATA%/Packages/Microsoft.GamingApp_8wekyb3d8bbwe"]
+every = true
+
+[[tool.source]]
+owner = "portal"
+need = "optional"
+usage = "Puts the suite in the XBOX app's library, so XBOX mode starts it."
+
+[[tool]]
+name = "Touch keyboard"
+description = "Windows' touch keyboard, part of Windows."
+executables = ["TabTip.exe"]
+locations = ["%CommonProgramFiles%/microsoft shared/ink/TabTip.exe"]
+
+[[tool.source]]
+owner = "core"
+need = "optional"
+usage = "Shows the keyboard in a text field."
+
+[[tool]]
+name = "DisplaySwitch"
+description = "Windows' choice of the screen, as Win + P. Part of Windows."
+executables = ["DisplaySwitch.exe"]
+locations = ["%SystemRoot%/System32/DisplaySwitch.exe"]
+
+[[tool.source]]
+owner = "portal"
+need = "optional"
+usage = "Shows the portal on the second screen, or on both."
+
+[[tool]]
+name = "Task Scheduler"
+description = "Windows' schtasks, which makes a scheduled task. Part of Windows."
+executables = ["schtasks.exe"]
+locations = ["%SystemRoot%/System32/schtasks.exe"]
+
+[[tool.source]]
+owner = "portal"
+need = "optional"
+usage = "Changes the operating mode without asking each time."
+
+[[tool]]
+name = "Git"
+description = "Git for Windows, with Git Bash."
+executables = ["git.exe"]
+locations = ["%ProgramFiles%/Git/cmd/git.exe"]
+winget = "Git.Git"
+
+[[tool.source]]
+owner = "dev"
+need = "required"
+usage = "The repository, and the Git Bash that runs test.sh and the releases."
+
+[[tool]]
+name = "GitHub CLI"
+description = "GitHub's command line, gh."
+executables = ["gh.exe"]
+locations = ["%ProgramFiles%/GitHub CLI/gh.exe"]
+winget = "GitHub.cli"
+
+[[tool.source]]
+owner = "dev"
+need = "required"
+usage = "Nexus Release Tool follows the builds and the releases with it."
+
+[[tool]]
+name = "FFmpeg"
+description = "The FFmpeg audio and video tools."
+executables = ["ffmpeg.exe"]
+winget = "Gyan.FFmpeg"
+
+[[tool.source]]
+owner = "dev"
+need = "optional"
+usage = "Records the portal's and the apps' video tours."
+
+[[tool]]
+name = "Rust"
+description = "The Rust toolchain, installed with rustup."
+executables = ["rustup.exe"]
+locations = ["%USERPROFILE%/.cargo/bin/rustup.exe"]
+winget = "Rustlang.Rustup"
+
+[[tool.source]]
+owner = "dev"
+need = "optional"
+usage = "Builds Remote Play's native core."
+
+[[tool]]
+name = "MSYS2"
+description = "A build environment for Windows, with GCC."
+locations = ["%SystemDrive%/msys64/usr/bin/bash.exe"]
+winget = "MSYS2.MSYS2"
+
+[[tool.source]]
+owner = "dev"
+need = "optional"
+usage = "Builds Remote Play's native core and its FFmpeg."
+
+[[tool]]
+name = "Vale"
+description = "A checker of written text."
+executables = ["vale.exe"]
+winget = "errata-ai.Vale"
+
+[[tool.source]]
+owner = "dev"
+need = "optional"
+usage = "Nexus Text Check. It can run in WSL instead."
+
+[[dependency]]
+name = "PyQt6"
+description = "The Python bindings of the Qt 6 toolkit. Every app draws its windows with it."
+
+[[dependency]]
+name = "pygame-ce"
+description = "A game library for Python, built on SDL. The apps read the controller with it."
+
+[[dependency]]
+name = "cryptography"
+description = "Cryptography for Python, on OpenSSL. Remote Play's connection uses it, and Game Loader unpacks PS4 packages with it."
+
+[[dependency]]
+name = "paramiko"
+description = "SSH and SFTP for Python. sFTP Tools connects with it."
+
+[[dependency]]
+name = "hidapi"
+description = "Reads and writes a controller's HID device. HD Controller uses it for the DualSense."
+
+[[dependency]]
+name = "winrt-runtime"
+description = "The base of the Windows Runtime packages for Python. Windows Portable Test sets the stick lights with them."
+
+[[dependency]]
+name = "winrt-Windows.Devices.Enumeration"
+description = "Windows Runtime: finds devices, for the stick lights of Windows Portable Test."
+
+[[dependency]]
+name = "winrt-Windows.Devices.Lights"
+description = "Windows Runtime: the lights of a device, for the stick lights of Windows Portable Test."
+
+[[dependency]]
+name = "winrt-Windows.Foundation"
+description = "Windows Runtime: the basics the other packages need, for the stick lights of Windows Portable Test."
+
+[[dependency]]
+name = "winrt-Windows.Foundation.Collections"
+description = "Windows Runtime: lists, for the stick lights of Windows Portable Test."
+
+[[dependency]]
+name = "winrt-Windows.UI"
+description = "Windows Runtime: colors, for the stick lights of Windows Portable Test."

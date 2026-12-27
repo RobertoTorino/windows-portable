@@ -10,7 +10,8 @@ rather than assumed: the Ally's own screen at 150 % is 1280 x 720, a TV at 125 %
 
 The widgets: PortableHeader (title, version, a status line; an icon only when given), Card (a focusable card with a title and a line of
 text), Pane (the detail pane), Pill (a big button that shows its controller button: A Open, Y Update), InfoPill and
-InfoPopup (an "i" that shows more text than fits, over the window), Legend (the
+InfoPopup (an "i" that shows more text than fits, over the window), Symbol, StatusLine and PaneStatus (what happens, as a
+symbol of glyphs.py; the words are behind the InfoPill), EmptyPage, PageMarker, Legend (the
 buttons that have no pill: X Details, B Back) and PortableWindow, which moves the focus between the cards and pills
 with the d-pad, the left stick or the arrow keys, and turns A or Enter into the focused card's or pill's action, B or
 Escape into back."""
@@ -25,6 +26,7 @@ import subprocess
 import sys
 from pathlib import Path
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 
 from PyQt6.QtCore import QEvent, QPoint, QPointF, QRectF, QSize, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QColor, QFont, QGuiApplication, QKeyEvent, QPainter, QPen, QPixmap, QScreen, QTextDocument
@@ -32,7 +34,7 @@ from PyQt6.QtWidgets import (QApplication, QFrame, QGraphicsDropShadowEffect, QG
                              QLabel, QLayout, QPlainTextEdit, QPushButton, QScroller, QSizePolicy, QStackedWidget,
                              QVBoxLayout, QWidget)
 
-from . import appinfo, platform
+from . import appinfo, glyphs, platform
 from .gamepad import Gamepad
 from .theme import Theme, load_fonts
 
@@ -65,6 +67,8 @@ DOT_SIZE, DOT_INSET = 14, 12            # its size, and its distance from the ca
 POPUP_TEXT = 0.7                        # a popup's text: at most this part of the window high, then it scrolls
 POPUP_WIDTH = 900                       # a popup's panel (owner, 30-10-2026: 640 by half the window was cramped)
 FONT = "Inter"
+TURN_MS, TURN = 60, 12                  # a symbol at work turns so many degrees every so many ms
+DOTS = 12                               # more pages than this show as 3/14
 
 _scale = 1.0
 _pinned = False                         # pin_scale(): the windows keep the scale given
@@ -756,22 +760,189 @@ def trimmed(pixmap: QPixmap) -> QPixmap:
     return pixmap.copy(cols[0], rows[0], cols[-1] - cols[0] + 1, rows[-1] - rows[0] + 1)
 
 
+class Symbol(QWidget):
+    """One of the symbols in glyphs.py in a color, *side* logical px wide. busy: it turns. What it means is its
+    accessible name."""
+
+    def __init__(self, side: float, glyph: glyphs.Glyph | None = None, color: str = TEXT) -> None:
+        super().__init__()
+        self.glyph, self.color, self.turned = glyph, color, 0
+        self.setFixedSize(px(side), px(side))
+        self.timer = QTimer(self)
+        self.timer.setInterval(TURN_MS)
+        self.timer.timeout.connect(self._turn)
+
+    def set(self, glyph: glyphs.Glyph | None, color: str = TEXT, busy: bool = False) -> None:
+        self.glyph, self.color = glyph, color
+        if busy != self.timer.isActive():
+            self.turned = 0
+            if busy:
+                self.timer.start()
+            else:
+                self.timer.stop()
+        self.setVisible(glyph is not None)
+        self.update()
+
+    def _turn(self) -> None:
+        if self.isVisible():
+            self.turned = (self.turned - TURN) % 360    # the way its arrows point
+            self.update()
+
+    def paintEvent(self, event) -> None:  # noqa: N802 (Qt override)
+        if self.glyph is not None:
+            glyphs.draw(QPainter(self), self.glyph, self.color, QRectF(self.rect()), self.turned)
+
+
+class Bar(QWidget):
+    """How much of a download is in."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.part = 0.0
+        self.setFixedSize(px(220), px(8))
+
+    def set_part(self, part: float) -> None:
+        self.part = max(0.0, min(1.0, part))
+        self.update()
+
+    def paintEvent(self, event) -> None:  # noqa: N802 (Qt override)
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(Qt.PenStyle.NoPen)
+        area = QRectF(self.rect())
+        round_ = area.height() / 2
+        for color, wide in ((RAISED, area.width()), (AMBER, area.width() * self.part)):
+            if wide:
+                painter.setBrush(QColor(color))
+                painter.drawRoundedRect(QRectF(0, 0, max(wide, area.height()), area.height()), round_, round_)
+
+
+@dataclass(frozen=True)
+class Status:
+    """What the window shows of what happens: a symbol, a name or a number beside it, and how far a download is. *text*
+    says it in words, for Info and for a screen reader."""
+
+    glyph: glyphs.Glyph | None = None
+    short: str = ""
+    text: str = ""
+    color: str = AMBER
+    busy: bool = False
+    part: float | None = None
+
+
+class StatusLine(QWidget):
+    """A Status on one line, from the left or *centered* (a tile)."""
+
+    def __init__(self, centered: bool = False, size: float = BODY + 1) -> None:
+        super().__init__()
+        self.status = Status()
+        row = QHBoxLayout(self)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(px(10))
+        if centered:
+            row.addStretch()
+        self.symbol, self.short, self.bar = Symbol(24), text_label("", size, QFont.Weight.DemiBold), Bar()
+        for widget in (self.symbol, self.short, self.bar):
+            row.addWidget(widget, 0, Qt.AlignmentFlag.AlignVCenter)
+        row.addStretch()
+        self.setFixedHeight(px(28))                     # the same with and without something to show
+        self.fill(self.status)
+
+    def fill(self, status: Status) -> None:
+        self.status = status
+        self.symbol.set(status.glyph, status.color, status.busy)
+        self.short.setText(status.short)
+        self.short.setStyleSheet(f"color: {status.color}; background: transparent;")
+        self.short.setVisible(bool(status.short))
+        self.bar.setVisible(status.part is not None)
+        self.bar.set_part(status.part or 0)
+        self.setAccessibleName(status.text)
+
+
+class EmptyPage(QWidget):
+    """A list or a page without anything in it: one large symbol. What would be there, and how, is behind Info."""
+
+    def __init__(self, glyph: glyphs.Glyph = glyphs.folder, side: float = 150) -> None:
+        super().__init__()
+        column = QVBoxLayout(self)
+        column.addStretch()
+        self.symbol = Symbol(side, glyph, DIM)
+        column.addWidget(self.symbol, 0, Qt.AlignmentFlag.AlignHCenter)
+        column.addStretch()
+
+    def fill(self, glyph: glyphs.Glyph, text: str) -> None:
+        self.symbol.set(glyph, DIM)
+        self.setAccessibleName(text)
+
+
+class PageMarker(QWidget):
+    """A dot per page, the page that shows in amber, while a tab has more than one page holds. A tap shows the
+    next page."""
+
+    pressed = pyqtSignal()
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.page, self.pages = 0, 1
+        self.hide()
+
+    def set_page(self, page: int, pages: int) -> None:
+        self.page, self.pages = page, pages
+        self.setFixedSize(px(18 * pages if pages <= DOTS else 80), px(30))
+        self.setAccessibleName(f"Page {page + 1} of {pages}")
+        self.setVisible(pages > 1)
+        self.update()
+
+    def paintEvent(self, event) -> None:  # noqa: N802 (Qt override)
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        if self.pages > DOTS:
+            painter.setPen(QColor(DIM))
+            painter.setFont(font(BODY, QFont.Weight.DemiBold))
+            painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, f"{self.page + 1}/{self.pages}")
+            return
+        painter.setPen(Qt.PenStyle.NoPen)
+        for at in range(self.pages):
+            painter.setBrush(QColor(AMBER if at == self.page else DIM))
+            painter.drawEllipse(QPointF(px(9) + at * px(18), self.height() / 2), px(4), px(4))
+
+    def mousePressEvent(self, event) -> None:  # noqa: N802 (Qt override)
+        if event.button() == Qt.MouseButton.LeftButton:
+            self.pressed.emit()
+        super().mousePressEvent(event)
+
+
 class Card(QFrame):
     """A card with a title and a line of text, focusable: raised with an amber edge and glow while it has the
     focus. A tap or a click gives it the focus (focused); A, Enter or a second tap acts (activated). With an
-    *icon* it is a tile (the portal's apps): the icon centered above the title and the text, both centered."""
+    *icon* it is a tile (the portal's apps): the icon centered above the title and the text, both centered. A card of a
+    window has a *glyph* before its title, which says what it is about, and set_status() shows how it is, as a symbol
+    with a name or a number: no sentences (owner, 27-12-2026)."""
 
     focused = pyqtSignal()
     activated = pyqtSignal()
 
-    def __init__(self, title: str, text: str = "", icon: QPixmap | None = None, parent: QWidget | None = None):
+    def __init__(self, title: str, text: str = "", icon: QPixmap | None = None, parent: QWidget | None = None,
+                 glyph: glyphs.Glyph | None = None):
         super().__init__(parent)
         self.selected = False                           # the focus is in this card's pane: the edge, no glow
         self.setObjectName("card")
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        column = QVBoxLayout(self)
+        column = QVBoxLayout()
         self.icon: QLabel | None = None
+        self.symbol: Symbol | None = None
+        self.line = StatusLine(centered=icon is not None and not icon.isNull(), size=BODY)
+        self.line.hide()                                # until set_status()
+        if glyph is not None:
+            beside = QHBoxLayout(self)
+            beside.setContentsMargins(px(16), 0, 0, 0)
+            beside.setSpacing(0)
+            self.symbol = Symbol(28, glyph, DIM)
+            beside.addWidget(self.symbol, 0, Qt.AlignmentFlag.AlignVCenter)
+            beside.addLayout(column, 1)
+        else:
+            self.setLayout(column)
         self.title = text_label(title, CARD, QFont.Weight.Bold)
         self.text = text_label(text, BODY, color=DIM, wrap=True)
         if icon is not None and not icon.isNull():
@@ -794,20 +965,36 @@ class Card(QFrame):
         else:
             # The title at its own height and the rest for the text: two lines of it fit a card 100 high, where a
             # g or a p of the second line was cut off before (owner, 01-11-2026)
-            column.setContentsMargins(px(20), px(8), px(20), px(8))
+            left, right = (14, 12) if glyph is not None else (20, 20)
+            column.setContentsMargins(px(left), px(8), px(right), px(8))
             column.setSpacing(px(2))
             self.title.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
         column.addWidget(self.title)
         column.addWidget(self.text)
+        column.addWidget(self.line)
         if self.icon is not None:
             column.addStretch()
+        if glyph is not None and not text:
+            self.text.hide()                            # the title alone, in the middle
         self.dot = False                                # set_dot(): something new is out for it
         self._paint(False)
 
     def set_text(self, text: str, color: str = DIM) -> None:
         """The line under the title, in *color* (amber for an update on a tile)."""
+        self.line.hide()
+        self.text.show()
         self.text.setText(text)
         self.text.setStyleSheet(f"color: {color}; background: transparent;")
+
+    def set_status(self, glyph: glyphs.Glyph | None, short: str = "", text: str = "", color: str = DIM,
+                   busy: bool = False) -> None:
+        """How it is, under the title: a symbol with a name or a number, in *color* (amber for what asks for
+        something). *text* says it in words, for a screen reader."""
+        self.text.hide()
+        self.text.setText(text)
+        self.line.fill(Status(glyph, short, text, color, busy))
+        self.line.setVisible(glyph is not None or bool(short))
+        self.setAccessibleName(", ".join(part for part in (self.title.text(), text or short) if part))
 
     def set_dot(self, on: bool) -> None:
         """A red dot at the top right corner: something new is out for it (owner, 29-10-2026: an app's update on
@@ -1147,6 +1334,7 @@ class InfoPill(IconPill):
     def __init__(self, title: str, text: str, parent: QWidget | None = None):
         super().__init__(parent)
         self.title, self.info = title, text
+        self.said: list[Callable[[], str]] = []         # what comes before the text: PaneStatus and Words
         self.activated.connect(self.show_info)
 
     def draw(self, painter: QPainter, side: float) -> None:
@@ -1156,11 +1344,94 @@ class InfoPill(IconPill):
         stem = side * 0.13
         painter.drawRoundedRect(QRectF(center - stem / 2, side * 0.43, stem, side * 0.33), stem / 2, stem / 2)
 
+    def words(self) -> str:
+        """What the popup says: how it is now, what the pane is about, then the text."""
+        return "\n\n".join(dict.fromkeys(part for part in (*(say() for say in self.said), self.info) if part))
+
     def show_info(self) -> None:
         """The popup; closed, the focus goes back to where it was (the icon itself never holds it)."""
         window = self.window()
         if isinstance(window, PortableWindow):
-            window.show_popup(self.title, self.info, window.focusWidget())
+            window.show_popup(self.title, self.words(), window.focusWidget())
+
+
+class Words:
+    """What a pane is about, in words: never shown on it, but first behind its Info (owner, 27-12-2026). It takes the
+    place of the line that stood under a pane's heading, with that label's text() and setText(). *short* is what a pane
+    does show there, on one line: the folder a browser is in, the mode that is chosen."""
+
+    def __init__(self, info: InfoPill, text: str = "") -> None:
+        self._text = text
+        self.short = text_label("", BODY + 1, color=DIM)
+        self.short.hide()
+        info.said.append(self.text)
+
+    def text(self) -> str:
+        return self._text
+
+    def setText(self, text: str, short: str = "") -> None:  # noqa: N802 (as a QLabel's)
+        """*text* behind Info; *short*, a name, a number or a path, under the heading."""
+        self._text = text
+        wide = self.short.parentWidget().contentsRect().width() - px(48) if self.short.parentWidget() is not None else 0
+        shown = self.short.fontMetrics().elidedText(short, Qt.TextElideMode.ElideMiddle, max(wide, px(400)))
+        self.short.setText(shown)                       # one line: the middle of a long path is left out
+        self.short.setVisible(bool(short))
+
+
+class PaneStatus(StatusLine):
+    """The line at the bottom of a pane: a symbol for what happens or happened, with at most a name or a number beside
+    it (owner, 27-12-2026: no sentences). The words are the first thing behind the pane's Info (*info*).
+
+    busy: it is at work, and the symbol turns. done: it worked. warn: something is needed first, or worth knowing.
+    problem: a press could not do its work. That one opens a box with the words by itself, as a symbol alone would not
+    say what to do."""
+
+    def __init__(self, info: InfoPill) -> None:
+        super().__init__()
+        self.info = info
+        self.box: InfoPopup | None = None               # the box problem() opened, while it is open
+        info.said.insert(0, self.text)
+
+    def text(self) -> str:
+        return self.status.text
+
+    def clear(self) -> None:
+        self.show_as(glyphs.check, "")
+
+    def show_as(self, glyph: glyphs.Glyph, text: str, short: str = "", busy: bool = False,
+                part: float | None = None) -> None:
+        self.put(Status(glyph if text else None, short if text else "", text, busy=busy and bool(text),
+                        part=part if text else None))
+
+    def put(self, status: Status) -> None:
+        """*status* as it is, for a pane that is filled again and again with the same one."""
+        if self.box is not None and status.text != self.status.text:    # solved, or something newer: its box goes too
+            box = self.box
+            if not box.isAncestorOf(box.window().focusWidget()):
+                box.back_to = None                      # the focus moved on meanwhile: it stays there
+            box.dismiss()
+        self.fill(status)
+
+    def busy(self, text: str, short: str = "", part: float | None = None) -> None:
+        self.show_as(glyphs.refresh, text, short, True, part)
+
+    def done(self, text: str, short: str = "") -> None:
+        self.show_as(glyphs.check, text, short)
+
+    def warn(self, text: str, short: str = "") -> None:
+        self.show_as(glyphs.warn, text, short)
+
+    def problem(self, text: str, short: str = "", title: str = "") -> None:
+        """*title*: the box's, default the pane's."""
+        self.warn(text, short)
+        window = self.window()
+        if text and isinstance(window, PortableWindow) and self.isVisible() and window.popup is None:
+            self.box = window.show_popup(title or self.info.title, text, window.focusWidget())
+            self.box.passes = True
+            self.box.closed.connect(self._read)
+
+    def _read(self) -> None:
+        self.box = None
 
 
 class InfoPopup(QWidget):
@@ -1177,6 +1448,7 @@ class InfoPopup(QWidget):
                  content: QWidget | None = None, actions: Sequence[tuple[str, str]] = ()):
         super().__init__(window)
         self.back_to, self.content = back_to, content
+        self.passes = False                             # a PaneStatus's: the window's X, Y, LB and RB close it and act
         self.setGeometry(window.rect())
         outer = QVBoxLayout(self)
         outer.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -1706,6 +1978,9 @@ class PortableWindow(QWidget):
                 self.accept()
             elif action in ("up", "down", "left", "right"):
                 self.move_focus(action)
+            elif self.popup.passes and action in self.handlers:         # a message names its button (X Pick a file):
+                self.popup.dismiss()                                    # that one works at once
+                self.handlers[action]()
             return
         if action in ("up", "down", "left", "right"):
             self.move_focus(action)

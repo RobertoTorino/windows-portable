@@ -46,7 +46,9 @@ Change**. Press the button, or tap the entry.
 - **☰** (Menu) opens the information of the pane that shows. The **information icon** at the pane's top right does
   the same by touch.
 
-No button is ever grayed out. When a button cannot do its job now, press it and the pane's status line says why.
+The app uses symbols where it can, with the words behind **Info**. See [The symbols](../portal.md#the-symbols).
+
+No button is ever grayed out. When a button cannot do its job now, press it and a box says why.
 Some actions ask for a second press within five seconds. The entry says **Press again** meanwhile.
 
 ## HelixSR
@@ -97,7 +99,7 @@ NVIDIA's DLL can come from three places. A copy on your device saves the downloa
   asks for.
 - **Pick a file** takes a file you choose.
 
-The app works with HelixSR 1.x and 2.x. When a later major version is out, the **Latest release** row says so. The
+The app works with HelixSR 1.x and 2.x. When a later major version is out, the **Latest release** row names it. The
 app then keeps getting the newest release it supports.
 
 HelixSR's own setup also installs HelixSR into every game it finds, and builds frame generation. The app does
@@ -116,7 +118,7 @@ each game for an FSR 3.1 DLL. The games that have one come first, with HelixSR's
 | **HelixSR 2.0.0 installed** | HelixSR is in the game, with its version. For an older build it says which version **is available**. |
 | **The game put its own DLL back** | This happens after a game update, or after Steam's file check. |
 
-The line at the bottom shows where the game's DLL is.
+**☰ Info** says where the game's DLL is.
 
 - **A Run with HelixSR** puts HelixSR in the game and starts the game through Steam. It changes the game only when
   HelixSR is missing, older, or replaced by the game's own DLL. The first time for a game, it asks for a second
@@ -147,11 +149,11 @@ This card lists every place where the app put HelixSR, with its state now:
 | **Removed** | HelixSR is gone. |
 | **Folder gone** | The game's folder is gone. |
 
-The line at the bottom shows the place, the version and when the app put it there.
+**☰ Info** says the place, the version and when the app put it there.
 
 - **RB Update older games** puts the payload's HelixSR into every game that has an older build or its own DLL back.
   The game's `helixsr.ini` and its backup stay as they are. The app skips a game that is running. After **Get
-  HelixSR**, the HelixSR pane says when there are such games.
+  HelixSR**, **☰ Info** on the HelixSR card says when there are such games.
 - **Y Go back** takes HelixSR out there, on a second press. For an OptiScaler folder, it takes OptiScaler out too.
 - **X Forget** removes the line from the list, on a second press. It does not touch the game.
 

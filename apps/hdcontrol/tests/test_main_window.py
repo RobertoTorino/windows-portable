@@ -149,7 +149,7 @@ def test_icons_are_beside_the_package():
 def test_without_a_controller_it_asks_to_connect_one(qapp, tmp_path):
     window = make(qapp, tmp_path, found=())
     assert window.controller_card.text.text() == "No controller"
-    assert window.controller_pane.heading.text() == "Connect your controller"
+    assert window.controller_pane.heading.text() == "Controller" and window.controller_pane.connect_view.isVisible()
     assert window.controller_pane.connect_view.isVisible() and window.controller_pane.connect_view.timer.isActive()
     window.act("accept")
     assert window.controller_pane.status.text().startswith("No controller found. Plug the controller in")
@@ -224,6 +224,9 @@ def test_the_update_asks_first_runs_off_the_windows_thread_and_backs_up_the_prof
     assert status.startswith("This sends firmware 0x0217 to the DualSense Edge, which runs 0x0200.")
     assert status.endswith("Press the A button again to update the controller now.")
     assert window.legend.items[0] == ("A", "Press again") and sent == []
+    assert window.popup is not None and not window.confirm_timer.isActive()      # it must be read: no clock yet
+    window.act("accept")                                        # closes the box, and the five seconds start
+    assert window.popup is None and window.confirm_timer.isActive() and not window.updating
     window.act("accept")                                        # the second press
     assert window.updating and window.legend.items == [MENU_INFO, EXIT]
     window.act("view")                                          # the update is not cut off
@@ -257,6 +260,7 @@ def test_no_update_while_steam_runs_or_over_bluetooth_or_when_up_to_date(qapp, t
     window.firmware_card.setFocus()
     window.act("accept")
     assert window.firmware_pane.status.text().startswith("Steam is running. Quit it first") and not window.confirm
+    window.popup.dismiss()                                      # read: its box closes
     window.settings.set_latest({0x0044: 0x0200}, "2026-11-05 12:00")
     window.act("accept")
     assert "nothing to update" in window.firmware_pane.status.text()
@@ -297,6 +301,7 @@ def test_the_test_lights_the_drawing_and_keeps_the_buttons_until_b_is_held(qapp,
     window.test_card.setFocus()
     window.act("accept")
     assert window.test_pane.status.text() == NOT_READ and not window.testing     # not read yet: says so
+    window.popup.dismiss()                                      # read: its box closes
     read(window)
     window.test_card.setFocus()
     window.on_action("accept")                                  # A Start the test
@@ -349,6 +354,7 @@ def test_the_edges_profiles_created_edited_and_cleared(qapp, tmp_path):
     assert window.legend.items[:4] == [("A", "Edit"), ("X", "Clear"), ("Y", "Back up"), ("LT", "Read again")]
     window.act("accept")                                        # the default profile: never changed
     assert window.profiles_pane.status.text() == "Fn + Triangle is the default profile. The app does not change it."
+    window.popup.dismiss()                                      # read: its box closes
     window.act("down")                                          # Square, empty
     assert window.legend.items[0] == ("A", "Create")
     window.act("accept")

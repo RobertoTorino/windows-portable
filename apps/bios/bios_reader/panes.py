@@ -18,7 +18,9 @@ from PyQt6.QtCore import QEvent, QObject, Qt, pyqtSignal
 from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QScrollArea, QScroller, QSizePolicy, QVBoxLayout, QWidget
 
-from bc250_core.portable import AMBER, BODY, DIM, PILL, ROW_HEIGHT, TEXT, InfoPill, Pane, Row, px, text_label
+from bc250_core import glyphs
+from bc250_core.portable import (AMBER, BODY, DIM, PILL, ROW_HEIGHT, TEXT, EmptyPage, InfoPill, Pane, PaneStatus, Row,
+                                 Words, px, text_label)
 
 from .screens import Entry
 
@@ -75,6 +77,11 @@ class ListArea(QScrollArea):
         self.column = QVBoxLayout(self.inner)
         self.column.setContentsMargins(0, 0, px(4), 0)
         self.column.setSpacing(px(6))
+        self.blank = EmptyPage(side=110)                # what an empty list shows, once set_blank() gave it a symbol
+        self.blank.hide()
+        self.has_blank = False
+        self.column.addStretch()
+        self.column.addWidget(self.blank)
         self.column.addStretch()
         self.setWidget(self.inner)
         QScroller.grabGesture(self.viewport(), QScroller.ScrollerGestureType.LeftMouseButtonGesture)  # a finger drags
@@ -126,6 +133,13 @@ class ListArea(QScrollArea):
             widget.removeEventFilter(self)
             widget.hide()
             widget.deleteLater()
+        self.blank.setVisible(self.has_blank and not self.widgets)
+
+    def set_blank(self, glyph: glyphs.Glyph) -> None:
+        """The large symbol of the list while it is empty. The words are behind the pane's Info."""
+        self.has_blank = True
+        self.blank.symbol.set(glyph, DIM)
+        self.blank.setVisible(not self.widgets)
 
     def eventFilter(self, obj, event) -> bool:
         if event.type() == QEvent.Type.FocusIn and obj in self._keys:
@@ -172,20 +186,20 @@ def _heading(pane: Pane, title: str, info_title: str, info: str) -> tuple[QHBoxL
 
 
 class InfoPane(Pane):
-    """A heading with the information icon, a line under it, the rows of what was found (labels and values) and the
+    """A heading with the information icon, the rows of what was found (labels and values) and the
     status line. *action* is the legend's text for A."""
 
     def __init__(self, title: str, about: str, info: str, action: str, parent: QWidget | None = None):
         super().__init__(parent)
         _, self.info = _heading(self, title, title, info)
-        self.column.addWidget(text_label(about, BODY + 1, color=DIM, wrap=True))
+        self.summary = Words(self.info, about)
         self.column.addSpacing(px(12))
         self.grid = QGridLayout()
         self.grid.setHorizontalSpacing(px(16))
         self.grid.setVerticalSpacing(px(4))
         self.column.addLayout(self.grid)
         self.column.addStretch()
-        self.status = text_label("", BODY + 1, QFont.Weight.DemiBold, AMBER, wrap=True)
+        self.status = PaneStatus(self.info)
         self.column.addWidget(self.status)
         self.action = action
 
@@ -210,17 +224,17 @@ class InfoPane(Pane):
 
 
 class ListPane(Pane):
-    """A heading with the information icon, a line under it, a ListArea and the status line."""
+    """A heading with the information icon, a ListArea and the status line."""
 
     def __init__(self, title: str, info: str, parent: QWidget | None = None):
         super().__init__(parent)
         _, self.info = _heading(self, title, title, info)
-        self.summary = text_label("", BODY + 1, color=DIM, wrap=True)
-        self.column.addWidget(self.summary)
+        self.summary = Words(self.info)
+        self.column.addWidget(self.summary.short)
         self.column.addSpacing(px(8))
         self.list = ListArea()
         self.column.addWidget(self.list, 1)
-        self.status = text_label("", BODY + 1, QFont.Weight.DemiBold, AMBER, wrap=True)
+        self.status = PaneStatus(self.info)
         self.column.addWidget(self.status)
 
 
@@ -244,7 +258,7 @@ class ScreenPane(Pane):
         self.line.setFixedHeight(self.line.fontMetrics().lineSpacing() * 2)
         self.line.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
         self.column.addWidget(self.line)
-        self.status = text_label("", BODY + 1, QFont.Weight.DemiBold, AMBER, wrap=True)
+        self.status = PaneStatus(self.info)
         self.column.addWidget(self.status)
 
     def set_detail(self, title: str, text: str) -> None:

@@ -25,7 +25,7 @@ def test_buttons_light_while_held_and_stay_answered(qapp):
     assert not pane.chips["x"].held and pane.chips["x"].seen and f"color: {AMBER}" in pane.chips["x"].styleSheet()
     pane.feed("button", "a", True)
     assert pane.seen() == ["x", "a"] or pane.seen() == ["a", "x"]
-    assert pane.count.text() == f"2 of {len(BUTTONS) - 3} buttons answered"       # no M1/M2 nor Command Center without the ASUS channel
+    assert pane.count.text() == f"2 / {len(BUTTONS) - 3}"       # no M1/M2 nor Command Center without the ASUS channel
 
 
 def test_sticks_and_triggers(qapp):
@@ -73,7 +73,7 @@ def test_it_says_where_the_back_buttons_come_from(qapp):
     pane = ControllerPane(clock=Clock())
     assert pane.back_buttons.title == "M1, M2 and Command Center" and "reports none" in pane.back_buttons.info
     pane.set_back_buttons(True)
-    assert "Armoury Crate" in pane.back_buttons.info and pane.count.text() == f"0 of {len(BUTTONS)} buttons answered"
+    assert "Armoury Crate" in pane.back_buttons.info and pane.count.text() == f"0 / {len(BUTTONS)}"
     pane.start()
     assert pane.back_buttons.isHidden()                         # every button is the test's: no popup meanwhile
     pane.finish()

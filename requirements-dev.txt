@@ -5,6 +5,7 @@
 -r tools/requirements-dev.txt
 -r dev/nrt/requirements-dev.txt
 -r dev/dash/requirements-dev.txt
+-r dev/deps/requirements-dev.txt
 -r dev/shared/requirements-dev.txt
 -r dev/textcheck/requirements-dev.txt
 -r dev/itests/requirements-dev.txt

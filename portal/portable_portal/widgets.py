@@ -10,10 +10,12 @@ from collections.abc import Sequence
 
 from PyQt6.QtCore import QPointF, QRectF, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QFont, QPainter, QPen, QPixmap
-from PyQt6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QLineEdit, QSizePolicy, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QGridLayout, QHBoxLayout, QLineEdit, QVBoxLayout, QWidget
 
+from bc250_core import glyphs
 from bc250_core.portable import (AMBER, BODY, DIM, LEGEND, ON_AMBER, PICTURE_RULES, RADIUS, RAISED, TEXT, VEIL_MAX,
-                                 VEIL_STEP, InfoPill, Pane, Row, Tabs, font, px, text_label)
+                                 VEIL_STEP, InfoPill, Pane, PaneStatus, Row, Status, Symbol, Words, font, px,
+                                 text_label)
 
 from . import music
 from .operating_mode import BY_LETTER, MODES
@@ -26,50 +28,63 @@ LAUNCH, ICON = 36, 26                   # a launch button's square, as high as a
 
 
 class AppPane(Pane):
-    """The strip under the tiles: the focused app's name, its versions and one line of what it does. What A and Y
+    """The strip under the tiles: the focused app's name, and a symbol with its version for how it is or what happened
+    last. The words, its versions and what it does are on its Details page (X), behind Info. What A and Y
     do (Install or Open, Update) is in the window's legend, never a pill (owner, 29-10-2026: one way everywhere):
     main and other keep their texts for it."""
 
     def __init__(self, parent: QWidget | None = None):
         super().__init__(parent)
         self.column.setContentsMargins(px(24), px(14), px(24), px(14))
-        row = QHBoxLayout()
-        row.setSpacing(px(12))
-        texts = QVBoxLayout()
-        texts.setSpacing(px(2))
+        self.info = InfoPill("Windows Portable Suite", "")      # never shown: Menu is Settings here, X has the words
         self.name = text_label("", 22, QFont.Weight.ExtraBold)
-        self.versions = text_label("", BODY + 1, color=DIM)
-        self.summary = text_label("", BODY + 1, color=DIM, wrap=True)
-        self.status = text_label("", BODY + 1, QFont.Weight.DemiBold, AMBER, wrap=True)
-        for label in (self.name, self.versions, self.summary, self.status):
-            texts.addWidget(label)
-        row.addLayout(texts, 1)
+        self.status = PaneStatus(self.info)
+        self.versions, self.summary = Words(self.info), Words(self.info)
+        self.column.addWidget(self.name)
+        self.column.addSpacing(px(4))
+        self.column.addWidget(self.status)
         self.main = self.other = ""                     # A's and Y's text in the legend; "" for none
-        self.column.addLayout(row)
 
-    def fill(self, name: str, versions: str, summary: str, status: str, main: str, other: str) -> None:
-        """The texts, and A's and Y's in the legend: "" for none (no Y without an update)."""
+    def fill(self, name: str, versions: str, summary: str, status: Status, main: str, other: str) -> None:
+        """The name and the symbol, the words, and A's and Y's in the legend: "" for none (no Y without an update)."""
         self.name.setText(name)
+        self.info.title = name or "Windows Portable Suite"
         self.versions.setText(versions)
         self.summary.setText(summary)
-        self.status.setText(status)
-        self.status.setVisible(bool(status))
+        self.status.put(status)
         self.main, self.other = main, other
 
 
-class UpdateBanner(QLabel):
-    """The banner on the tabs' line while a newer portal is out (owner, 01-11-2026: the update was hidden on the
-    Settings page): amber with dark capitals, gone once there is no update. A tap does what Y does."""
+class UpdateBanner(QWidget):
+    """On the tabs' line while a newer portal is out (owner, 01-11-2026: the update was hidden on the Settings page):
+    amber, two arrows and the version, gone once there is no update. While it downloads the arrows turn, with how much
+    is in. A tap does what Y does."""
 
     pressed = pyqtSignal()
 
     def __init__(self, parent: QWidget | None = None):
         super().__init__(parent)
-        self.setFont(font(BODY, QFont.Weight.ExtraBold))
-        self.setStyleSheet(f"color: {ON_AMBER}; background: {AMBER}; border-radius: {px(RADIUS)}px;"
-                           f" padding: {px(6)}px {px(16)}px;")
-        self.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.setObjectName("banner")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
+        self.setStyleSheet(f"QWidget#banner {{ background: {AMBER}; border-radius: {px(RADIUS)}px; }}")
+        row = QHBoxLayout(self)
+        row.setContentsMargins(px(12), px(5), px(14), px(5))
+        row.setSpacing(px(8))
+        self.symbol = Symbol(20, glyphs.refresh, ON_AMBER)
+        self.short = text_label("", BODY, QFont.Weight.ExtraBold, ON_AMBER)
+        for widget in (self.symbol, self.short):
+            row.addWidget(widget, 0, Qt.AlignmentFlag.AlignVCenter)
         self.hide()
+
+    def set_update(self, words: str, short: str, busy: bool = False) -> None:
+        """*short* beside the arrows, *words* for a screen reader."""
+        self.setAccessibleName(words)
+        self.symbol.set(glyphs.refresh, ON_AMBER, busy)
+        self.short.setText(short)
+        self.short.setVisible(bool(short))
+
+    def text(self) -> str:
+        return self.accessibleName()
 
     def mousePressEvent(self, event) -> None:  # noqa: N802 (Qt override)
         if event.button() == Qt.MouseButton.LeftButton:
@@ -77,17 +92,22 @@ class UpdateBanner(QLabel):
         super().mousePressEvent(event)
 
 
-class Count(QLabel):
-    """On the tabs' line: how many of the suite's apps are installed, of all it lists, "12/20" (owner, 07-11-2026)."""
+class Count(QWidget):
+    """On the tabs' line: how many of the suite's apps are installed, of all it lists, a check and "12/20" (owner,
+    07-11-2026)."""
 
     def __init__(self, parent: QWidget | None = None):
         super().__init__(parent)
-        self.setContentsMargins(px(12), 0, px(4), 0)   # apart from the buttons and the banner
-        self.setFont(font(LEGEND, QFont.Weight.DemiBold))
-        self.setStyleSheet(f"color: {DIM}; background: transparent;")
+        row = QHBoxLayout(self)
+        row.setContentsMargins(px(12), 0, px(4), 0)     # apart from the buttons and the banner
+        row.setSpacing(px(5))
+        self.short = text_label("", LEGEND, QFont.Weight.DemiBold, DIM)
+        for widget in (Symbol(18, glyphs.check, DIM), self.short):
+            row.addWidget(widget, 0, Qt.AlignmentFlag.AlignVCenter)
 
     def set_count(self, installed: int, listed: int) -> None:
-        self.setText(f"Installed {installed}/{listed}")
+        self.short.setText(f"{installed}/{listed}")
+        self.setAccessibleName(f"Installed {installed} of {listed}")
 
 
 def sliders_symbol(size: int = 96) -> QPixmap:
@@ -177,28 +197,6 @@ class LaunchButton(Row):
         return not self.label.pixmap().isNull()
 
 
-class PageMarker(QLabel):
-    """Under the tiles while a tab has more apps than one page holds: which page shows, "Page 1 of 2". The d-pad
-    turns the page past the tiles' left or right edge; a tap turns to the next page, from the last to the first."""
-
-    pressed = pyqtSignal()
-
-    def __init__(self, parent: QWidget | None = None):
-        super().__init__(parent)
-        self.setFont(font(LEGEND, QFont.Weight.DemiBold))
-        self.setStyleSheet(f"color: {DIM}; background: transparent;")
-        self.hide()
-
-    def set_page(self, page: int, pages: int) -> None:
-        self.setText(f"Page {page + 1} of {pages}")
-        self.setVisible(pages > 1)
-
-    def mousePressEvent(self, event) -> None:  # noqa: N802 (Qt override)
-        if event.button() == Qt.MouseButton.LeftButton:
-            self.pressed.emit()
-        super().mousePressEvent(event)
-
-
 def _rows(grid: QGridLayout, rows: Sequence[tuple[str, str]]) -> None:
     while grid.count():
         item = grid.takeAt(0)
@@ -213,40 +211,52 @@ def _rows(grid: QGridLayout, rows: Sequence[tuple[str, str]]) -> None:
     grid.setColumnStretch(1, 1)
 
 
+def _heading(name: QWidget, info: InfoPill) -> QHBoxLayout:
+    """A page's top: its name, and Info at the right."""
+    row = QHBoxLayout()
+    row.addWidget(name)
+    row.addStretch()
+    row.addWidget(info, 0, Qt.AlignmentFlag.AlignTop)
+    return row
+
+
 class DetailsPane(Pane):
-    """An app's details page (X): its versions, where it is and what it does; A Open and Y Remove are in the
-    window's legend (open, remove: their texts, "" for none)."""
+    """An app's details page (X): how it is, its versions and where it is, and what it does behind Info; A Open
+    and Y Remove are in the window's legend (open, remove: their texts, "" for none)."""
 
     def __init__(self, parent: QWidget | None = None):
         super().__init__(parent)
         self.name = text_label("", NAME, QFont.Weight.ExtraBold)
-        self.summary = text_label("", BODY + 1, color=DIM, wrap=True)
-        self.column.addWidget(self.name)
-        self.column.addWidget(self.summary)
+        self.info = InfoPill("Details", "")
+        self.column.addLayout(_heading(self.name, self.info))
+        self.status = PaneStatus(self.info)
+        self.summary, self.notes = Words(self.info), Words(self.info)
+        self.column.addSpacing(px(4))
+        self.column.addWidget(self.status)
         self.column.addSpacing(px(12))
         self.grid = QGridLayout()
         self.grid.setHorizontalSpacing(px(16))
         self.grid.setVerticalSpacing(px(4))
         self.column.addLayout(self.grid)
         self.column.addStretch()
-        self.status = text_label("", BODY + 1, QFont.Weight.DemiBold, AMBER, wrap=True)
-        self.column.addWidget(self.status)
         self.open = self.remove = ""                    # A's and Y's text in the legend; "" for none
 
-    def fill(self, name: str, summary: str, rows: Sequence[tuple[str, str]], status: str, can_open: bool,
-             can_remove: bool, remove_text: str = "Remove") -> None:
+    def fill(self, name: str, summary: str, rows: Sequence[tuple[str, str]], status: Status, can_open: bool,
+             can_remove: bool, remove_text: str = "Remove", notes: str = "") -> None:
+        """*notes*: what a value of *rows* asks for, or why the app is withdrawn, behind Info."""
         self.name.setText(name)
+        self.info.title = name or "Details"
         self.summary.setText(summary)
+        self.notes.setText(notes)
         _rows(self.grid, rows)
-        self.status.setText(status)
-        self.status.setVisible(bool(status))
+        self.status.put(status)
         self.open = "Open" if can_open else ""
         self.remove = remove_text if can_remove else ""
 
 
 class SuitePane(Pane):
-    """The Settings page (Menu): the portal's own version, the newest release on GitHub and what it changes, with Update
-    (Y) when there is a newer one (the app by app list behind the information icon: owner, 01-11-2026, eight apps'
+    """The Settings page (Menu): a symbol with the portal's version, or the newer one that is out, with Update
+    (Y) then (what it changes, app by app, is behind the information icon: owner, 01-11-2026, eight apps'
     lines ran over each other); and the suite's settings, a row each that A changes (owner, 28-10-2026: the
     wallpaper on or off; 29-10-2026: the sound on or off; 30-10-2026: which wallpaper, and its transparency; the XBOX
     menu row went on 07-11-2026: the XBOX app had to be ended and started again for it, which took long). What
@@ -260,20 +270,12 @@ class SuitePane(Pane):
 
     def __init__(self, parent: QWidget | None = None):
         super().__init__(parent)
-        heading = QHBoxLayout()
-        self.name = text_label("", NAME, QFont.Weight.ExtraBold)
-        heading.addWidget(self.name)
-        heading.addStretch()
         self.info = InfoPill("Settings", "")
-        heading.addWidget(self.info, 0, Qt.AlignmentFlag.AlignTop)
-        self.column.addLayout(heading)
-        self.version = text_label("", BODY + 1, color=DIM)
-        self.column.addWidget(self.version)
-        self.column.addSpacing(px(12))
-        self.grid = QGridLayout()
-        self.grid.setHorizontalSpacing(px(16))
-        self.grid.setVerticalSpacing(px(4))
-        self.column.addLayout(self.grid)
+        self.column.addLayout(_heading(text_label("Settings", NAME, QFont.Weight.ExtraBold), self.info))
+        self.status = PaneStatus(self.info)
+        self.version, self.news = Words(self.info), Words(self.info)
+        self.column.addSpacing(px(4))
+        self.column.addWidget(self.status)
         self.column.addSpacing(px(16))
         self.wallpaper = Row("Wallpaper: Built-in")
         self.transparency = Row("Transparency: 59 %")
@@ -299,34 +301,36 @@ class SuitePane(Pane):
         self.autostart = Row("Start at sign-in: Off")   # owner, 07-11-2026: turned on with a second press
         columns = QHBoxLayout()
         columns.setSpacing(px(20))
-        for heading, rows in (("Look and device", (self.wallpaper, self.transparency, self.mode, self.xbox_mode)),
-                              ("Sound and music", (self.sound, self.music)),
-                              ("Start, clock and weather", (self.autostart, self.hours, self.seconds, self.zone,
+        for glyph, heading, rows in ((glyphs.look, "Look and device",
+                                      (self.wallpaper, self.transparency, self.mode, self.xbox_mode)),
+                              (glyphs.sound, "Sound and music", (self.sound, self.music)),
+                              (glyphs.clock, "Start, clock and weather",
+                               (self.autostart, self.hours, self.seconds, self.zone,
                                                             self.place)),
-                              ("Screens", (self.handheld, self.both, self.extend, self.tv, self.screen_row))):
+                              (glyphs.screen, "Screens",
+                               (self.handheld, self.both, self.extend, self.tv, self.screen_row))):
             column = QVBoxLayout()
             column.setSpacing(px(8))
-            column.addWidget(text_label(heading, BODY + 1, QFont.Weight.Bold, DIM))
+            symbol = Symbol(28, glyph, DIM)             # what the column is about
+            symbol.setAccessibleName(heading)
+            column.addWidget(symbol)
             for row in rows:
                 column.addWidget(row)
             column.addStretch()
             columns.addLayout(column, 1)
         self.column.addLayout(columns, 1)
-        self.status = text_label("", BODY + 1, QFont.Weight.DemiBold, AMBER, wrap=True)
-        self.column.addWidget(self.status)
         self.action = ""                                # Y's text in the legend: Check again, Update to x.y.z
         self.refused: dict[str, str] = {}
         self.brings = ""                                # what a newer portal changes, app by app, for the information
         self._explain()
 
-    def fill(self, name: str, version: str, rows: Sequence[tuple[str, str]], status: str, action: str,
+    def fill(self, version: str, rows: Sequence[tuple[str, str]], status: Status, action: str,
              brings: str = "") -> None:
-        """*brings*: a newer portal's changes, one line per app, in the information (Menu), "" for none."""
-        self.name.setText(name)
+        """*rows*: the newest release and what it brings, in words behind Info. *brings*: a newer portal's
+        changes, one line per app, in the information (Menu), "" for none."""
         self.version.setText(version)
-        _rows(self.grid, rows)
-        self.status.setText(status)
-        self.status.setVisible(bool(status))
+        self.news.setText("\n".join(f"{label}: {value}" for label, value in rows))
+        self.status.put(status)
         self.action = action
         if brings != self.brings:
             self.brings = brings
@@ -462,11 +466,15 @@ class PlacePane(Pane):
 
     def __init__(self, parent: QWidget | None = None):
         super().__init__(parent)
-        self.column.addWidget(text_label("Location", NAME, QFont.Weight.ExtraBold))
-        self.column.addSpacing(px(6))
-        self.column.addWidget(text_label("Type part of the place's name, then press A to search. Y goes to the "
-                                         "list, with Off for no weather. Weather data by Open-Meteo.com.", BODY + 1,
-                                         color=DIM, wrap=True))
+        self.info = InfoPill("Location", (
+            "Type part of the place's name, then press A to search. R3 shows Windows' touch keyboard.\n\n"
+            "The d-pad picks a place, and A takes it. Its weather then shows at the top. Off is for no weather. Y goes "
+            "from the name to the list, and back.\n\n"
+            "Weather data by Open-Meteo.com."))
+        self.column.addLayout(_heading(text_label("Location", NAME, QFont.Weight.ExtraBold), self.info))
+        self.status = PaneStatus(self.info)
+        self.column.addSpacing(px(4))
+        self.column.addWidget(self.status)
         self.column.addSpacing(px(12))
         self.field = QLineEdit()
         self.field.setFont(font(BODY + 2))
@@ -484,12 +492,10 @@ class PlacePane(Pane):
             row.hide()
             self.rows.append(row)
             listed.addWidget(row)
-        self.off = Row("Off: no weather")
+        self.off = Row("Off")
         listed.addWidget(self.off)
         self.column.addLayout(listed)
         self.column.addStretch()
-        self.status = text_label("", BODY + 1, QFont.Weight.DemiBold, AMBER, wrap=True)
-        self.column.addWidget(self.status)
         self.places: list[Place] = []
 
     def show_places(self, places: Sequence[Place]) -> None:
@@ -509,27 +515,34 @@ class ModePane(Pane):
 
     def __init__(self, parent: QWidget | None = None):
         super().__init__(parent)
-        heading = QHBoxLayout()
-        heading.addWidget(text_label("Performance Mode", NAME, QFont.Weight.ExtraBold))
-        heading.addStretch()
         self.info = InfoPill("Performance Mode", "")
-        heading.addWidget(self.info, 0, Qt.AlignmentFlag.AlignTop)
-        self.column.addLayout(heading)
-        self.source = text_label("", BODY + 1, color=DIM)
-        self.column.addWidget(self.source)
+        self.column.addLayout(_heading(text_label("Performance Mode", NAME, QFont.Weight.ExtraBold), self.info))
+        self.status = PaneStatus(self.info)
+        self.source = Words(self.info)
+        self.power = Symbol(24, glyphs.plug, DIM)       # the charger or the battery: the watts are that one's
+        line = QHBoxLayout()
+        line.setSpacing(px(16))
+        line.addWidget(self.power)
+        line.addWidget(self.status, 1)
+        self.column.addSpacing(px(4))
+        self.column.addLayout(line)
         self.column.addSpacing(px(16))
+        self.active = ""                                # the letter of the active mode's row, the one with the check
+        self.marks: dict[str, Symbol] = {}
         self.rows: dict[str, Row] = {}
         for mode in MODES:
             row = Row(mode.name)
             self.rows[mode.letter] = row
+            mark = self.marks[mode.letter] = Symbol(22, glyphs.check, AMBER)
+            mark.setAccessibleName("Active")
+            mark.hide()
+            row.layout().addWidget(mark, 0, Qt.AlignmentFlag.AlignVCenter)
             self.column.addWidget(row)
             self.column.addSpacing(px(6))
         self.column.addSpacing(px(10))
         self.helper = Row("Watt limits: Install")
         self.column.addWidget(self.helper)
         self.column.addStretch()
-        self.status = text_label("", BODY + 1, QFont.Weight.DemiBold, AMBER, wrap=True)
-        self.column.addWidget(self.status)
         self.info.info = "\n\n".join([
             "The ROG XBOX Ally X's performance modes, as Armoury Crate's Command Center offers them. Each row "
             "shows the mode's sustained, slow and fast watt limits, on the power source the device is on now. "
@@ -550,20 +563,22 @@ class ModePane(Pane):
             "The A button on Installed removes it, with the same prompt. Uninstalling the suite removes it too. "
             "Without it, a mode set here leaves the watts as Armoury Crate set them.",
             "Command Center keeps its own record of the mode, so it may show another mode after a change here.",
-            "The buttons at the bottom: A sets the mode with the focus, or installs or removes the helper. Menu (☰) shows this. B goes back to Settings. "
-            "View (⧉) exits the portal."])
+            "The buttons at the bottom: A sets the mode with the focus, or installs or removes the helper. Menu (☰) "
+            "shows this. B goes back to Settings. View (⧉) exits the portal."])
 
-    def fill(self, source: str, rows: Sequence[tuple[str, str, bool]], status: str, helper: str = "") -> None:
-        """*source*: the power source line; *rows*: (letter, watts, active) per mode; *status*: the last outcome;
-        *helper*: the Watt limits row's state (Install, Installed), "" to hide it."""
+    def fill(self, charger: bool, rows: Sequence[tuple[str, str, bool]], status: Status, helper: str = "") -> None:
+        """*charger*: the device is on it, else on its battery; *rows*: (letter, watts, active) per mode;
+        *status*: the last outcome; *helper*: the Watt limits row's state (Install, Installed), "" to hide it."""
         self.helper.setVisible(bool(helper))
         if helper:
             self.helper.set_text(f"Watt limits: {helper}")
-        self.source.setText(source)
+        self.source.setText("On the charger" if charger else "On battery")
+        self.power.set(glyphs.plug if charger else glyphs.battery, DIM)
+        self.active = next((letter for letter, _, active in rows if active), "")
         for letter, watts, active in rows:
-            self.rows[letter].set_text(f"{BY_LETTER[letter].name}: {watts}" + ("  (active)" if active else ""))
-        self.status.setText(status)
-        self.status.setVisible(bool(status))
+            self.rows[letter].set_text(f"{BY_LETTER[letter].name}: {watts}")
+            self.marks[letter].setVisible(active)
+        self.status.put(status)
 
 
-__all__ = ["AppPane", "DetailsPane", "LaunchButton", "ModePane", "SuitePane", "Tabs", "TEXT", "UpdateBanner"]
+__all__ = ["AppPane", "DetailsPane", "LaunchButton", "ModePane", "PlacePane", "SuitePane", "UpdateBanner"]

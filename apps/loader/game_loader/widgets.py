@@ -1,20 +1,19 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The window's own parts: a game's tile, an emulator's card, the strip under the tiles and the details of a game. The rest
-is core's portable.py. What happens shows as a symbol (glyphs.py), never as a sentence (owner, 27-12-2026)."""
+is core's portable.py. What happens shows as a symbol (core's glyphs.py), never as a sentence (owner, 27-12-2026)."""
 
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
 
-from PyQt6.QtCore import QPointF, QRectF, Qt, QTimer, pyqtSignal
+from PyQt6.QtCore import QRectF, Qt
 from PyQt6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen, QPixmap
-from PyQt6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QGridLayout, QHBoxLayout, QVBoxLayout, QWidget
 
+from bc250_core import glyphs
 from bc250_core.portable import (AMBER, BODY, DIM, ON_AMBER, RADIUS, RAISED, SURFACE, TEXT, VIEW, Card, Glyph, InfoPill, Pane,
-                                 font, glass, lift, px, text_label)
+                                 Status, StatusLine, Symbol, font, glass, lift, px, text_label)
 
-from . import glyphs
 from .shelf import Entry
 
 TILE_W, TILE_H = 191, 196
@@ -22,104 +21,6 @@ DIMMED = 120                            # of 255: how much a game's background i
 ICON_WIDTH = 0.8                        # of the tile's width
 NEW = "New"                             # a tile's badge: the emulator still has to install the game
 MARK = 34                               # the round mark in a tile's corner
-TURN_MS, TURN = 60, 12                  # a symbol at work turns so many degrees every so many ms
-DOTS = 12                               # more pages than this show as 3/14
-
-
-class Symbol(QWidget):
-    """One of glyphs.py in a color, *side* logical px wide. busy: it turns. What it means is its accessible name."""
-
-    def __init__(self, side: float, glyph: glyphs.Glyph | None = None, color: str = TEXT) -> None:
-        super().__init__()
-        self.glyph, self.color, self.turned = glyph, color, 0
-        self.setFixedSize(px(side), px(side))
-        self.timer = QTimer(self)
-        self.timer.setInterval(TURN_MS)
-        self.timer.timeout.connect(self._turn)
-
-    def set(self, glyph: glyphs.Glyph | None, color: str = TEXT, busy: bool = False) -> None:
-        self.glyph, self.color = glyph, color
-        if busy != self.timer.isActive():
-            self.turned = 0
-            if busy:
-                self.timer.start()
-            else:
-                self.timer.stop()
-        self.setVisible(glyph is not None)
-        self.update()
-
-    def _turn(self) -> None:
-        if self.isVisible():
-            self.turned = (self.turned - TURN) % 360    # the way its arrows point
-            self.update()
-
-    def paintEvent(self, event) -> None:  # noqa: N802 (Qt override)
-        if self.glyph is not None:
-            glyphs.draw(QPainter(self), self.glyph, self.color, QRectF(self.rect()), self.turned)
-
-
-class Bar(QWidget):
-    """How much of a download is in."""
-
-    def __init__(self) -> None:
-        super().__init__()
-        self.part = 0.0
-        self.setFixedSize(px(220), px(8))
-
-    def set_part(self, part: float) -> None:
-        self.part = max(0.0, min(1.0, part))
-        self.update()
-
-    def paintEvent(self, event) -> None:  # noqa: N802 (Qt override)
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setPen(Qt.PenStyle.NoPen)
-        area = QRectF(self.rect())
-        round_ = area.height() / 2
-        for color, wide in ((RAISED, area.width()), (AMBER, area.width() * self.part)):
-            if wide:
-                painter.setBrush(QColor(color))
-                painter.drawRoundedRect(QRectF(0, 0, max(wide, area.height()), area.height()), round_, round_)
-
-
-@dataclass(frozen=True)
-class Status:
-    """What the window shows of what happens: a symbol, a name or a number beside it, and how far a download is. *text*
-    says it in words, for Info and for a screen reader."""
-
-    glyph: glyphs.Glyph | None = None
-    short: str = ""
-    text: str = ""
-    color: str = AMBER
-    busy: bool = False
-    part: float | None = None
-
-
-class StatusLine(QWidget):
-    """A Status on one line."""
-
-    def __init__(self) -> None:
-        super().__init__()
-        self.status = Status()
-        row = QHBoxLayout(self)
-        row.setContentsMargins(0, 0, 0, 0)
-        row.setSpacing(px(10))
-        self.symbol, self.short, self.bar = Symbol(24), text_label("", BODY + 1, QFont.Weight.DemiBold), Bar()
-        for widget in (self.symbol, self.short, self.bar):
-            row.addWidget(widget, 0, Qt.AlignmentFlag.AlignVCenter)
-        row.addStretch()
-        self.setFixedHeight(px(28))                     # the same with and without something to show
-        self.fill(self.status)
-
-    def fill(self, status: Status) -> None:
-        self.status = status
-        self.symbol.set(status.glyph, status.color, status.busy)
-        self.short.setText(status.short)
-        self.short.setStyleSheet(f"color: {status.color}; background: transparent;")
-        self.short.setVisible(bool(status.short))
-        self.bar.setVisible(status.part is not None)
-        self.bar.set_part(status.part or 0)
-        self.setAccessibleName(status.text)
 
 
 class GameTile(Card):
@@ -217,10 +118,11 @@ class EmulatorCard(Card):
         super().__init__(system, name)
         self.setFixedHeight(px(self.HEIGHT))
         self.title.setFont(font(24, QFont.Weight.ExtraBold))
-        self.layout().addStretch()
         self.state = ""
-        self.line = StatusLine()
-        self.layout().addWidget(self.line)
+        self.layout().removeWidget(self.line)
+        self.layout().addStretch()
+        self.layout().addWidget(self.line)              # at the bottom, not right under the name
+        self.line.show()
         self.layout().addSpacing(px(6))
 
     def show_state(self, state: str, glyph: glyphs.Glyph, version: str = "", attention: bool = False) -> None:
@@ -273,22 +175,6 @@ class Strip(Pane):
         self.setVisible(bool(name) or status.glyph is not None)
 
 
-class EmptyPage(QWidget):
-    """A tab without games: one large symbol. Why, and where the games go, is behind Info."""
-
-    def __init__(self) -> None:
-        super().__init__()
-        column = QVBoxLayout(self)
-        column.addStretch()
-        self.symbol = Symbol(150, glyphs.folder, DIM)
-        column.addWidget(self.symbol, 0, Qt.AlignmentFlag.AlignHCenter)
-        column.addStretch()
-
-    def fill(self, glyph: glyphs.Glyph, text: str) -> None:
-        self.symbol.set(glyph, DIM)
-        self.setAccessibleName(text)
-
-
 class DetailsPane(Pane):
     """One game: a row for each thing known about it, a status line at the bottom, and Info at the top right."""
 
@@ -326,40 +212,3 @@ class DetailsPane(Pane):
         for at, (label, value) in enumerate(rows):
             self.grid.addWidget(text_label(label, BODY + 1, color=DIM), at, 0, Qt.AlignmentFlag.AlignTop)
             self.grid.addWidget(text_label(value, BODY + 1, wrap=True), at, 1)
-
-
-class PageMarker(QWidget):
-    """A dot per page, the page that shows in amber, while a tab has more games than one page holds. A tap shows the
-    next page."""
-
-    pressed = pyqtSignal()
-
-    def __init__(self) -> None:
-        super().__init__()
-        self.page, self.pages = 0, 1
-        self.hide()
-
-    def set_page(self, page: int, pages: int) -> None:
-        self.page, self.pages = page, pages
-        self.setFixedSize(px(18 * pages if pages <= DOTS else 80), px(30))
-        self.setAccessibleName(f"Page {page + 1} of {pages}")
-        self.setVisible(pages > 1)
-        self.update()
-
-    def paintEvent(self, event) -> None:  # noqa: N802 (Qt override)
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        if self.pages > DOTS:
-            painter.setPen(QColor(DIM))
-            painter.setFont(font(BODY, QFont.Weight.DemiBold))
-            painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, f"{self.page + 1}/{self.pages}")
-            return
-        painter.setPen(Qt.PenStyle.NoPen)
-        for at in range(self.pages):
-            painter.setBrush(QColor(AMBER if at == self.page else DIM))
-            painter.drawEllipse(QPointF(px(9) + at * px(18), self.height() / 2), px(4), px(4))
-
-    def mousePressEvent(self, event) -> None:  # noqa: N802 (Qt override)
-        if event.button() == Qt.MouseButton.LeftButton:
-            self.pressed.emit()
-        super().mousePressEvent(event)

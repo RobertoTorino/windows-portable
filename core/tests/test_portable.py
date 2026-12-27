@@ -8,12 +8,12 @@ from __future__ import annotations
 import sys
 
 import pytest
-from PyQt6.QtCore import QEvent, QPoint, QPointF, QSize, Qt
-from PyQt6.QtGui import QEnterEvent, QKeyEvent, QPixmap
+from PyQt6.QtCore import QEvent, QPoint, QPointF, QRectF, QSize, Qt
+from PyQt6.QtGui import QEnterEvent, QKeyEvent, QPainter, QPixmap
 from PyQt6.QtWidgets import (QGraphicsDropShadowEffect, QGraphicsOpacityEffect, QGridLayout, QHBoxLayout, QLabel,
                              QLayout, QStackedWidget, QVBoxLayout, QWidget)
 
-from bc250_core import portable
+from bc250_core import glyphs, portable
 from bc250_core.portable import AMBER, Card, InfoPopup, Legend, Pill, PortableHeader, PortableWindow, nearest
 
 
@@ -1055,3 +1055,100 @@ def test_r3_shows_windows_touch_keyboard(qapp):
         window._keyboard_again()
     assert not window.keyboard_timer.isActive() and window.popup is not None
     window.close()
+
+
+def _pane_window(qapp):
+    window = PortableWindow(gamepad=portable.Gamepad(source_factory=NoPad))
+    layout = QVBoxLayout(window)
+    pane = portable.Pane()
+    info = portable.InfoPill("Files", "The A button opens one.")
+    words, status = portable.Words(info, "The server's files."), portable.PaneStatus(info)
+    for widget in (info, status):
+        pane.column.addWidget(widget)
+    layout.addWidget(pane)
+    window.show()
+    qapp.processEvents()
+    return window, info, words, status
+
+
+def test_a_pane_says_with_a_symbol_and_the_words_are_behind_info(qapp):
+    """No sentences in a window (owner, 27-12-2026): the status first, then what the pane is about, then its text."""
+    window, info, words, status = _pane_window(qapp)
+    assert info.words() == "The server's files.\n\nThe A button opens one."
+    status.busy("Reading the folder ...", "3 / 9", 0.33)
+    assert status.text() == "Reading the folder ..." and status.short.text() == "3 / 9"
+    assert status.symbol.glyph is glyphs.refresh and status.symbol.timer.isActive() and not status.bar.isHidden()
+    window.act("menu")
+    assert window.popup.text.toPlainText() == "Reading the folder ...\n\n" + "The server's files.\n\nThe A button opens one."
+    window.act("back")
+    status.done("The folder is read.")
+    assert status.symbol.glyph is glyphs.check and not status.symbol.timer.isActive() and status.bar.isHidden()
+    status.warn("Connect first.")
+    assert status.symbol.glyph is glyphs.warn and window.popup is None
+    status.clear()
+    words.setText("")
+    assert info.words() == "The A button opens one." and status.symbol.isHidden()
+    window.close()
+
+
+def test_a_problem_opens_a_box_by_itself(qapp):
+    window, _info, _words, status = _pane_window(qapp)
+    status.problem("The server does not answer.")
+    assert window.popup.text.toPlainText() == "The server does not answer." and status.symbol.glyph is glyphs.warn
+    first = window.popup
+    status.problem("Nor does it now.")                          # the newest words, in one box
+    assert window.popup is not first and window.popup.text.toPlainText() == "Nor does it now."
+    status.warn("Nor does it now.")                             # said again: the box stays
+    assert window.popup is not None
+    status.done("It answers.")                                  # solved: the box closes by itself
+    assert window.popup is None and status.text() == "It answers."
+    status.problem("")
+    assert window.popup is None and status.symbol.isHidden()
+    window.close()
+
+
+def test_a_button_works_through_the_box_of_a_problem(qapp):
+    """The words name the button that helps (the X button picks a file): it closes the box and acts; A only closes
+    it. The box behind Info keeps the other buttons to itself."""
+    window, info, _words, status = _pane_window(qapp)
+    pressed = []
+    window.bind("x", lambda: pressed.append("x"))
+    status.problem("The X button picks a file.")
+    window.act("accept")
+    assert window.popup is None and pressed == []
+    status.clear()
+    status.problem("The X button picks a file.")
+    window.act("x")
+    assert window.popup is None and pressed == ["x"]
+    info.show_info()
+    window.act("x")
+    assert window.popup is not None and pressed == ["x"]
+    window.close()
+
+
+def test_a_card_has_a_symbol_and_its_state(qapp):
+    card = Card("Network", glyph=glyphs.network)
+    assert card.symbol.glyph is glyphs.network and card.text.isHidden() and card.line.isHidden()
+    card.set_status(glyphs.check, "2 found", "2 consoles are found.")
+    assert not card.line.isHidden() and card.line.short.text() == "2 found" and card.text.isHidden()
+    assert card.text.text() == "2 consoles are found." and card.accessibleName() == "Network, 2 consoles are found."
+    card.set_status(None)
+    assert card.line.isHidden()
+    card.set_text("A line")
+    assert not card.text.isHidden() and card.line.isHidden()
+
+
+def test_every_symbol_draws(qapp):
+    symbols = [each for name, each in vars(glyphs).items() if callable(each) and not name.startswith("_") and name != "draw"
+               and getattr(each, "__module__", "") == glyphs.__name__]
+    assert len(symbols) > 30
+    for each in symbols:
+        pixmap = QPixmap(64, 64)
+        pixmap.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(pixmap)
+        glyphs.draw(painter, each, AMBER, QRectF(0, 0, 64, 64))
+        painter.end()
+        image = pixmap.toImage()
+        assert any(image.pixelColor(x, y).alpha() for x in range(64) for y in range(64)), each.__name__
+        edge = [image.pixelColor(at, side).alpha() for at in range(64) for side in (0, 63)]
+        assert not any(edge), f"{each.__name__} is cut off"

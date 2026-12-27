@@ -1,3 +1,11 @@
+Changelog: 27-12-2026 07:32:25
+
+Added. bc250_core/glyphs.py has the symbols of every window, taken over from Game Loader, with new ones such as a speaker, a
+battery and a pause.
+Added. bc250_core/portable.py has the parts that show them. PaneStatus and StatusLine show what happens, Card.set_status how a
+card is, EmptyPage an empty list and PageMarker the pages. Words and InfoPill keep the text behind Info.
+Added. A problem opens a box with the words by itself. It closes when you press the next button or when the problem is gone.
+
 Changelog: 26-12-2026 14:50:34
 
 Version 3.1.2.

@@ -21,14 +21,16 @@ and **⧉** (View) exits it.
 Three cards are on the left: **Windows**, **Tools** and **Apps**. The card with the focus shows its pane on the
 right.
 
-- **A** on Tools or Apps goes into its list. The row with the focus says more under the list.
+- **A** on Tools or Apps goes into its list. **☰ Info** says more about the row with the focus.
 - **Y Check again** runs every check again. That takes a few seconds, because Windows lists its updates slowly.
 - **☰** (Menu) opens the information of the pane that shows.
+
+The app uses symbols where it can, with the words behind **Info**. See [The symbols](../portal.md#the-symbols).
 
 ## Windows
 
 The Windows card shows Windows' name, version and build, and the newest update Windows installed. It also shows
-whether an update waits for a restart. The card says:
+whether an update waits for a restart. A check on the card means that all is well, and two red arrows that something waits. The pane says which:
 
 | Status | Meaning |
 |---|---|
@@ -54,8 +56,8 @@ The Tools card shows what the installed apps need besides themselves, and which 
 
 | Status | Meaning |
 |---|---|
-| **Available** | It is there. The line under the list says where. |
-| **Missing** | An installed app needs it, and it is not there. The line says how to get it. |
+| **Available** | It is there. **☰ Info** says where. |
+| **Missing** | An installed app needs it, and it is not there. **☰ Info** says how to get it. |
 | **Not installed** | It is not there, but the installed apps that use it work without it. |
 | **Unsupported build** | It is there, in a form the apps cannot use. Windows 10's tar, for example, cannot unpack a `.7z`. |
 | **Not needed** | No installed app uses it. |

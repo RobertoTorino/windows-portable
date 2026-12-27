@@ -157,6 +157,8 @@ class Report:
     latest: str = ""
     drift: list[str] = field(default_factory=list)
     fine: list[str] = field(default_factory=list)
+    newer: bool = False                         # a newer release or build is out (Nexus Dependencies' arrow)
+    broken: list[str] = field(default_factory=list)     # of drift: why every install of the pin fails now
 
     def text(self) -> str:
         latest = f"{'newest build' if self.pin.daily else 'latest stable'} {self.latest or 'unknown'}"
@@ -179,6 +181,7 @@ def check(pin: Pin, get: Fetch = fetch) -> Report:
         tag, published = str(latest.get("tag_name", "")), str(latest.get("published_at", ""))
         report.latest = tag
         if _newer_build(pin, tag, published):
+            report.newer = True
             later = f", {int(tag) - int(pin.version)} builds later" if not pin.published else ""
             report.drift.append(f"build {tag} is out ({published[:10]}{later}): a new version of {pin.app} could "
                                 f"bring it, once tried on the device ({pin.where}). "
@@ -190,6 +193,7 @@ def check(pin: Pin, get: Fetch = fetch) -> Report:
         tag = str(latest.get("tag_name", ""))
         report.latest = tag.lstrip("v.")            # v1.20.4, and shadPS4's v.0.20.0
         if tag and _version(tag) > _version(pin.version):
+            report.newer = True
             report.drift.append(f"{tag} is out ({str(latest.get('published_at', ''))[:10]}): a new version of "
                                 f"{pin.app} brings it, once tried on the device ({pin.where}). "
                                 f"{latest.get('html_url', '')}")
@@ -198,14 +202,15 @@ def check(pin: Pin, get: Fetch = fetch) -> Report:
     pinned = json.loads(get(f"{API.format(repo=pin.file_repo)}/releases/tags/{pin.file_tag}"))
     asset = next((a for a in pinned.get("assets", []) if a.get("name") == pin.asset), None)
     if asset is None:
-        report.drift.append(f"{pin.asset} is gone from {pin.file_tag}: every install of {pin.name} fails now.")
+        report.broken.append(f"{pin.asset} is gone from {pin.file_tag}: every install of {pin.name} fails now.")
     else:
         digest = str(asset.get("digest") or "")
         if digest.startswith("sha256:") and digest[7:].lower() != pin.sha256:
-            report.drift.append(f"{pin.asset} of {pin.file_tag} was replaced: GitHub publishes {digest[7:]}, the app pins "
+            report.broken.append(f"{pin.asset} of {pin.file_tag} was replaced: GitHub publishes {digest[7:]}, the app pins "
                                 f"{pin.sha256}; every install of {pin.name} fails now.")
         else:
             report.fine.append(f"{pin.asset} is the pinned file" if digest else f"{pin.asset} is there")
+    report.drift += report.broken
     return report
 
 

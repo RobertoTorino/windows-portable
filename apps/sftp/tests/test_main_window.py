@@ -133,7 +133,7 @@ def test_b_goes_back_and_view_exits(qapp, tmp_path, home, monkeypatch):
 def test_the_fields_are_kept_and_the_password_never_saved(qapp, tmp_path, home):
     window = make(qapp, tmp_path, home)
     window.connection_row("password")
-    assert window.legend.items == [("A", "Keep"), ("X", "Paste"), KEYBOARD, ("B", "Back"), EXIT]
+    assert window.legend.items == [("A", "Keep"), ("X", "Paste"), KEYBOARD, INFO_ITEM, ("B", "Back"), EXIT]
     window.on_back()                                            # B: nothing kept
     fill(window, "host", " board ")
     fill(window, "password", "Secret#42 x")

@@ -14,23 +14,23 @@ short intro. Any button, key or tap skips the intro.
 ## The apps page
 
 The apps are tiles under tabs. Each category that has apps has a tab (Sustainable, Graphics, Gaming, Utilities), with
-two rows of four tiles. A tab with more than eight apps has more pages. **Page 1 of 2** under the tiles says which
-page shows.
+two rows of four tiles. A tab with more than eight apps has more pages. A dot for each page is then under the tiles,
+and the dot of the page you see is amber.
 
 To turn the page:
 
 - Move past the last tile on the right for the next page, or past the first on the left for the one before
-- Tap **Page 1 of 2** for the next page, and on the last page for the first
+- Tap the dots for the next page, and on the last page for the first
 
-At the right of the tabs, **Installed 12/20** says how many of the apps the portal lists are on this device. A tile
-shows the app's icon, its name and its state:
+At the right of the tabs, a check with **12/20** shows how many of the apps the portal lists are on this device. A tile
+shows the app's icon, its name and a symbol for its state:
 
-| State | Meaning |
+| Symbol | Meaning |
 |---|---|
-| Not installed | The app is not on this device. |
-| Installed x.y.z | The version this portal pins is installed. |
-| Update x.y.z | An older release is installed, and this portal brings x.y.z. The tile has a red dot at its top right. |
-| Installed, version unknown | The app is there, but this portal did not install it. |
+| Arrow into a tray | The app is not on this device. |
+| Check with x.y.z | The version this portal pins is installed. |
+| Two arrows with x.y.z | An older release is installed, and this portal brings x.y.z. The tile has a red dot at its top right. |
+| Exclamation mark | The app is there, but this portal did not install it. |
 | Downloading… 40 MB | The release is coming in. |
 | Installing… | Its installer runs in a PowerShell window. |
 
@@ -85,7 +85,7 @@ Point at an icon with the mouse to see its name. To use an icon, tap it, or pres
 **A**. While an icon has the focus, the row at the bottom says what **A** does, such as **A Start XBOX** or **A Open
 Command Center**. Down goes back to the tiles.
 
-A program that is not on the device shows its initials. Press it and the line under the app says that it is missing.
+A program that is not on the device shows its initials. Press it and a box says that it is missing.
 
 ### Command Center's shortcut
 
@@ -97,7 +97,7 @@ shortcut once:
 2. Find the keyboard shortcut for Command Center.
 3. Press **Ctrl + Alt + C**.
 
-Until then, the icon presses the keys and nothing opens. The line under the app reminds you.
+Until then, the icon presses the keys and nothing opens.
 
 ## RT Games
 
@@ -105,16 +105,37 @@ Until then, the icon presses the keys and nothing opens. The line under the app 
 
 Pull RT past halfway, or tap the entry. The entry is there once Game Loader is installed.
 
+## The symbols
+
+The portal and the apps use symbols where they can, with at most a name or a number beside them. The words are behind
+**Info**, the **i** at the top right of a page. **☰** (Menu) opens it. On the portal's tiles, **☰** is Settings, and an
+app's words are on its details page (**X**, then **☰**).
+
+| Symbol | Meaning |
+|---|---|
+| Check | Done, or in order |
+| Two turning arrows | At work. The number beside them is how far it is. |
+| Two arrows that stand still | A newer version |
+| Exclamation mark | Something is needed first, or worth knowing. **Info** says what. |
+| Arrow into a tray | Not installed yet |
+| Triangle | Opening, with the name of what opens |
+| Clock | It waits until something else is done |
+| Waste bin | Removed, or what a second press removes |
+| Cross | Nothing found |
+| A large symbol in an empty list | Nothing here yet. **Info** says how to fill it. |
+
+When a press cannot do its job, a box says why by itself. **B** closes it, and so does the next button you press.
+
 ## Installing and updating an app
 
 **A** on an app that is not installed downloads its release, checks it and runs its installer in a PowerShell window.
 The tile counts the megabytes while it downloads. When the installer is done, the window closes by itself. When the
-installer fails, the window stays open so you can read why. The strip says so too.
+installer fails, the window stays open so you can read why. The portal then shows a box too.
 
 An app the portal installs gets a Start-menu entry in the **Windows Portable Suite** folder. It gets no Desktop
 shortcut, because you start it from the portal.
 
-**Y** updates an app whose tile says **Update x.y.z**. The portal installs the release it pins over the older one.
+**Y** updates an app whose tile has the two arrows and a red dot. The portal installs the release it pins over the older one.
 
 The portal looks for a newer portal at these moments:
 
@@ -124,25 +145,24 @@ The portal looks for a newer portal at these moments:
 
 When a look fails, for example because you are offline for a moment, the portal keeps the update it found before.
 
-While a newer portal is out, an amber banner on the line of the tabs says **UPDATE: PRESS Y**. It shows on the tiles
+While a newer portal is out, an amber banner with two arrows and its version is on the line of the tabs. It shows on the tiles
 and on the Settings page. **Y**, or a tap on the banner, updates the portal first, because the new portal brings the
 apps' new releases. The row at the bottom then says **Y Update suite**. While the portal downloads, the banner counts
 the megabytes. Once the portal is up to date, the banner is gone and **Y** updates an app again.
 
-When the portal finds the update while its intro plays, the intro shows **PORTAL UPDATE AVAILABLE** under the suite's
-name.
+When the portal finds the update while its intro plays, the same banner is under the suite's name.
 
 ## Exiting the portal
 
-**⧉** (View) asks first: "Do you really want to exit the portal?" The row at the bottom then shows the answers:
+**⧉** (View) asks first. The row at the bottom then shows the answers:
 
 - **⧉ Yes, exit the portal** closes the portal, so a second **⧉** exits
 - **B No, stay** keeps it open
 
 Without an answer, the portal stays open after five seconds.
 
-While a download or an installer runs, the question says what exiting does to it. A download stops. An installer
-finishes in its window, but the portal does not record it.
+While a download or an installer runs, the line under the app says what exiting does to it. A download stops. An
+installer finishes in its window, but the portal does not record it.
 
 ## The details page
 
@@ -154,20 +174,21 @@ finishes in its window, but the portal does not record it.
 - Where its program is
 
 **A Open** opens the app and **Y Remove** removes it. Remove shows no dialog. It asks for a second press within five
-seconds, and the row at the bottom says **Press again to remove** meanwhile. **B** goes back to the tiles.
+seconds, and the row at the bottom says **Press again to remove** meanwhile. **☰ Info** says what the app does and how
+it is. **B** goes back to the tiles.
 
 ## The Settings page
 
-**☰** opens the Settings page. It shows this portal's version under its name and the newest portal release. One line
-says what that release changes, such as **updates 8 apps, adds BIOS Reader**. Press **☰** on the page for the list of
-changes, app by app, from the old version to the new one. What the settings do is below that list.
+**☰** opens the Settings page. Under its name is a check with this portal's version, or two arrows with the newer version
+that is out. Press **☰** on the page for what that release changes, such as **updates 8 apps, adds BIOS Reader**. The
+list of changes, app by app, from the old version to the new one, is below it. Then comes what the settings do.
 
 With a newer release, the row at the bottom offers **Y Update to x.y.z**. Otherwise it offers **Y Check again**.
 
-There are three special cases:
+There are three special cases, which **☰ Info** on the page names:
 
-- **A portal newer than every published release.** This is a draft on its device test. The page says that the newest
-  release is **older than this portal, which is not published yet**.
+- **A portal newer than every published release.** This is a draft on its device test. The newest
+  release is then **older than this portal, which is not published yet**.
 - **A release of this portal's own version that was built again.** It shows as **a new build of this version** and is
   offered the same way. The portal compares the checksum (sha256) of the release's zip with the one it was installed
   from.
@@ -178,7 +199,6 @@ The status line at the top right shows:
 
 - The weather, when a location is set, such as **Amsterdam ☁ 9°**. The portal looks it up again every 15 minutes.
 - The date and the time, as the Clock settings say, such as **01:14 CET** or **1:14:32 AM UTC**.
-- **Suite x.y.z available**, while there is a newer suite.
 
 The line under it shows the CPU and the GPU live, each with its load and its temperature, such as **CPU 12% 48°** and
 **GPU 7% 47°**. The portal reads them every two seconds from AMD's driver and Windows. On a device without AMD's
@@ -329,9 +349,9 @@ On the ROG XBOX Ally X, the Settings page's **Performance mode** row opens a pag
 Crate's Command Center. They are **Silent**, **Performance**, **Turbo** and **Windows**.
 
 Each row shows the mode's sustained, slow and fast watt limits, as measured on the Ally X. The limits are those for the
-power source the device is on now. The line under the title names it, **On the charger** or **On battery**. Armoury
+power source the device is on now. The symbol under the title shows which, a plug or a battery. Armoury
 Crate keeps one set for the charger and one for the battery. The rows change when you plug the charger in or out. The
-active mode says **(active)**, and has the focus when the page opens.
+active mode has a check, and has the focus when the page opens.
 
 | Mode | On the charger | On battery |
 |---|---|---|
@@ -347,9 +367,8 @@ active mode says **(active)**, and has the focus when the page opens.
 - **Windows** goes back to Windows' own Balanced power plan. Windows' power mode stays as you chose it.
 
 **A** sets the mode with the focus. It sets the power plan and Windows' power mode at once, as Command Center would. It
-sets the watt limits through the helper (below). The letter in the header follows. The line at the bottom of the page
-says what happened, such as **Turbo set, with its watts: 25 / 30 / 36 W**. When the watts were not written, it says
-why. **B** goes back to the Settings page, and **☰** shows what the page does.
+sets the watt limits through the helper (below). The letter in the header follows. The line under the title shows
+what happened, such as a check with **Turbo**. When the watts were not written, a box says why. **B** goes back to the Settings page, and **☰** shows what the page does.
 
 **Watt limits** is the row under the modes. Only an administrator may write the watts, so a small helper does that. You
 install it once:
@@ -398,7 +417,7 @@ moves once you let go, to the screen under your finger or the one in the directi
 nothing. The suite's other apps cannot be dragged.
 
 On a screen of another size, the app starts again there in a second or two, sized for that screen. A download or an
-install finishes first, and the portal says that it will move once that is done.
+install finishes first, and the portal shows a clock until then.
 
 The window always fills the screen it is on, exactly. Windows may move it or change its size, for example when you
 attach a screen or change a resolution, the scaling or the display setup. The app then puts itself back on that

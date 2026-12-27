@@ -43,7 +43,9 @@ The row at the bottom lists every action with its button. Press the button, or t
 - **☰** (Menu) opens the information of the pane that shows. The **information icon** at the pane's top right does
   the same by touch.
 
-No button is grayed out. When a button cannot do its job now, press it and the pane's status line says why. Nothing
+The app uses symbols where it can, with the words behind **Info**. See [The symbols](../portal.md#the-symbols).
+
+No button is grayed out. When a button cannot do its job now, press it and a box says why. Nothing
 connects before you press **X**.
 
 ## Connection
@@ -59,7 +61,7 @@ The pane has a row for each field: **Host**, **Port** (22), **User**, **Password
 - **X Connect** connects, and **X Disconnect** disconnects. While transfers run, disconnecting asks for a second
   press, because they stop.
 
-The first time, the app shows the server's key, such as `ED25519 SHA256:…`. Check that it is the right server:
+The first time, a box shows the server's key, such as `ED25519 SHA256:…`. Check that it is the right server:
 
 1. Run `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` on the server.
 2. Compare what it prints with what the app shows.

@@ -16,8 +16,9 @@ from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import (QFrame, QGridLayout, QHBoxLayout, QLineEdit, QScrollArea, QScroller, QVBoxLayout,
                              QWidget)
 
-from bc250_core.portable import (AMBER, BODY, DIM, RAISED, ROW_HEIGHT, TEXT, InfoPill, Pane, Row, font, px,
-                                 text_label)
+from bc250_core import glyphs
+from bc250_core.portable import (BODY, DIM, RAISED, ROW_HEIGHT, TEXT, EmptyPage, InfoPill, PageMarker, Pane, PaneStatus,
+                                 Row, Words, font, px, text_label)
 
 from . import firmware, profiles, specs
 from .battery import BatteryIcon
@@ -157,6 +158,11 @@ class ListArea(QScrollArea):
         self.column = QVBoxLayout(self.inner)
         self.column.setContentsMargins(0, 0, px(4), 0)
         self.column.setSpacing(px(6))
+        self.blank = EmptyPage(side=110)                # what an empty list shows, once set_blank() gave it a symbol
+        self.blank.hide()
+        self.has_blank = False
+        self.column.addStretch()
+        self.column.addWidget(self.blank)
         self.column.addStretch()
         self.setWidget(self.inner)
         QScroller.grabGesture(self.viewport(), QScroller.ScrollerGestureType.LeftMouseButtonGesture)  # a finger drags
@@ -192,6 +198,13 @@ class ListArea(QScrollArea):
             pill.removeEventFilter(self)
             pill.hide()
             pill.deleteLater()
+        self.blank.setVisible(self.has_blank and not self.pills)
+
+    def set_blank(self, glyph: glyphs.Glyph) -> None:
+        """The large symbol of the list while it is empty. The words are behind the pane's Info."""
+        self.has_blank = True
+        self.blank.symbol.set(glyph, DIM)
+        self.blank.setVisible(not self.pills)
 
     def eventFilter(self, obj, event) -> bool:
         if event.type() == QEvent.Type.FocusIn and obj in self._keys:
@@ -218,20 +231,20 @@ def _heading(pane: Pane, title: str, info_title: str, info: str) -> tuple[object
     return label, pill
 
 
-def _status(pane: Pane):
-    status = text_label("", BODY + 1, QFont.Weight.DemiBold, AMBER, wrap=True)
+def _status(pane: Pane) -> PaneStatus:
+    status = PaneStatus(pane.info)
     pane.column.addWidget(status)
     return status
 
 
 class ListPane(Pane):
-    """A heading with the information icon, a line under it, a ListArea and the status line."""
+    """A heading with the information icon, a ListArea and the status line."""
 
     def __init__(self, title: str, info_title: str, info: str, parent: QWidget | None = None):
         super().__init__(parent)
         self.heading, self.info = _heading(self, title, info_title, info)
-        self.summary = text_label("", BODY + 1, color=DIM, wrap=True)
-        self.column.addWidget(self.summary)
+        self.summary = Words(self.info)
+        self.column.addWidget(self.summary.short)
         self.column.addSpacing(px(8))
         self.list = ListArea()
         self.column.addWidget(self.list, 1)
@@ -323,8 +336,8 @@ class ProfilesPane(Pane):
     def __init__(self, parent: QWidget | None = None):
         super().__init__(parent)
         self.heading, self.info = _heading(self, "Profiles", "The profiles", PROFILES_INFO)
-        self.summary = text_label("", BODY + 1, color=DIM, wrap=True)
-        self.column.addWidget(self.summary)
+        self.summary = Words(self.info)
+        self.column.addWidget(self.summary.short)
         self.column.addSpacing(px(8))
         self.list = ListArea()
         self.list.setFixedHeight(px(4 * ROW_HEIGHT + 3 * 6 + 4))
@@ -348,10 +361,7 @@ class NamePane(Pane):
 
     def __init__(self, parent: QWidget | None = None):
         super().__init__(parent)
-        self.heading = text_label("Name", 24, QFont.Weight.ExtraBold)
-        self.column.addWidget(self.heading)
-        self.column.addSpacing(px(6))
-        self.column.addWidget(text_label(NAME_TEXT, BODY + 1, color=DIM, wrap=True))
+        self.heading, self.info = _heading(self, "Name", "Name", NAME_TEXT)
         self.column.addSpacing(px(12))
         self.field = QLineEdit()
         self.field.setMaxLength(profiles.NAME_BYTES // 2)
@@ -403,24 +413,22 @@ def intro_steps(edge: bool) -> list[IntroStep]:
 
 
 class IntroPane(Pane):
-    """The introduction's pages: the drawing with what the page is about lit, its title, its text and where it is
-    (A Next, X Back, B Skip are in the legend)."""
+    """The introduction's pages: the drawing with what the page is about lit, its title, a dot per page, and its text
+    behind Info (A Next, X Back, B Skip are in the legend)."""
 
     def __init__(self, parent: QWidget | None = None):
         super().__init__(parent)
         self.steps = intro_steps(True)
         self.index = 0
+        _, self.info = _heading(self, "HD Controller", "", "")
         self.view = ControllerView(edge=True)
         self.column.addWidget(self.view, 1)
         self.title = text_label("", 22, QFont.Weight.ExtraBold)
         self.title.setAlignment(Qt.AlignmentFlag.AlignHCenter)
         self.column.addWidget(self.title)
-        self.text = text_label("", BODY + 1, wrap=True)
-        self.text.setAlignment(Qt.AlignmentFlag.AlignHCenter)
-        self.column.addWidget(self.text)
-        self.counter = text_label("", BODY, color=DIM)
-        self.counter.setAlignment(Qt.AlignmentFlag.AlignHCenter)
-        self.column.addWidget(self.counter)
+        self.text = Words(self.info)
+        self.counter = PageMarker()
+        self.column.addWidget(self.counter, 0, Qt.AlignmentFlag.AlignHCenter)
 
     def start(self, edge: bool) -> None:
         self.steps = intro_steps(edge)
@@ -433,7 +441,8 @@ class IntroPane(Pane):
         self.title.setText(step.title)
         self.text.setText(step.text)
         self.view.lit(step.parts)
-        self.counter.setText(f"{self.index + 1} of {len(self.steps)}")
+        self.info.title = step.title
+        self.counter.set_page(self.index, len(self.steps))
 
     @property
     def last(self) -> bool:

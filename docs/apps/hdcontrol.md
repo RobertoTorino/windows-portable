@@ -35,7 +35,9 @@ The row at the bottom lists every action with its button. Press the button, or t
 - **☰** (Menu) opens the information of the pane that shows. The **information icon** at the pane's top right does
   the same by touch.
 
-No button is grayed out. When a button cannot do its job now, press it and the pane's status line says why. Some
+The app uses symbols where it can, with the words behind **Info**. See [The symbols](../portal.md#the-symbols).
+
+No button is grayed out. When a button cannot do its job now, press it and a box says why. Some
 actions ask for a second press within five seconds. The row at the bottom says **Press again** meanwhile.
 
 ## Controller
@@ -127,8 +129,8 @@ Before you update:
 - **Leave the cable in** until the pane says that the update is done. You cannot stop the update halfway, and the
   app does not close while it runs.
 
-**A** (**Update**) asks first. The status line names the version, what the controller runs, the check of the file
-and the battery's level. Press **A** again within five seconds. The app then does this:
+**A** (**Update**) asks first. A box names the version, what the controller runs, the check of the file and the
+battery's level. Close it with **B** and press **A** again within five seconds. The app then does this:
 
 1. It downloads the firmware, about 1 MB, and keeps it. A second try then needs no internet.
 2. It checks that the firmware is for this controller, and newer than the one it runs.
@@ -141,7 +143,7 @@ disconnects for a moment and comes back. The pane then shows the new version.
 The profiles stay as they were, but the Bluetooth pairing is gone. To use the controller without the cable again,
 first remove it from Windows' Bluetooth settings. Then pair it again.
 
-When the controller refuses the firmware or stops answering, the pane says what it reported. Unplug the controller
+When the controller refuses the firmware or stops answering, a box says what it reported. Unplug the controller
 and plug it in again. The pane then shows which firmware it runs, and you can try the update again.
 
 **X** (**Use a file**) sends a firmware file you already have. **A** opens a folder or picks a file, and **B** goes
@@ -210,7 +212,7 @@ value, and **X** the one before.
   touchpad's click.
 
 **Y** (**Save to the controller**) saves a backup of all four profiles and writes the profile. It then reads the
-profile back to check that the controller kept it. When it did not, the pane says so and names the backup. **B**
+profile back to check that the controller kept it. When it did not, a box says so and names the backup. **B**
 goes back and saves nothing. The parts of a profile that the app does not show stay as they are.
 
 The controller applies a profile itself. After Fn + Square, for example, each button sends what that profile says

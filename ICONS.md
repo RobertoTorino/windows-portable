@@ -48,7 +48,7 @@ The apps in `dev/` all have one icon, `icons/nexus/`, copied by this tool to `im
 
 | Icon | Source | Apps |
 | --- | --- | --- |
-| <img src="icons/nexus/nexus-128.png" width="64" alt=""> | The owner's drawing of the N in a hexagon (26-12-2026), square (1024 x 1024 down to 128 x 128) | `dash`<br>`itests`<br>`nrt`<br>`sounds`<br>`textcheck`<br>`website` |
+| <img src="icons/nexus/nexus-128.png" width="64" alt=""> | The owner's drawing of the N in a hexagon (26-12-2026), square (1024 x 1024 down to 128 x 128) | `dash`<br>`deps`<br>`itests`<br>`nrt`<br>`sounds`<br>`textcheck`<br>`website` |
 
 ## Material Design icons in the wiki
 

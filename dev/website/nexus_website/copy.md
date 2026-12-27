@@ -55,6 +55,8 @@ emulator for you. You bring your own games.
 
 ## Portal
 
+<!-- A list row is one line on the page, here and in "And more" and "Get it": a test measures it. Shorten what is too long. -->
+
 The portal runs full screen on the small screen of a handheld. It works with the controller, by touch and with a
 keyboard.
 
@@ -63,7 +65,7 @@ keyboard.
 - All your games at a press of RT
 - An amber banner as soon as an update is out
 - Every download checked against its checksum
-- The load and temperature of the CPU and GPU, live in the header
+- Load and temperature of CPU and GPU, live in the header
 - The time, and the weather for the place you choose
 - Your own wallpaper and your own music
 
@@ -71,9 +73,9 @@ keyboard.
 
 Small things that make a handheld easier to live with.
 
-- Steam, XBOX, XBOX mode, Armoury Crate and Command Center beside the tabs
-- The performance modes of the ROG XBOX Ally X, with their watt limits
-- Play on your TV, with the screens to use on the Settings page
+- Steam, XBOX and Armoury Crate beside the tabs
+- Performance modes of the Ally X, with their watt limits
+- Play on your TV, on the screens you choose
 - Windows' touch keyboard at a press of R3
 - A notification when the sound moves to the TV or back
 - The portal starts when you sign in, if you want it to
@@ -116,8 +118,8 @@ The Portal Tour shows the portal in under two minutes, with music.
 
 Ready to play? It takes four steps on your handheld.
 
-1. Download the newest portal from GitHub
-2. Check it against its SHA256SUMS file
+1. Download the portal
+2. Check its SHA256 sum
 3. Run its installer
 4. Pick your apps in the portal
 

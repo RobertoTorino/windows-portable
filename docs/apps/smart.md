@@ -22,7 +22,7 @@ It is also in the Start menu, in the **Windows Portable Suite** folder. It opens
 - **The screen**, plugged into the handheld or into its dock. It needs no driver and no administrator. Windows has a
   driver for it, and gives it a COM port, such as COM3.
 - **The screen maker's app closed.** Only one program at a time can use the screen. While UsbMonitor has it, the
-  Screen card says **In use by another program**. The app keeps trying by itself.
+  Screen card has an amber exclamation mark. The app keeps trying by itself.
 
 ## The window
 
@@ -38,6 +38,8 @@ The row at the bottom lists every action with its button. Press the button, or t
 - **⧉** (View) exits the app. While the screen is connected, it asks for a second press.
 - **☰** (Menu) opens the information of the pane that shows. The **information icon** at the pane's top right does
   the same by touch.
+
+The app uses symbols where it can, with the words behind **Info**. See [The symbols](../portal.md#the-symbols).
 
 The app looks for the screen as soon as it opens. The first time it finds it, it restarts the screen once, so the
 screen starts clean. A picture that was cut off before would otherwise shift everything after it.
@@ -115,7 +117,7 @@ The weather comes from [Open-Meteo](https://open-meteo.com/), which is free and 
 
 **No weather** forgets the place.
 
-Sometimes Open-Meteo is too busy to answer (error 503), or the app cannot reach it. The Weather card then says so,
+Sometimes Open-Meteo is too busy to answer (error 503), or the app cannot reach it. The Weather card's **☰ Info** then says so,
 and the app asks again 30 minutes later. Until then the tile keeps its last weather. When it has none yet, it says
 **unavailable now**.
 

@@ -44,7 +44,9 @@ The row at the bottom lists every action with its button. Press the button, or t
 - **☰** (Menu) opens the information of the pane that shows. The **information icon** at the pane's top right does
   the same by touch.
 
-No button is grayed out. When a button cannot do its job now, press it and the pane's status line says why. The app
+The app uses symbols where it can, with the words behind **Info**. See [The symbols](../portal.md#the-symbols).
+
+No button is grayed out. When a button cannot do its job now, press it and a box says why. The app
 searches only when you press **X**.
 
 ## Consoles
@@ -98,12 +100,12 @@ then lists the handheld under Link Device (PS5) or Add Device (PS4).
 The pane lists the consoles the handheld is registered with. Each shows its name, its model, its state at the last
 search and whether it is in Steam.
 
-The line under the heading tells more about the console with the focus. It shows its model, its Remote Play version
+**☰ Info** tells more about the console with the focus. It shows its model, its Remote Play version
 and what runs on it. For a PS4 it also shows the system software. A PS4 Pro shows as one after you played it once.
 
 - **A Play** plays the console full screen. When the console rests, the app wakes it first, which takes about 20
-  seconds. When it answers at another address, the app searches for it. The screen says what happens until the
-  picture comes.
+  seconds. When it answers at another address, the app searches for it. Two arrows turn on
+  the screen until the picture comes, with the buttons that end the stream.
 - **X Its page** opens the console's page.
 
 ### Playing

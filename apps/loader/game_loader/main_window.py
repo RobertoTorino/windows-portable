@@ -26,15 +26,15 @@ from PyQt6.QtCore import QObject, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QGuiApplication
 from PyQt6.QtWidgets import QGridLayout, QHBoxLayout, QStackedWidget, QVBoxLayout, QWidget
 
-from bc250_core import applog, chip, instance, keep, play, power
+from bc250_core import applog, chip, glyphs, instance, keep, play, power
 from bc250_core.gamepad import Gamepad
 from bc250_core.platform import private, suite_data
-from bc250_core.portable import (DIM, INFO, MENU, VIEW, InfoPill, Legend, PortableHeader, PortableWindow, Tabs,
-                                 allow_foreground, px, status_clock)
+from bc250_core.portable import (DIM, INFO, MENU, VIEW, EmptyPage, InfoPill, Legend, PageMarker, PortableHeader,
+                                 PortableWindow, Status, StatusLine, Tabs, allow_foreground, px, status_clock)
 
-from . import APP_ID, APP_NAME, SUITE, __version__, glyphs, shelf, watch
+from . import APP_ID, APP_NAME, SUITE, __version__, shelf, watch
 from .engines import Engine, Game, make_all
-from .widgets import NEW, DetailsPane, EmptyPage, EmulatorCard, GameTile, PageMarker, Status, StatusLine, Strip
+from .widgets import NEW, DetailsPane, EmulatorCard, GameTile, Strip
 
 STATUS_MS = 2000                # the header: the chip, the clock and the battery, as the portal
 PROGRESS_MS = 500               # the megabytes of a download

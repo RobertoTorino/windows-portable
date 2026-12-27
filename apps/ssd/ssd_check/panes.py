@@ -12,7 +12,7 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QWidget
 
-from bc250_core.portable import AMBER, BODY, DIM, TEXT, InfoPill, Pane, px, text_label
+from bc250_core.portable import BODY, DIM, TEXT, InfoPill, Pane, PaneStatus, Words, px, text_label
 
 ABOUT = (
     "• Health: how much of its rated life the drive has left, by its own count. An NVMe drive reports how much it "
@@ -68,10 +68,9 @@ class DrivePane(Pane):
         grid.setColumnStretch(3, 1)
         self.column.addLayout(grid)
         self.column.addSpacing(px(10))
-        self.note = text_label("", BODY + 1, color=DIM, wrap=True)
-        self.column.addWidget(self.note)
+        self.note = Words(self.info)                    # what the values mean for this drive
         self.column.addStretch()
-        self.status = text_label("", BODY + 1, QFont.Weight.DemiBold, AMBER, wrap=True)
+        self.status = PaneStatus(self.info)
         self.column.addWidget(self.status)
 
     def set_value(self, name: str, text: str, color: str = TEXT) -> None:

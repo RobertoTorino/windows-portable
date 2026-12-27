@@ -12,7 +12,8 @@ from PyQt6.QtCore import QEvent, QObject, Qt, pyqtSignal
 from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QScrollArea, QScroller, QVBoxLayout, QWidget
 
-from bc250_core.portable import (AMBER, BODY, DIM, ROW_HEIGHT, InfoPill, Pane, Row, px, text_label)
+from bc250_core import glyphs
+from bc250_core.portable import BODY, DIM, ROW_HEIGHT, EmptyPage, InfoPill, Pane, PaneStatus, Row, Words, px, text_label
 
 ROW = ROW_HEIGHT
 
@@ -68,6 +69,11 @@ class ListArea(QScrollArea):
         self.column = QVBoxLayout(self.inner)
         self.column.setContentsMargins(0, 0, px(4), 0)
         self.column.setSpacing(px(6))
+        self.blank = EmptyPage(side=110)                # what an empty list shows, once set_blank() gave it a symbol
+        self.blank.hide()
+        self.has_blank = False
+        self.column.addStretch()
+        self.column.addWidget(self.blank)
         self.column.addStretch()
         self.setWidget(self.inner)
         QScroller.grabGesture(self.viewport(), QScroller.ScrollerGestureType.LeftMouseButtonGesture)  # a finger drags
@@ -96,6 +102,13 @@ class ListArea(QScrollArea):
             pill.removeEventFilter(self)
             pill.hide()
             pill.deleteLater()
+        self.blank.setVisible(self.has_blank and not self.pills)
+
+    def set_blank(self, glyph: glyphs.Glyph) -> None:
+        """The large symbol of the list while it is empty. The words are behind the pane's Info."""
+        self.has_blank = True
+        self.blank.symbol.set(glyph, DIM)
+        self.blank.setVisible(not self.pills)
 
     def eventFilter(self, obj, event) -> bool:
         if event.type() == QEvent.Type.FocusIn and obj in self._keys:
@@ -111,7 +124,7 @@ class ListArea(QScrollArea):
 
 
 class ListPane(Pane):
-    """A heading with the information icon, a line under it, a ListArea and the status line."""
+    """A heading with the information icon, a ListArea and the status line."""
 
     def __init__(self, title: str, info: str, parent: QWidget | None = None):
         super().__init__(parent)
@@ -121,12 +134,12 @@ class ListPane(Pane):
         self.info = InfoPill(title, info)
         heading.addWidget(self.info, 0, Qt.AlignmentFlag.AlignTop)
         self.column.addLayout(heading)
-        self.summary = text_label("", BODY + 1, color=DIM, wrap=True)
-        self.column.addWidget(self.summary)
+        self.summary = Words(self.info)
+        self.column.addWidget(self.summary.short)
         self.column.addSpacing(px(8))
         self.list = ListArea()
         self.column.addWidget(self.list, 1)
-        self.status = text_label("", BODY + 1, QFont.Weight.DemiBold, AMBER, wrap=True)
+        self.status = PaneStatus(self.info)
         self.column.addWidget(self.status)
 
 
@@ -147,10 +160,10 @@ class WindowsPane(Pane):
         self.grid.setVerticalSpacing(px(4))
         self.column.addLayout(self.grid)
         self.column.addStretch()
-        self.status = text_label("", BODY + 1, QFont.Weight.DemiBold, AMBER, wrap=True)
+        self.status = PaneStatus(self.info)
         self.column.addWidget(self.status)
 
-    def fill(self, rows: Sequence[tuple[str, str]], status: str) -> None:
+    def fill(self, rows: Sequence[tuple[str, str]], glyph: glyphs.Glyph, status: str) -> None:
         while self.grid.count():
             item = self.grid.takeAt(0)
             widget = item.widget()
@@ -163,4 +176,4 @@ class WindowsPane(Pane):
             shown.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignTop)
             self.grid.addWidget(shown, r, 1)
         self.grid.setColumnStretch(1, 1)
-        self.status.setText(status)
+        self.status.show_as(glyph, status)

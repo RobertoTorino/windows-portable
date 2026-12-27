@@ -12,7 +12,7 @@ from pathlib import Path
 from PyQt6.QtCore import QObject, QTimer, pyqtSignal
 from PyQt6.QtWidgets import QHBoxLayout, QStackedWidget, QVBoxLayout, QWidget
 
-from bc250_core import applog, power
+from bc250_core import applog, glyphs, power
 from bc250_core.gamepad import Gamepad
 from bc250_core.platform import private
 from bc250_core.portable import DIM, DOT, Card, Legend, Pane, PortableHeader, PortableWindow, px, status_clock
@@ -74,9 +74,11 @@ class MainWindow(PortableWindow):
         cards = QVBoxLayout(column)
         cards.setContentsMargins(0, 0, 0, 0)
         cards.setSpacing(px(12))
-        self.windows_card = Card("Windows", CHECKING)
-        self.tools_card = Card("Tools", CHECKING)
-        self.apps_card = Card("Apps", CHECKING)
+        self.windows_card = Card("Windows", glyph=glyphs.windows)
+        self.tools_card = Card("Tools", glyph=glyphs.tools)
+        self.apps_card = Card("Apps", glyph=glyphs.apps)
+        for card in (self.windows_card, self.tools_card, self.apps_card):
+            card.set_status(glyphs.refresh, "", CHECKING, busy=True)
         for card in (self.windows_card, self.tools_card, self.apps_card):
             card.setFixedHeight(px(CARD_HEIGHT))
             cards.addWidget(card)
@@ -86,7 +88,9 @@ class MainWindow(PortableWindow):
         self.panes = QStackedWidget()
         self.windows_pane = WindowsPane()
         self.tools_pane = ListPane("Tools", tools_info())
+        self.tools_pane.list.set_blank(glyphs.tools)
         self.apps_pane = ListPane("Apps", APPS_INFO)
+        self.apps_pane.list.set_blank(glyphs.apps)
         for pane in (self.windows_pane, self.tools_pane, self.apps_pane):
             self.panes.addWidget(pane)
         self.cards: dict[Pane, Card] = {self.windows_pane: self.windows_card, self.tools_pane: self.tools_card,
@@ -130,16 +134,16 @@ class MainWindow(PortableWindow):
         if not self.worker.run():
             return
         for card in self.cards.values():
-            card.set_text(CHECKING)
-        self.windows_pane.status.setText(CHECKING)
+            card.set_status(glyphs.refresh, "", CHECKING, busy=True)
+        self.windows_pane.status.busy(CHECKING)
         self.update_legend()
 
     def _checked(self, result: object) -> None:
         if isinstance(result, Exception):
             self.log.error(f"The checks failed: {result}")
             for card in self.cards.values():
-                card.set_text("The check failed", DOT)
-            self.windows_pane.status.setText(f"The check failed: {result}")
+                card.set_status(glyphs.warn, "", "The check failed", DOT)
+            self.windows_pane.status.problem(f"The check failed: {result}")
             self.update_legend()
             return
         self.report = result
@@ -155,12 +159,16 @@ class MainWindow(PortableWindow):
             return
         windows = report.windows
         status = windows.status()
-        self.windows_card.set_text(status, DOT if status in ATTENTION else DIM)
+        late = status in ATTENTION
+        self.windows_card.set_status(glyphs.refresh if late else glyphs.check, windows.version, status,
+                                     DOT if late else DIM)
         rows = [("Windows", windows.name), ("Version", windows.version or "unknown"),
                 ("Build", windows.build or "unknown"),
                 ("Waiting for a restart", "yes: an update takes effect then" if windows.restart else "no"),
                 ("Newest update installed", windows.last_update or "not known")]
-        self.windows_pane.fill(rows, {
+        glyph = {"Restart to update": glyphs.refresh, "Update late": glyphs.refresh,
+                 "Unknown": glyphs.warn}.get(status, glyphs.check)
+        self.windows_pane.fill(rows, glyph, {
             "Restart to update": "An update waits for a restart. Restart the handheld to finish it.",
             "Update late": f"The newest update Windows installed is more than {checks.UPDATE_DAYS} days old. Open "
                            "Settings, Windows Update.",
@@ -168,22 +176,24 @@ class MainWindow(PortableWindow):
         }.get(status, "Windows is up to date, as far as Windows Update says."))
 
         missing = [s for s in report.tools if s.status in ("Missing", "Unsupported build")]
-        self.tools_card.set_text(f"{len(missing)} missing: {', '.join(s.tool.name for s in missing)}" if missing
-                                 else "All there", DOT if missing else DIM)
+        self.tools_card.set_status(glyphs.warn if missing else glyphs.check, str(len(missing)) if missing else "",
+                                   f"{len(missing)} missing: {', '.join(s.tool.name for s in missing)}" if missing
+                                   else "All there", DOT if missing else DIM)
         self.tools_pane.summary.setText("What the installed apps need on this handheld besides themselves." +
                                         (f" Not there: {', '.join(s.tool.name for s in missing)}." if missing else ""))
         self.tools_pane.list.set_items([(s.tool.key, f"{s.tool.name}: {s.status}") for s in report.tools])
-        self.tools_pane.status.setText("")
+        self.tools_pane.status.clear()
 
         updates = [s for s in report.apps if s.status == "Update in the portal"]
         installed = [s for s in report.apps if s.status != "Not installed"]
-        self.apps_card.set_text(f"{len(updates)} to update in the portal" if updates else
-                                f"{len(installed)} installed, up to date", DOT if updates else DIM)
+        self.apps_card.set_status(glyphs.refresh if updates else glyphs.check, str(len(updates or installed)),
+                                  f"{len(updates)} to update in the portal" if updates else
+                                  f"{len(installed)} installed, up to date", DOT if updates else DIM)
         self.apps_pane.summary.setText(
             "The installed apps against the portal's versions." if report.manifest is not None else
             "The portal is not installed, so there is no list of the suite's apps to compare with.")
         self.apps_pane.list.set_items([(s.app.key, f"{s.app.name}: {self.app_text(s)}") for s in report.apps])
-        self.apps_pane.status.setText("")
+        self.apps_pane.status.clear()
 
     @staticmethod
     def app_text(state: checks.AppState) -> str:
@@ -204,13 +214,15 @@ class MainWindow(PortableWindow):
         text += f" {'Found' if state.found.ok else 'Not found'}: {private(where)}."
         if state.status in ("Missing", "Not installed", "Unsupported build"):
             text += f" {state.tool.advice}"
-        self.tools_pane.status.setText(text)
+        (self.tools_pane.status.done if state.found.ok else self.tools_pane.status.warn)(text)
 
     def app_picked(self, key: str) -> None:
         state = next((s for s in (self.report.apps if self.report else []) if s.app.key == key), None)
         if state is None:
             return
-        self.apps_pane.status.setText({
+        glyph = {"Update in the portal": glyphs.refresh, "Up to date": glyphs.check,
+                 "Version unknown": glyphs.warn}.get(state.status, glyphs.save)
+        self.apps_pane.status.show_as(glyph, {
             "Update in the portal": f"{state.app.name} {state.installed} is installed; the portal brings "
                                     f"{state.app.version}: its Y button updates it.",
             "Up to date": f"{state.app.name} {state.installed} is installed, the version the portal brings.",

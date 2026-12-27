@@ -22,8 +22,9 @@ from PyQt6.QtCore import QEvent, QObject, QPointF, QRectF, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPen, QPixmap
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QScrollArea, QScroller, QVBoxLayout, QWidget
 
-from bc250_core.portable import (AMBER, BODY, DIM, PILL, ROW_HEIGHT, InfoPill, Pane, Row, TextView, font, px,
-                                 text_label)
+from bc250_core import glyphs
+from bc250_core.portable import (BODY, DIM, PILL, ROW_HEIGHT, EmptyPage, InfoPill, Pane, PaneStatus, Row, TextView,
+                                 Words, font, px, text_label)
 
 from . import history, news, regions, versions
 from .scores import TOP, Score, ScoreStore, Trophy
@@ -178,6 +179,11 @@ class ListArea(QScrollArea):
         self.column = QVBoxLayout(self.inner)
         self.column.setContentsMargins(0, 0, px(4), 0)
         self.column.setSpacing(px(6))
+        self.blank = EmptyPage(side=110)                # what an empty list shows, once set_blank() gave it a symbol
+        self.blank.hide()
+        self.has_blank = False
+        self.column.addStretch()
+        self.column.addWidget(self.blank)
         self.column.addStretch()
         self.setWidget(self.inner)
         QScroller.grabGesture(self.viewport(), QScroller.ScrollerGestureType.LeftMouseButtonGesture)  # a finger drags
@@ -206,6 +212,13 @@ class ListArea(QScrollArea):
             pill.removeEventFilter(self)
             pill.hide()
             pill.deleteLater()
+        self.blank.setVisible(self.has_blank and not self.pills)
+
+    def set_blank(self, glyph: glyphs.Glyph) -> None:
+        """The large symbol of the list while it is empty. The words are behind the pane's Info."""
+        self.has_blank = True
+        self.blank.symbol.set(glyph, DIM)
+        self.blank.setVisible(not self.pills)
 
     def eventFilter(self, obj, event) -> bool:
         if event.type() == QEvent.Type.FocusIn and obj in self._keys:
@@ -237,7 +250,7 @@ def elided(text: str, width: int = ROW_TEXT) -> str:
 # --- The panes --------------------------------------------------------------------------------------------------
 
 class FeaturePane(Pane):
-    """A feature's page: its title with the information icon at the top right, a line under it, what the feature
+    """A feature's page: its title with the information icon at the top right, what the feature
     shows (body, filled by the subclass) and the status line."""
 
     def __init__(self, title: str, info: str, parent: QWidget | None = None):
@@ -250,13 +263,13 @@ class FeaturePane(Pane):
         self.info = InfoPill(title, info)
         heading.addWidget(self.info, 0, Qt.AlignmentFlag.AlignTop)
         self.column.addLayout(heading)
-        self.summary = text_label("", BODY + 1, color=DIM, wrap=True)
-        self.column.addWidget(self.summary)
+        self.summary = Words(self.info)
+        self.column.addWidget(self.summary.short)
         self.column.addSpacing(px(8))
         self.body = QVBoxLayout()
         self.body.setSpacing(px(8))
         self.column.addLayout(self.body, 1)
-        self.status = text_label("", BODY + 1, QFont.Weight.DemiBold, AMBER, wrap=True)
+        self.status = PaneStatus(self.info)
         self.column.addWidget(self.status)
 
     def first_focus(self) -> QWidget | None:
@@ -407,7 +420,7 @@ class VersionsPane(SplitPane):
             series = versions.load_page(page, self.folder) if self.folder is not None else versions.load_page(page)
             self.cache[file] = series_text(page, series)
         self.show_text(self.cache[file])
-        self.status.setText("")
+        self.status.clear()
 
 
 # --- Region Codes Explained -------------------------------------------------------------------------------------
@@ -514,7 +527,8 @@ def scores_summary(store: ScoreStore) -> str:
 
 
 class ScoresPane(FeaturePane):
-    """The top ten on the left, the trophies (newest first) on the right; a list with nothing in it says why."""
+    """The top ten on the left, the trophies (newest first) on the right; an empty list shows a symbol,
+    and Info says why."""
 
     def __init__(self, parent: QWidget | None = None):
         super().__init__("Scores & Trophies", SCORES_INFO, parent)
@@ -522,16 +536,13 @@ class ScoresPane(FeaturePane):
         row.setSpacing(px(16))
         self.top = ListArea()
         self.trophies = ListArea()
-        self.top_empty = text_label("No scores yet. Play a round of the quiz. Every finished round of a saved game "
-                                    "is listed here.", BODY + 1, color=DIM, wrap=True)
-        self.trophies_empty = text_label("No trophies yet. A complete round with every answer right earns one.",
-                                         BODY + 1, color=DIM, wrap=True)
-        for title, area, empty in ((f"Top {TOP}", self.top, self.top_empty),
-                                   ("Trophies", self.trophies, self.trophies_empty)):
+        self.top.set_blank(glyphs.log)
+        self.trophies.set_blank(glyphs.record)
+        self.empty = Words(self.info)                   # what an empty list says
+        for title, area in ((f"Top {TOP}", self.top), ("Trophies", self.trophies)):
             column = QVBoxLayout()
             column.setSpacing(px(6))
             column.addWidget(text_label(title, 18, QFont.Weight.Bold))
-            column.addWidget(empty)
             column.addWidget(area, 1)
             row.addLayout(column, 1)
         self.body.addLayout(row, 1)
@@ -544,8 +555,10 @@ class ScoresPane(FeaturePane):
         top = store.top()
         self.top.set_items([(str(n), score_text(n, s)) for n, s in enumerate(top, 1)])
         self.trophies.set_items([(str(n), trophy_text(t)) for n, t in enumerate(reversed(store.trophies))])
-        self.top_empty.setVisible(not top)
-        self.trophies_empty.setVisible(not store.trophies)
+        self.empty.setText(" ".join((*(() if top else ("No scores yet. Play a round of the quiz. Every finished round "
+                                                       "of a saved game is listed here.",)),
+                                     *(() if store.trophies else ("No trophies yet. A complete round with every "
+                                                                  "answer right earns one.",)))))
 
 
 # --- The front page's pane --------------------------------------------------------------------------------------
@@ -562,10 +575,9 @@ class FrontPane(Pane):
         self.info = InfoPill("DatStation", info)
         heading.addWidget(self.info, 0, Qt.AlignmentFlag.AlignTop)
         self.column.addLayout(heading)
-        self.text = text_label("", BODY + 1, color=DIM, wrap=True)
-        self.column.addWidget(self.text)
+        self.text = Words(self.info)                    # what the focused feature opens
         self.column.addStretch()
-        self.status = text_label("", BODY + 1, QFont.Weight.DemiBold, AMBER, wrap=True)
+        self.status = PaneStatus(self.info)
         self.column.addWidget(self.status)
 
     def show_feature(self, feature: Feature) -> None:

@@ -40,15 +40,17 @@ The row at the bottom lists every action with its button. Press the button, or t
 - **☰** (Menu) opens the information of the pane that shows. The **information icon** at the pane's top right does
   the same by touch.
 
+The app uses symbols where it can, with the words behind **Info**. See [The symbols](../portal.md#the-symbols).
+
 Nothing is read before you press **A**.
 
 ## BIOS file
 
 **A This device's BIOS** reads the BIOS your device runs. It takes the copy that Windows keeps in its driver store,
-so it needs no download and no administrator. The app picks the copy of the version that runs. The card then says
-**This device's BIOS** with its version.
+so it needs no download and no administrator. The app picks the copy of the version that runs. The card then
+shows a check with its version.
 
-Sometimes Windows keeps no copy, and the pane says so. The maker then does not deliver its BIOS through Windows
+Sometimes Windows keeps no copy, and a box says so. The maker then does not deliver its BIOS through Windows
 Update, or the BIOS was installed another way.
 
 **X Pick a file** opens the file browser, with your usual folders and every drive. **A** opens a folder or takes the
@@ -62,7 +64,7 @@ The app reads the file in a few seconds. It then shows:
 - How many menus the BIOS hides
 - Its SHA-256, the file's checksum
 
-A file for another chip, such as a controller or a drive, has no setup screens. The app then says so.
+A file for another chip, such as a controller or a drive, has no setup screens. A box then says so.
 
 ## Setup screens
 
@@ -76,9 +78,8 @@ After them come the pages that other parts of the BIOS add, such as AMD Overcloc
   options and where the BIOS stores it, such as `AmdSetup + 0x25F, 4 bytes`.
 - **Y Show hidden** also lists what the BIOS does not show, dimmed and in italics. **Y Hide hidden** hides it again.
 
-Each line shows the value of its setting. The line under the list says where the value comes from, and what the
-default is. The value comes from this device, from the file or from the default. That line is at most two lines
-long, and **☰** shows the rest.
+Each line shows the value of its setting. **☰ Info** says where the value of the line with the focus comes from, and what
+the default is. The value comes from this device, from the file or from the default.
 
 A setting or menu is hidden for one of three reasons:
 
@@ -93,9 +94,9 @@ The BIOS names some lines only while it runs, such as a boot device in **Boot Ov
 file. A link then shows the name of the menu it opens. Any other line without a name is left out.
 
 **!!!! PCI Resource ERROR !!!!** is AMI's page for a start that runs out of PCI resources. Every BIOS file holds it,
-and the BIOS shows it only in that case. It is not an error on your device. The line under its title says so.
+and the BIOS shows it only in that case. It is not an error on your device. **☰ Info** says so.
 
-You cannot change anything. **A** on a setting says so.
+You cannot change anything.
 
 ## This device
 
@@ -103,10 +104,10 @@ You cannot change anything. **A** on a setting says so.
 its date and its maker. It also says whether the BIOS file is that version. This needs no administrator.
 
 On an ASUS device, the app also asks ASUS's support site for the newest BIOS. The pane shows the newest version with
-its date. The card says one of these:
+its date. The card shows one of these:
 
-- **BIOS RC73XA.319, up to date**
-- **BIOS RC73XA.317: 319 is out**, when a newer one is there
+- A check with your version, when it is up to date
+- Two amber arrows with the newer version, when one is out
 
 Only the model at the start of the BIOS version, such as `RC73XA`, goes to the site. Without internet, or on another
 maker's device, the pane says that the newest version is not known.
@@ -122,7 +123,7 @@ read, and how many the BIOS kept.
 The app never reads a variable that may hold personal data, such as Wi-Fi networks, boot entries, keys and
 passwords. The log only counts the values and never holds them.
 
-When the file is another version than your device's BIOS, the pane says so. Another version may keep a setting in
+When the file is another version than your device's BIOS, the card has an amber exclamation mark. Another version may keep a setting in
 another place, so a value may be wrong. Take the file of the version your device runs.
 
 ## Install it on its own

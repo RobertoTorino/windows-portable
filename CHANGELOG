@@ -1,3 +1,17 @@
+Changelog: 27-12-2026 08:36:44
+
+Added. Nexus Dependencies (dev/deps), with its tile in Nexus Dashboard. It shows what the suite needs, what is missing and
+what has a newer version.
+Added. tools/move_pin.py puts the pin of an emulator or of FFmpeg on its newest build. tools/move_requirement.py raises the
+cap of a Python package. Both write the CHANGELOG of the app, and Nexus Dependencies has a button for each.
+
+Changelog: 27-12-2026 07:32:25
+
+Added. The portal and all apps use symbols in place of sentences, with the words behind Info. The symbols are in one file,
+core/bc250_core/glyphs.py. DESIGN.md has the rule, and tools/new_app.py makes a new app that follows it.
+Added. The wiki explains the symbols on the page of the portal. The chapters of the apps link to it.
+Fixed. Every row of a list on the website fits one line (dev/website).
+
 Changelog: 26-12-2026 19:52:55
 
 Added. Game Loader and the Nexus apps have new icons. An app can now have an icon of its own: a folder icons/<key>/ goes

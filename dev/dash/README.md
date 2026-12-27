@@ -7,7 +7,7 @@
 # Nexus Dashboard
 
 One door to the tools for working on the suite. The Development tab starts [Nexus Release Tool](../nrt),
-[Nexus Installer Tests](../itests), [Nexus Sound Lab](../sounds), [Nexus Text Check](../textcheck) and
+[Nexus Dependencies](../deps), [Nexus Installer Tests](../itests), [Nexus Sound Lab](../sounds), [Nexus Text Check](../textcheck) and
 [Nexus Website](../website). It also opens the portal's and the apps' video tours and
 the category icons. The Test local apps tab starts the portal, the apps and the wiki as they are in this checkout. A Nexus
 app: it runs from the checkout it lives in and has no releases of its own.

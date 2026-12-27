@@ -17,7 +17,9 @@ from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QScrollArea, QScroller, QStackedWidget, QVBoxLayout, \
     QWidget
 
-from bc250_core.portable import AMBER, BODY, DIM, ROW_HEIGHT, InfoPill, Pane, Row, Tabs, TextView, px, text_label
+from bc250_core import glyphs
+from bc250_core.portable import (BODY, DIM, ROW_HEIGHT, EmptyPage, InfoPill, Pane, PaneStatus, Row, Tabs, TextView,
+                                 Words, px, text_label)
 
 from . import HELIXSR_URL, OPTISCALER_URL
 from .acquire import DLSS_DLL, FALLBACK_VERSION, SUPPORTED_MAJOR
@@ -143,6 +145,11 @@ class ListArea(QScrollArea):
         self.column = QVBoxLayout(self.inner)
         self.column.setContentsMargins(0, 0, px(4), 0)
         self.column.setSpacing(px(6))
+        self.blank = EmptyPage(side=110)                # what an empty list shows, once set_blank() gave it a symbol
+        self.blank.hide()
+        self.has_blank = False
+        self.column.addStretch()
+        self.column.addWidget(self.blank)
         self.column.addStretch()
         self.setWidget(self.inner)
         QScroller.grabGesture(self.viewport(), QScroller.ScrollerGestureType.LeftMouseButtonGesture)  # a finger drags
@@ -173,6 +180,13 @@ class ListArea(QScrollArea):
             pill.removeEventFilter(self)
             pill.hide()
             pill.deleteLater()
+        self.blank.setVisible(self.has_blank and not self.pills)
+
+    def set_blank(self, glyph: glyphs.Glyph) -> None:
+        """The large symbol of the list while it is empty. The words are behind the pane's Info."""
+        self.has_blank = True
+        self.blank.symbol.set(glyph, DIM)
+        self.blank.setVisible(not self.pills)
 
     def eventFilter(self, obj, event) -> bool:
         if event.type() == QEvent.Type.FocusIn and obj in self._keys:
@@ -199,19 +213,19 @@ def heading_row(title: str, info_title: str, info: str) -> tuple[QHBoxLayout, QW
 
 
 class ListPane(Pane):
-    """A heading with the information icon, a line under it, a ListArea and the status line. Its actions are on
+    """A heading with the information icon, a ListArea and the status line. Its actions are on
     controller buttons, in the legend at the bottom of the window (owner, 29-10-2026), so it has no pills."""
 
     def __init__(self, title: str, info_title: str, info: str, parent: QWidget | None = None):
         super().__init__(parent)
         heading, self.heading, self.info = heading_row(title, info_title, info)
         self.column.addLayout(heading)
-        self.summary = text_label("", BODY + 1, color=DIM, wrap=True)
-        self.column.addWidget(self.summary)
+        self.summary = Words(self.info)
+        self.column.addWidget(self.summary.short)
         self.column.addSpacing(px(8))
         self.list = ListArea()
         self.column.addWidget(self.list, 1)
-        self.status = text_label("", BODY + 1, QFont.Weight.DemiBold, AMBER, wrap=True)
+        self.status = PaneStatus(self.info)
         self.column.addWidget(self.status)
 
 
@@ -249,7 +263,7 @@ class HelixPane(Pane):
         self.lines.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.lines.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.column.addWidget(self.lines, 1)
-        self.status = text_label("", BODY + 1, QFont.Weight.DemiBold, AMBER, wrap=True)
+        self.status = PaneStatus(self.info)
         self.column.addWidget(self.status)
 
     def fill(self, rows: Sequence[tuple[str, str]], lines: Sequence[str]) -> None:
@@ -336,7 +350,7 @@ class SettingsPane(Pane):
             rows.addStretch()
             self.pages.addWidget(page)
         self.column.addWidget(self.pages, 1)
-        self.status = text_label("", BODY + 1, QFont.Weight.DemiBold, AMBER, wrap=True)
+        self.status = PaneStatus(self.info)
         self.column.addWidget(self.status)
         self.tabs.changed.connect(self.show_tab)
 

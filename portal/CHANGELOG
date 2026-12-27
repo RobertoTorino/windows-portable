@@ -1,3 +1,12 @@
+Changelog: 27-12-2026 07:32:25
+
+Added. The portal uses symbols in place of sentences. A tile shows an arrow into a tray, a check with the version, or two
+arrows with the newer version. The line under the tiles shows the app's name and the same symbol.
+Added. The words are behind Info, now also on the Details and the Location page. When something does not work, a box says why.
+Added. A newer portal shows as two arrows with its version, on the banner and in the intro. The header no longer repeats it.
+Added. The pages of a tab are dots, the installed count is a check with 2/12, and the active performance mode has a check.
+Added. A message about Steam, the XBOX app or the screens now also shows while the Settings page is open.
+
 Changelog: 27-12-2026 06:06:19
 
 Release 11.2.0. Pins wp-loader-v0.7.0.

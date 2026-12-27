@@ -1,0 +1,8 @@
+Changelog: 27-12-2026 08:36:44
+
+Added. Nexus Dependencies, taken over from bc250-windows. It shows what the suite needs on this PC, what is missing and
+what has a newer version: winget, Rust and the venv, the emulators of Game Loader, the other pins, the Python packages
+with their known vulnerabilities, and the programs.
+Added. The window uses symbols, with the words behind Info.
+Added. Fix installs and updates after a question with every command. A pin button puts a newer version into the checkout.
+Added. An hourly check that shows a notification when something needs you.

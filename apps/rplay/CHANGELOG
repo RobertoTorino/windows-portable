@@ -1,3 +1,10 @@
+Changelog: 27-12-2026 07:32:25
+
+Added. The window uses symbols in place of sentences. A card and the line of a pane show a symbol with at most a name or a
+number, and two arrows turn while the app is at work. The words are behind Info (Menu).
+Added. When a button cannot do its job, a box says why by itself. B closes it, and so does the next button you press.
+Added. While a stream starts, the screen shows two turning arrows and the buttons that end it.
+
 Changelog: 26-12-2026 18:22:23
 
 Release 1.1.3.

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The panes beside the cards, as the suite's apps have them (sFTP Tools' panes.py): a ListPane (a heading with the
-information icon, a line under it, a list that scrolls and the status line) for every card, which can show a long text
+information icon, a list that scrolls and the status line) for every card, which can show a long text
 in place of its list (show_text(): the log), the d-pad scrolling it, and the page with one text field (FieldPane) for
 the header's text and the weather's place. Preview is the picture the screen shows, beside the panes.
 
@@ -18,8 +18,9 @@ from PyQt6.QtGui import QFont, QImage, QPixmap
 from PyQt6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QLineEdit, QScrollArea, QScroller, QSizePolicy, QVBoxLayout,
                              QWidget)
 
-from bc250_core.portable import (AMBER, BODY, DIM, RAISED, ROW_HEIGHT, TEXT, InfoPill, Pane, Row, TextView, font, px,
-                                 text_label)
+from bc250_core import glyphs
+from bc250_core.portable import (BODY, DIM, RAISED, ROW_HEIGHT, TEXT, EmptyPage, InfoPill, Pane, PaneStatus, Row,
+                                 TextView, Words, font, px, text_label)
 
 
 class ListArea(QScrollArea):
@@ -41,6 +42,11 @@ class ListArea(QScrollArea):
         self.column = QVBoxLayout(self.inner)
         self.column.setContentsMargins(0, 0, px(4), 0)
         self.column.setSpacing(px(6))
+        self.blank = EmptyPage(side=110)                # what an empty list shows, once set_blank() gave it a symbol
+        self.blank.hide()
+        self.has_blank = False
+        self.column.addStretch()
+        self.column.addWidget(self.blank)
         self.column.addStretch()
         self.setWidget(self.inner)
         QScroller.grabGesture(self.viewport(), QScroller.ScrollerGestureType.LeftMouseButtonGesture)  # a finger drags
@@ -76,6 +82,13 @@ class ListArea(QScrollArea):
             pill.removeEventFilter(self)
             pill.hide()
             pill.deleteLater()
+        self.blank.setVisible(self.has_blank and not self.pills)
+
+    def set_blank(self, glyph: glyphs.Glyph) -> None:
+        """The large symbol of the list while it is empty. The words are behind the pane's Info."""
+        self.has_blank = True
+        self.blank.symbol.set(glyph, DIM)
+        self.blank.setVisible(not self.pills)
 
     def eventFilter(self, obj, event) -> bool:
         if event.type() == QEvent.Type.FocusIn and obj in self._keys:
@@ -100,7 +113,7 @@ class ListArea(QScrollArea):
 
 
 class _Page(Pane):
-    """A heading with the information icon, a line under it, the pane's body, a text view in its place while one is
+    """A heading with the information icon, the pane's body, a text view in its place while one is
     read (show_text) and the status line."""
 
     def __init__(self, title: str, info: str, parent: QWidget | None = None):
@@ -112,8 +125,8 @@ class _Page(Pane):
         self.info = InfoPill(title, info)
         heading.addWidget(self.info, 0, Qt.AlignmentFlag.AlignTop)
         self.column.addLayout(heading)
-        self.summary = text_label("", BODY + 1, color=DIM, wrap=True)
-        self.column.addWidget(self.summary)
+        self.summary = Words(self.info)
+        self.column.addWidget(self.summary.short)
         self.column.addSpacing(px(8))
         self.body = QWidget()
         self.body_column = QVBoxLayout(self.body)
@@ -122,7 +135,7 @@ class _Page(Pane):
         self.view = TextView()
         self.view.hide()
         self.column.addWidget(self.view, 1)
-        self.status = text_label("", BODY + 1, QFont.Weight.DemiBold, AMBER, wrap=True)
+        self.status = PaneStatus(self.info)
         self.column.addWidget(self.status)
         self.text_title = ""                            # what the view shows: "" while the body shows
 
@@ -152,7 +165,7 @@ class _Page(Pane):
 
 
 class ListPane(_Page):
-    """A heading with the information icon, a line under it, a ListArea and the status line."""
+    """A heading with the information icon, a ListArea and the status line."""
 
     def __init__(self, title: str, info: str, parent: QWidget | None = None):
         super().__init__(title, info, parent)
@@ -166,11 +179,14 @@ class FieldPane(Pane):
 
     def __init__(self, parent: QWidget | None = None):
         super().__init__(parent)
+        heading = QHBoxLayout()
         self.heading = text_label("", 24, QFont.Weight.ExtraBold)
-        self.column.addWidget(self.heading)
-        self.column.addSpacing(px(6))
-        self.text = text_label("", BODY + 1, color=DIM, wrap=True)
-        self.column.addWidget(self.text)
+        heading.addWidget(self.heading)
+        heading.addStretch()
+        self.info = InfoPill("", "")
+        heading.addWidget(self.info, 0, Qt.AlignmentFlag.AlignTop)
+        self.column.addLayout(heading)
+        self.text = Words(self.info)                    # what the field is for
         self.column.addSpacing(px(12))
         self.field = QLineEdit()
         self.field.setFont(font(BODY + 2))
@@ -179,7 +195,7 @@ class FieldPane(Pane):
                                  f"border-radius: {px(10)}px; padding: 0 {px(12)}px; }}")
         self.column.addWidget(self.field)
         self.column.addStretch()
-        self.status = text_label("", BODY + 1, QFont.Weight.DemiBold, AMBER, wrap=True)
+        self.status = PaneStatus(self.info)
         self.column.addWidget(self.status)
         self.key = ""                                   # which field it is (the window's name for it)
 
@@ -187,12 +203,13 @@ class FieldPane(Pane):
                   length: int = 32767) -> None:
         self.key = key
         self.heading.setText(title)
+        self.info.title = title
         self.text.setText(text)
         self.field.setEchoMode(QLineEdit.EchoMode.Password if hidden else QLineEdit.EchoMode.Normal)
         self.field.setPlaceholderText(placeholder)
         self.field.setMaxLength(length)
         self.field.setText(value)
-        self.status.setText("")
+        self.status.clear()
 
 
 class Preview(QLabel):

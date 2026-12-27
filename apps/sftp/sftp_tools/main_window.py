@@ -22,7 +22,7 @@ from PyQt6.QtCore import QObject, QSettings, QTimer, pyqtSignal
 from PyQt6.QtGui import QGuiApplication
 from PyQt6.QtWidgets import QApplication, QHBoxLayout, QStackedWidget, QVBoxLayout, QWidget
 
-from bc250_core import applog, browse, power
+from bc250_core import applog, browse, glyphs, power
 from bc250_core.gamepad import Gamepad
 from bc250_core.platform import private
 from bc250_core.portable import KEYBOARD, VIEW, Card, Legend, Pane, PortableHeader, PortableWindow, px, status_clock
@@ -201,12 +201,12 @@ class MainWindow(PortableWindow):
         cards = QVBoxLayout(column)
         cards.setContentsMargins(0, 0, 0, 0)
         cards.setSpacing(px(10))
-        self.connection_card = Card("Connection", "")
-        self.remote_card = Card("Server's files", "")
-        self.local_card = Card("This device", "")
-        self.transfers_card = Card("Transfers", "")
-        self.server_card = Card("SSH server", "")
-        self.settings_card = Card("Settings", "What a transfer does, and the log.")
+        self.connection_card = Card("Connection", glyph=glyphs.link)
+        self.remote_card = Card("Server's files", glyph=glyphs.folder)
+        self.local_card = Card("This device", glyph=glyphs.handheld)
+        self.transfers_card = Card("Transfers", glyph=glyphs.transfer)
+        self.server_card = Card("SSH server", glyph=glyphs.server)
+        self.settings_card = Card("Settings", glyph=glyphs.settings)
         for card in (self.connection_card, self.remote_card, self.local_card, self.transfers_card, self.server_card,
                      self.settings_card):
             card.setFixedHeight(px(CARD_HEIGHT))
@@ -217,8 +217,11 @@ class MainWindow(PortableWindow):
         self.panes = QStackedWidget()
         self.connection_pane = ListPane("Connection", CONNECTION_INFO)
         self.remote_pane = ListPane("Server's files", REMOTE_INFO)
+        self.remote_pane.list.set_blank(glyphs.server)
         self.local_pane = ListPane("This device", LOCAL_INFO)
+        self.local_pane.list.set_blank(glyphs.folder)
         self.transfers_pane = ListPane("Transfers", TRANSFERS_INFO)
+        self.transfers_pane.list.set_blank(glyphs.transfer)
         self.server_pane = InfoPane("SSH server", SERVER_INFO)
         self.settings_pane = ListPane("Settings", SETTINGS_INFO)
         self.field_pane = FieldPane()
@@ -309,7 +312,7 @@ class MainWindow(PortableWindow):
         """The list's first row, or the pane's card while the list is empty (its status says why)."""
         if not pane.list.focus(""):
             if pane is self.remote_pane and not self.is_connected():
-                pane.status.setText(NOT_CONNECTED)
+                pane.status.problem(NOT_CONNECTED)
             self.cards[pane].setFocus()
 
     def legend_items(self) -> list[tuple[str, str]]:
@@ -397,7 +400,8 @@ class MainWindow(PortableWindow):
             self.move_folder(pane, pane.list.focused(), "upload")
         elif pane is self.transfers_pane:
             cleared = self.queue.clear_finished()
-            pane.status.setText(f"{cleared} taken off the list." if cleared else "Nothing finished to take off.")
+            (pane.status.done if cleared else pane.status.warn)(f"{cleared} taken off the list." if cleared else
+                                                                "Nothing finished to take off.")
         elif pane is self.server_pane:
             self.server_step("stop" if self.sshd == "active" else "start")
 
@@ -410,7 +414,7 @@ class MainWindow(PortableWindow):
             if row.startswith("server:"):
                 self.forget(row)
             else:
-                pane.status.setText("The Y button forgets a server remembered under the fields. Put the focus on "
+                pane.status.problem("The Y button forgets a server remembered under the fields. Put the focus on "
                                     "it first.")
         elif pane is self.remote_pane:
             self.delete(pane, pane.list.focused(), remote=True)
@@ -437,7 +441,7 @@ class MainWindow(PortableWindow):
             self.update_legend()
         elif pane is self.remote_pane and self.can_go_back() and self.remote is not None:
             if self.worker.busy:
-                pane.status.setText("Still busy with the step before. One moment.")
+                pane.status.busy("Still busy with the step before. One moment.")
                 return
             came_from = self.remote.path
             if self.remote.back():
@@ -459,7 +463,7 @@ class MainWindow(PortableWindow):
             return True
         self.asked = what
         self.confirm_timer.start()
-        pane.status.setText(text)
+        pane.status.warn(text)
         self.update_legend()
         return False
 
@@ -468,9 +472,9 @@ class MainWindow(PortableWindow):
         if self.asked and not keep_status:
             pane = self.panes.currentWidget()
             if getattr(pane, "status", None) is not None and pane.status.text().startswith("Press "):
-                pane.status.setText("")
+                pane.status.clear()
         if self.close_asked and not keep_status and self.connection_pane.status.text().startswith("Press View"):
-            self.connection_pane.status.setText("")
+            self.connection_pane.status.clear()
         self.asked, self.close_asked = "", False
         self.update_legend()
 
@@ -480,10 +484,10 @@ class MainWindow(PortableWindow):
         """*work* off the window's thread, *text* on the pane's status line meanwhile; while another step runs, the
         status says so."""
         if self.worker.busy:
-            pane.status.setText("Still busy with the step before. One moment.")
+            pane.status.busy("Still busy with the step before. One moment.")
             return False
         self.job = job
-        pane.status.setText(text)
+        pane.status.busy(text)
         self.worker.start(work)
         return True
 
@@ -495,7 +499,7 @@ class MainWindow(PortableWindow):
             self.listed(result)
         elif job == "delete":
             pane, said = result
-            pane.status.setText(said)
+            pane.status.done(said)
             self.log.info(said)
             if pane is self.remote_pane:
                 self.list_remote()
@@ -503,13 +507,14 @@ class MainWindow(PortableWindow):
                 self.show_local()
         elif job == "server":
             self.sshd = result
-            self.server_pane.status.setText(f"sshd: {STATES.get(result, result or 'Not known')}.")
+            self.server_pane.status.done(f"sshd: {STATES.get(result, result or 'Not known')}.", STATES.get(result, ""))
             self.log.info(f"sshd's state read: {result or 'not known'}.")
             self.show_server()
         elif job == "config":
             self.server_pane.show_text("sshd_config", result or "The file is empty.")
-            self.server_pane.status.setText(f"{connection.SSHD_CONFIG_PATH}: the d-pad scrolls it, the B button goes "
-                                            "back.")
+            self.server_pane.status.show_as(glyphs.log,
+                                            f"{connection.SSHD_CONFIG_PATH}: the d-pad scrolls it, the B button goes "
+                                            "back.", connection.SSHD_CONFIG_PATH)
             self.update_legend()
         self.update_legend()
 
@@ -525,9 +530,9 @@ class MainWindow(PortableWindow):
             self.remote.path = self.remote_before         # stay where it was
         if self.client is not None and not self.is_connected():
             self.disconnect("The connection was lost.")
-            pane.status.setText(f"The connection was lost: {text}")
+            pane.status.problem(f"The connection was lost: {text}")
         else:
-            pane.status.setText(text)
+            pane.status.problem(text)
         self.log.error(f"{job.capitalize() or 'A step'} failed: {text}")
         self.update_legend()
 
@@ -543,10 +548,11 @@ class MainWindow(PortableWindow):
         rows += [(f"server:{n}", f"Saved: {saved.label}") for n, saved in enumerate(servers.servers(self.settings))]
         self.connection_pane.list.set_items(rows)
         if self.is_connected() and self.connected_to is not None:
-            self.connection_card.set_text(f"Connected: {self.connected_to.label}")
-            self.connection_pane.summary.setText(f"Connected to {self.connected_to.label}.")
+            self.connection_card.set_status(glyphs.check, self.connected_to.label,
+                                            f"Connected: {self.connected_to.label}")
+            self.connection_pane.summary.setText(f"Connected to {self.connected_to.label}.", self.connected_to.label)
         else:
-            self.connection_card.set_text("Not connected: X connects.")
+            self.connection_card.set_status(None, "", "Not connected: X connects.")
             self.connection_pane.summary.setText("The server to connect to. The X button connects.")
         self.update_legend()
 
@@ -568,14 +574,14 @@ class MainWindow(PortableWindow):
         elif key == "key":
             choices = ["", *(str(path) for path in folders.private_keys(self.user_home))]
             if len(choices) == 1:
-                pane.status.setText("No key in %USERPROFILE%\\.ssh, so the app uses the default keys and the SSH "
+                pane.status.problem("No key in %USERPROFILE%\\.ssh, so the app uses the default keys and the SSH "
                                     "agent. ssh-keygen -t ed25519 in a terminal makes a key.")
                 return
             at = choices.index(self.server.key) if self.server.key in choices else 0
             self.set_server(Server(self.server.host, self.server.port, self.server.user,
                                    choices[(at + 1) % len(choices)]))
-            pane.status.setText(f"Key: {self.key_name()}." + (" The password is its passphrase."
-                                                               if self.server.key else ""))
+            pane.status.done(f"Key: {self.key_name()}." + (" The password is its passphrase."
+                                                               if self.server.key else ""), self.key_name())
         elif key.startswith("server:"):
             saved = self.saved(key)
             if saved is None:
@@ -583,7 +589,7 @@ class MainWindow(PortableWindow):
             if not saved.same(self.server):
                 self.password = ""                      # another server's password is not carried over
             self.set_server(saved)
-            pane.status.setText(f"{saved.label} filled in: the X button connects.")
+            pane.status.done(f"{saved.label} filled in: the X button connects.", saved.label)
             pane.list.focus("host")
 
     def saved(self, row: str) -> Server | None:
@@ -607,7 +613,7 @@ class MainWindow(PortableWindow):
         if not self.ask(row, self.connection_pane, f"Press the Y button again to forget {saved.label}."):
             return
         servers.forget(self.settings, saved)
-        self.connection_pane.status.setText(f"{saved.label} is forgotten.")
+        self.connection_pane.status.done(f"{saved.label} is forgotten.", saved.label)
         self.show_connection()
         self.connection_pane.list.focus("key")
 
@@ -615,7 +621,7 @@ class MainWindow(PortableWindow):
         key = self.field_pane.key
         self.field_pane.field.clear()                   # a password is not left in the window
         self.show_pane(self.connection_pane)
-        self.connection_pane.status.setText(said)
+        self.connection_pane.status.done(said)
         self.connection_pane.list.focus(key)
 
     def keep_field(self) -> None:
@@ -630,7 +636,7 @@ class MainWindow(PortableWindow):
             except ValueError:
                 port = 0
             if not 1 <= port <= 65535:
-                self.field_pane.status.setText("The port is a number from 1 to 65535.")
+                self.field_pane.status.problem("The port is a number from 1 to 65535.")
                 return
             server = Server(server.host, port, server.user, server.key)
         elif key == "user":
@@ -648,15 +654,15 @@ class MainWindow(PortableWindow):
         text = QGuiApplication.clipboard().text()
         text = text if self.field_pane.key == "password" else text.strip()
         if not text:
-            self.field_pane.status.setText("The clipboard is empty. Copy the text on this device first.")
+            self.field_pane.status.problem("The clipboard is empty. Copy the text on this device first.")
             return
         self.field_pane.field.setText(text)
-        self.field_pane.status.setText("The text is in the field. The A button keeps it.")
+        self.field_pane.status.done("The text is in the field. The A button keeps it.")
 
     def connect_or_disconnect(self) -> None:
         pane = self.connection_pane
         if self.job == "connect":
-            pane.status.setText("Still connecting: a moment.")
+            pane.status.busy("Still connecting: a moment.")
             return
         if self.is_connected():
             moving = self.queue.busy or bool(self.queue.jobs_in(QUEUED))
@@ -664,22 +670,22 @@ class MainWindow(PortableWindow):
                                                            "stop."):
                 return
             self.disconnect()
-            pane.status.setText("Disconnected.")
+            pane.status.done("Disconnected.")
             return
         server, password = self.server, self.password
         if not server.host or not server.user:
-            pane.status.setText("Fill in the " + ("host" if not server.host else "user name") + " first: the A button "
+            pane.status.problem("Fill in the " + ("host" if not server.host else "user name") + " first: the A button "
                                 "on its row.")
             return
         if password and not server.key and (missing := connection.check_password(password)):
-            pane.status.setText(f"{missing} Change the password row, or choose a key.")
+            pane.status.problem(f"{missing} Change the password row, or choose a key.")
             return
         trusted = ""
         if self.untrusted is not None:
             try:
                 connection.save_trusted_host_key(self.untrusted, self.known_hosts)
             except OSError as error:
-                pane.status.setText(f"The server's key could not be kept: {error_text(error)}")
+                pane.status.problem(f"The server's key could not be kept: {error_text(error)}")
                 return
             trusted = "The server's key is trusted now. "
             self.log.info("A server's key was added to known_hosts.")
@@ -707,7 +713,7 @@ class MainWindow(PortableWindow):
         servers.remember(self.settings, server)
         self.remote = RemoteFolder(home)
         self.sshd = ""
-        self.connection_pane.status.setText("Connected. The Server's files card shows your home there.")
+        self.connection_pane.status.done("Connected. The Server's files card shows your home there.")
         self.log.info("Connected to a server" + (" with a key." if server.key else "."))
         self.show_connection()
         self.show_server()
@@ -718,12 +724,12 @@ class MainWindow(PortableWindow):
         pane = self.connection_pane
         if isinstance(error, connection.UnknownHostKeyError):
             self.untrusted = error
-            pane.status.setText(f"This server is new to this device. Its key: {connection.fingerprint(error.key)}. "
+            pane.status.problem(f"This server is new to this device. Its key: {connection.fingerprint(error.key)}. "
                                 "When it is the server's own, the X button trusts it and connects.")
             self.log.info("A server's key is not in known_hosts yet: asked whether to trust it.")
         else:
             text = error_text(error)
-            pane.status.setText(text)
+            pane.status.problem(text)
             self.log.error(f"Connecting failed: {text}")
         self.update_legend()
 
@@ -751,7 +757,7 @@ class MainWindow(PortableWindow):
         if remote is None or not self.is_connected():
             pane.list.set_items([])
             pane.summary.setText("Not connected.")
-            self.remote_card.set_text("Connect first: the Connection card.")
+            self.remote_card.set_status(None, "", "Connect first: the Connection card.")
             self.show_targets()
             return
         if rows is not None:
@@ -763,12 +769,13 @@ class MainWindow(PortableWindow):
         local, remote = self.local, self.remote if self.is_connected() else None
         if remote is not None:
             where = private(local.target(folders.downloads_folder(self.user_home)))
-            self.remote_pane.summary.setText(f"{remote.shown()}   ·   downloads go to {where}")
-            self.remote_card.set_text(f"In {remote.shown()}")
+            self.remote_pane.summary.setText(f"{remote.shown()}   ·   downloads go to {where}", remote.shown())
+            self.remote_card.set_status(None, remote.shown(), f"In {remote.shown()}")
         here = private(local.path) if local.path is not None else "The places: your folders and every drive."
         to = f"   ·   uploads go to {remote.shown()}" if remote is not None and local.path is not None else ""
-        self.local_pane.summary.setText(here + to)
-        self.local_card.set_text(f"In {private(local.path)}" if local.path is not None else "The places")
+        self.local_pane.summary.setText(here + to, private(local.path) if local.path is not None else "")
+        self.local_card.set_status(None, local.path.name if local.path is not None else "",
+                                   f"In {private(local.path)}" if local.path is not None else "The places")
 
     def list_remote(self, focus: str = "") -> None:
         """The server's folder as it is now, read off the window's thread."""
@@ -787,20 +794,20 @@ class MainWindow(PortableWindow):
         if remote is None:
             return
         self.remote_before = ""
-        self.remote_pane.status.setText("" if entries else "The folder is empty.")
+        self.remote_pane.status.show_as(glyphs.close, "" if entries else "The folder is empty.")
         self.show_remote(remote.rows(entries))
 
     def remote_row(self, key: str) -> None:
         """A on a row of the server's files: into a folder or up, or a file downloaded."""
         remote = self.remote
         if remote is None or not self.is_connected():
-            self.remote_pane.status.setText(NOT_CONNECTED)
+            self.remote_pane.status.problem(NOT_CONNECTED)
             return
         if key.startswith("file:"):
             self.download(key[5:], is_dir=False)
             return
         if self.worker.busy:
-            self.remote_pane.status.setText("Still busy with the step before. One moment.")
+            self.remote_pane.status.busy("Still busy with the step before. One moment.")
             return
         before = remote.path
         if remote.open(key):
@@ -816,11 +823,11 @@ class MainWindow(PortableWindow):
     def move_folder(self, pane: ListPane, row: str, direction: str) -> None:
         """X: the folder the focus is on downloaded or uploaded."""
         if not row.startswith("dir:"):
-            pane.status.setText("The X button moves a folder. Put the focus on one first. The A button moves a file.")
+            pane.status.problem("The X button moves a folder. Put the focus on one first. The A button moves a file.")
             return
         if direction == "download":
             if not self.is_connected():
-                pane.status.setText(NOT_CONNECTED)
+                pane.status.problem(NOT_CONNECTED)
                 return
             self.download(row[4:], is_dir=True)
         else:
@@ -846,10 +853,10 @@ class MainWindow(PortableWindow):
     def upload(self, source: Path, is_dir: bool) -> None:
         pane = self.local_pane
         if self.remote is None or not self.is_connected():
-            pane.status.setText(NOT_CONNECTED)
+            pane.status.problem(NOT_CONNECTED)
             return
         if is_dir and self.local.path is None:
-            pane.status.setText("A place is not uploaded whole. Open it, then choose a folder in it.")
+            pane.status.problem("A place is not uploaded whole. Open it, then choose a folder in it.")
             return
         target = posixpath.join(self.remote.path, source.name)
         self.queue_job(pane, TransferJob("upload", str(source), target, is_dir),
@@ -858,13 +865,13 @@ class MainWindow(PortableWindow):
     def delete(self, pane: ListPane, row: str, remote: bool) -> None:
         """Y on a row: deleted on a second press within five seconds, off the window's thread."""
         if not row.startswith(("dir:", "file:")):
-            pane.status.setText("The Y button deletes the folder or the file the focus is on.")
+            pane.status.problem("The Y button deletes the folder or the file the focus is on.")
             return
         if remote and not self.is_connected():
-            pane.status.setText(NOT_CONNECTED)
+            pane.status.problem(NOT_CONNECTED)
             return
         if not remote and self.local.path is None:
-            pane.status.setText("A place or a drive is not deleted here. Open it, then choose what to delete.")
+            pane.status.problem("A place or a drive is not deleted here. Open it, then choose what to delete.")
             return
         path = row.split(":", 1)[1]
         name = posixpath.basename(path) if remote else Path(path).name
@@ -891,7 +898,7 @@ class MainWindow(PortableWindow):
         job.preserve_times = servers.TIMES.value(self.settings) == "keep"
         job.limit_kbps = int(servers.LIMIT.value(self.settings))
         self.queue.enqueue(job)
-        pane.status.setText(said)
+        pane.status.done(said)
         self.log.info(f"{'Download' if job.direction == 'download' else 'Upload'} queued.")
 
     def job_of(self, row: str) -> TransferJob | None:
@@ -917,17 +924,21 @@ class MainWindow(PortableWindow):
         pane.list.set_items([(f"job:{id(job)}", self.job_text(job)) for job in queue.jobs])
         waiting, running = len(queue.jobs_in(QUEUED)), queue.running
         done, failed = len(queue.jobs_in(DONE)), len(queue.jobs_in(FAILED))
+        glyph, short = None, ""
         if running is not None:
             percent = running.percent
+            glyph, short = glyphs.transfer, f"{percent}%" if percent is not None else speed_text(queue.speed)
             text = f"{running.arrow} {speed_text(queue.speed)}" + (f", {percent}%" if percent is not None else "") \
                 + (f", {waiting} waiting" if waiting else "")
         elif queue.jobs:
+            glyph = glyphs.warn if failed else glyphs.check if done else glyphs.transfer
+            short = f"{done} / {len(queue.jobs)}"
             text = ", ".join(part for part in (f"{done} done" if done else "", f"{failed} failed" if failed else "")
                              if part) or "Nothing is moving."
         else:
             text = "Nothing yet: A on a file moves it."
         pane.summary.setText(text)
-        self.transfers_card.set_text(text)
+        self.transfers_card.set_status(glyph, short, text)
         self.update_legend()
 
     def transfer_row(self, row: str) -> None:
@@ -936,24 +947,25 @@ class MainWindow(PortableWindow):
             return
         if job.state == FAILED:
             if not self.is_connected():
-                self.transfers_pane.status.setText(NOT_CONNECTED)
+                self.transfers_pane.status.problem(NOT_CONNECTED)
                 return
             self.queue.retry(job)
-            self.transfers_pane.status.setText(f"{job.name} is tried again.")
+            self.transfers_pane.status.busy(f"{job.name} is tried again.", job.name)
         else:
-            self.transfers_pane.status.setText({QUEUED: "It waits its turn.", RUNNING: "It is moving now.",
-                                                DONE: "It is done."}[job.state])
+            self.transfers_pane.status.show_as(glyphs.transfer,
+                                               {QUEUED: "It waits its turn.", RUNNING: "It is moving now.",
+                                                DONE: "It is done."}[job.state], job.name)
 
     def stop_all(self) -> None:
         pane = self.transfers_pane
         if not (self.queue.busy or self.queue.jobs_in(QUEUED)):
-            pane.status.setText("Nothing is moving.")
+            pane.status.warn("Nothing is moving.")
             return
         if not self.ask("cancel", pane, "Press the Y button again to stop every transfer. A file half moved stays "
                                         "as it is."):
             return
         stopped = self.queue.cancel_all()
-        pane.status.setText(f"{stopped} stopped.")
+        pane.status.done(f"{stopped} stopped.")
         self.log.info(f"{stopped} transfers stopped.")
 
     def transfer_finished(self, job: TransferJob) -> None:
@@ -979,7 +991,8 @@ class MainWindow(PortableWindow):
         self.server_pane.show_rows([("Host", self.connected_to.label if connected else "Not connected"),
                                     ("sshd", state if connected else "Connect first")])
         self.server_pane.summary.setText("The SSH server of the host you are connected to.")
-        self.server_card.set_text(f"sshd: {STATES.get(self.sshd, self.sshd)}" if connected and self.sshd else
+        self.server_card.set_status(None, STATES.get(self.sshd, self.sshd) if connected and self.sshd else "",
+                                    f"sshd: {STATES.get(self.sshd, self.sshd)}" if connected and self.sshd else
                                   "See its state, and start or stop it.")
         self.update_legend()
 
@@ -987,7 +1000,7 @@ class MainWindow(PortableWindow):
         """A reads sshd's state, X starts or (on a second press) stops it, Y reads sshd_config."""
         pane, client = self.server_pane, self.client
         if not self.is_connected() or client is None:
-            pane.status.setText(NOT_CONNECTED)
+            pane.status.problem(NOT_CONNECTED)
             return
         if action == "stop" and not self.ask("stop", pane, "Press the X button again to stop sshd. No new "
                                                            "connection can be made until it is started again."):
@@ -1014,7 +1027,7 @@ class MainWindow(PortableWindow):
         setting = next(s for s in servers.SETTINGS if s.key == key)
         setting.step(self.settings)
         self.show_settings()
-        self.settings_pane.status.setText(setting.shown(self.settings) + ".")
+        self.settings_pane.status.done(setting.shown(self.settings) + ".")
         if setting is servers.HIDDEN:
             self.show_local()
             if self.is_connected() and not self.worker.busy:
@@ -1033,7 +1046,7 @@ class MainWindow(PortableWindow):
         Notepad, which no button closes)."""
         self.settings_pane.show_text("The log", private("\n".join(self.log_lines()[-LOG_MAX:])) or
                                      "Nothing logged yet.", end=True)
-        self.settings_pane.status.setText("The d-pad scrolls it, the B button goes back.")
+        self.settings_pane.status.show_as(glyphs.log, "The d-pad scrolls it, the B button goes back.")
         self.update_legend()
 
     # View
@@ -1043,7 +1056,7 @@ class MainWindow(PortableWindow):
         if self.busy and not self.close_asked:
             self.close_asked = True
             self.confirm_timer.start()
-            self.connection_pane.status.setText("Press View again to exit. The transfers stop.")
+            self.connection_pane.status.warn("Press View again to exit. The transfers stop.")
             self.update_legend()
             return
         self.close()

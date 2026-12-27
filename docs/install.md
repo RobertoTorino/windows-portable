@@ -65,8 +65,8 @@ portal updated itself, the installer is in
 
 ## Updates
 
-The portal updates itself and its apps. A newer portal shows as **Suite x.y.z available** at the top, and as a banner
-on the line of the tabs, **UPDATE: PRESS Y**. Press **Y** on the tiles or on the Settings page, or tap the banner. The
+The portal updates itself and its apps. A newer portal shows as an amber banner on the line of the tabs, with two
+arrows and its version. Press **Y** on the tiles or on the Settings page, or tap the banner. The
 portal downloads the release, closes, installs it and starts again.
 
 The portal also offers a release that was built again under the same version. For that, the installer keeps the

@@ -38,7 +38,9 @@ The row at the bottom lists every action with its button. Press the button, or t
 - **☰** (Menu) opens the information of the pane that shows. The **information icon** at the pane's top right does
   the same by touch.
 
-No button is grayed out. When a button cannot do its job now, press it and the pane's status line says why.
+The app uses symbols where it can, with the words behind **Info**. See [The symbols](../portal.md#the-symbols).
+
+No button is grayed out. When a button cannot do its job now, press it and a box says why.
 
 ## Camera
 
@@ -101,7 +103,7 @@ A recording is an MP4 (H.264) at the size of the mode, with at most 30 frames a 
 writes it. You cannot change the mode while it records, so stop it first. **⧉** (View) asks for a second press
 during a recording. It then stops the recording and keeps the file.
 
-When the camera stops sending, the screen says so and stays open. Choose another mode with **LB** or **RB**.
+When the camera stops sending, the screen shows an exclamation mark and stays open. Choose another mode with **LB** or **RB**.
 
 Other apps can show the camera while the picture runs. They get the camera's own picture, in color and not zoomed.
 

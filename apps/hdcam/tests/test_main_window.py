@@ -435,7 +435,8 @@ def test_the_picture_starts_full_screen_changes_mode_and_b_ends_it(qapp, tmp_pat
     press_a(qapp, window)                                   # the Camera card: found, the picture kept
     window.picture_card.setFocus()
     qapp.processEvents()
-    assert window.picture_pane.summary.text() == "1920 × 1080, 30 fps (one camera)"
+    assert window.picture_pane.summary.text().startswith("1920 × 1080, 30 fps (one camera). The A button")
+    assert window.picture_pane.summary.short.text() == "1920 × 1080, 30 fps (one camera)"
     assert [m.key for m in window.modes] == ["1920x1080@30", "1280x800@60", "2560x800@30"]     # 15 fps: silent
     window.a_action()
     qapp.processEvents()

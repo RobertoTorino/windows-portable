@@ -133,7 +133,7 @@ def test_the_quiz_is_played_with_the_controller(qapp, monkeypatch, questions):
     window.on_action("accept")                                      # the quiz's tile
     assert window.page == "quiz" and pane.screen() == "categories" and pane.quick_row.hasFocus()
     assert window.legend.items == [("A", "Start"), ("LB", "Music off"), MENU_INFO, BACK, EXIT]
-    assert pane.status.text() == "Quick quiz: 6 questions from all 12."
+    assert pane.status.text().startswith("Quick quiz: 6 questions from all 12.") and pane.status.short.text() == "6"
     window.on_action("down")                                        # into the categories' grid
     pane.category_rows["ALL"].setFocus()
     window.on_action("right")
@@ -191,7 +191,8 @@ def test_a_perfect_round_earns_a_trophy_and_the_next_round(qapp, monkeypatch, qu
         answer_right(window)
     assert pane.screen() == "results" and pane.perfect_row.isVisible()
     assert pane.review_label.text() == "You are a PlayStation Genius!" and pane.star.isVisible()
-    assert pane.trophy_label.text() == "Trophy earned: Perfect (ALL). Saved to your scores."
+    assert pane.trophy_label.text() == "Perfect"
+    assert pane.status.text().startswith("Trophy earned: Perfect (ALL). Saved to your scores.")
     assert [t.kind for t in store.trophies] == ["Perfect"] and store.best() == 100
     assert legend(window)["A"] == "Next round"
     window.on_action("accept")                                      # A: the next round, five questions more
@@ -212,7 +213,7 @@ def test_the_quick_quiz_saves_nothing(qapp, monkeypatch, questions):
     window.on_action("accept")                                      # the quick quiz
     for _ in range(6):
         answer_right(window)
-    assert window.quiz_pane.trophy_label.text() == "Quick quiz: nothing saved." and store.scores == []
+    assert window.quiz_pane.status.text().startswith("Quick quiz: nothing saved.") and store.scores == []
     assert not window.quiz_pane.review_row.isVisible()
     window.on_action("accept")                                      # Retry
     assert window.quiz_pane.screen() == "playing" and window.quiz_pane.quiz.round == 1
@@ -310,7 +311,8 @@ def test_the_scores_are_cleared_on_a_second_press(qapp, monkeypatch, questions):
     window = make(qapp, monkeypatch, questions=questions, store=store)
     window.open("scores")
     pane = window.scores_pane
-    assert pane.top_empty.isVisible() and pane.trophies_empty.isVisible() and "X" not in legend(window)
+    assert pane.top.blank.isVisible() and pane.trophies.blank.isVisible() and "X" not in legend(window)
+    assert "No scores yet." in pane.info.words() and "No trophies yet." in pane.info.words()
     window.on_action("x")
     assert pane.status.text() == "There are no scores to clear."
     window.on_action("back")

@@ -160,6 +160,7 @@ def test_the_setup_screens(qapp, tmp_path, bios_file):
     window.screens_card.setFocus()
     window.act("accept")
     assert "Pick a BIOS file" in window.pages_pane.status.text()
+    window.popup.dismiss()                                      # read: its box closes
     pick(window, qapp, bios_file.name)
     window.screens_card.setFocus()
     window.act("accept")                                        # the pages

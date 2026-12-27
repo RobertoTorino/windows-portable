@@ -15,10 +15,10 @@ from pathlib import Path
 from PyQt6.QtCore import QObject, QSettings, QTimer, pyqtSignal
 from PyQt6.QtWidgets import QHBoxLayout, QStackedWidget, QVBoxLayout, QWidget
 
-from bc250_core import applog, browse, power
+from bc250_core import applog, browse, glyphs, power
 from bc250_core.gamepad import Gamepad
 from bc250_core.platform import private, suite_data
-from bc250_core.portable import Card, Legend, PortableHeader, PortableWindow, px, status_clock
+from bc250_core.portable import AMBER, Card, Legend, PortableHeader, PortableWindow, px, status_clock
 
 from . import APP_ID, APP_NAME, SUITE, __version__, bios, device, screens
 from .bios import Bios, Identity, Key, Screens
@@ -150,9 +150,9 @@ class MainWindow(PortableWindow):
         cards = QVBoxLayout(column)
         cards.setContentsMargins(0, 0, 0, 0)
         cards.setSpacing(px(12))
-        self.file_card = Card("BIOS file", "")
-        self.screens_card = Card("Setup screens", "")
-        self.device_card = Card("This device", "")
+        self.file_card = Card("BIOS file", glyph=glyphs.chip)
+        self.screens_card = Card("Setup screens", glyph=glyphs.settings)
+        self.device_card = Card("This device", glyph=glyphs.handheld)
         for card in (self.file_card, self.screens_card, self.device_card):
             card.setFixedHeight(px(100))
             cards.addWidget(card)
@@ -163,8 +163,11 @@ class MainWindow(PortableWindow):
         self.file_pane = InfoPane("BIOS file", "The setup screens and their defaults, from this device's BIOS or "
                                                "from the maker's BIOS update.", FILE_INFO, "This device's BIOS")
         self.browse_pane = ListPane("Pick the BIOS file", BROWSE_INFO)
+        self.browse_pane.list.set_blank(glyphs.folder)
         self.pages_pane = ListPane("Setup screens", SCREENS_INFO)
+        self.pages_pane.list.set_blank(glyphs.chip)
         self.screen_pane = ScreenPane(SCREENS_INFO)
+        self.screen_pane.list.set_blank(glyphs.view)
         self.device_pane = InfoPane("This device", "The BIOS this device runs, and its own settings.", DEVICE_INFO,
                                     "Read")
         for pane in (self.file_pane, self.browse_pane, self.pages_pane, self.screen_pane, self.device_pane):
@@ -315,22 +318,23 @@ class MainWindow(PortableWindow):
     def read_device_bios(self) -> None:
         """The BIOS Windows installed on this device, found and read off the window's thread."""
         if self.file_worker.busy:
-            self.file_pane.status.setText("Still reading the file before …")
+            self.file_pane.status.busy("Still reading the file before …")
             return
         self.loading_device = True
-        self.file_pane.status.setText("Looking for the BIOS Windows installed on this device …")
+        self.file_pane.status.busy("Looking for the BIOS Windows installed on this device …")
         self.log.info("Looking for this device's BIOS in Windows' driver store.")
         self.file_worker.start(lambda: self.load(self.installed()))
 
     def show_file(self) -> None:
         loaded = self.bios
         if loaded is None:
-            self.file_card.set_text("None yet: the A button reads this device's.")
+            self.file_card.set_status(None, "", "None yet: the A button reads this device's.")
             self.file_pane.show_rows([("File", "None yet")])
             self.file_pane.action = "This device's BIOS"
         else:
             version = loaded.identity.version or "version not named"
-            self.file_card.set_text(f"This device's BIOS, {version}" if self.from_device else
+            self.file_card.set_status(glyphs.check, version if self.from_device else loaded.name,
+                                      f"This device's BIOS, {version}" if self.from_device else
                                     f"{loaded.name}, {version}")
             sc = self.screens
             settings = sum(1 for fs in loaded.formsets for form in fs.forms for st in form.statements
@@ -355,7 +359,7 @@ class MainWindow(PortableWindow):
         self.read_done, self.missing = False, []
         self.stack, self.page = [], 0
         self.rebuild()
-        self.file_pane.status.setText("Read: the Setup screens card shows its menus.")
+        self.file_pane.status.done("Read: the Setup screens card shows its menus.")
         self.log.info(f"BIOS file read{' (this device' + chr(39) + 's, from Windows)' if self.from_device else ''}: "
                       f"{loaded.name}, version {loaded.identity.version or 'not named'}, "
                       f"{len(loaded.formsets)} modules, SHA-256 {loaded.sha256}.")
@@ -363,10 +367,10 @@ class MainWindow(PortableWindow):
 
     def file_failed(self, error: str) -> None:
         if self.loading_device:                     # no copy found, or it could not be read: the error says which
-            self.file_pane.status.setText(error)
+            self.file_pane.status.problem(error)
             self.log.info(f"This device's BIOS: {error}")
             return
-        self.file_pane.status.setText(f"That file could not be read: {error}")
+        self.file_pane.status.problem(f"That file could not be read: {error}")
         self.log.error(f"Reading a BIOS file failed: {error}")
 
     def rebuild(self) -> None:
@@ -381,18 +385,19 @@ class MainWindow(PortableWindow):
 
     def show_browser(self) -> None:
         if self.file_worker.busy:
-            self.file_pane.status.setText("Still reading the file before …")
+            self.file_pane.status.busy("Still reading the file before …")
             return
         self.browser = browse.Browser(browse.places(self.user_home, self.roots), bios.SUFFIXES,
                                       path=browse.remembered(self.settings, BROWSED))
-        self.browse_pane.status.setText("")
+        self.browse_pane.status.clear()
         self.show_pane(self.browse_pane)
         self.show_browse()
 
     def show_browse(self) -> None:
         path = self.browser.path if self.browser is not None else None
         self.browse_pane.summary.setText(private(path) if path is not None else
-                                         "Where is the BIOS file? Open a place, then the folder it is in.")
+                                         "Where is the BIOS file? Open a place, then the folder it is in.",
+                                          private(path) if path is not None else "")
         self.browse_pane.list.set_items(self.browser.rows() if self.browser is not None else [])
         self.focus_list(self.browse_pane)
         self.update_legend()
@@ -407,7 +412,7 @@ class MainWindow(PortableWindow):
         browse.remember(self.settings, BROWSED, picked.parent)
         self.loading_device = False
         self.leave_browser()
-        self.file_pane.status.setText(f"Reading {picked.name} …")
+        self.file_pane.status.busy(f"Reading {picked.name} …", picked.name)
         self.file_worker.start(lambda: self.load(picked))
 
     def leave_browser(self) -> None:
@@ -424,10 +429,11 @@ class MainWindow(PortableWindow):
             self.page = next((n for n, p in enumerate(self.pages) if p.form is self.stack[0][1]),
                              min(self.page, max(len(self.pages) - 1, 0)))
         if self.bios is None:
-            self.screens_card.set_text("Pick a BIOS file first.")
+            self.screens_card.set_status(None, "", "Pick a BIOS file first.")
             self.pages_pane.summary.setText("The BIOS file card picks the file whose menus show here.")
         else:
-            self.screens_card.set_text(f"{len(self.pages)} pages" + (", hidden ones too" if self.show_hidden else ""))
+            self.screens_card.set_status(glyphs.log, str(len(self.pages)),
+                                         f"{len(self.pages)} pages" + (", hidden ones too" if self.show_hidden else ""))
             self.pages_pane.summary.setText("The BIOS's pages, as its setup screen has them." +
                                             ("" if self.show_hidden else " The Y button shows the hidden ones too."))
         self.pages_pane.list.set_items([(str(n), page.title + ("  (hidden)" if page.hidden_reason else ""))
@@ -436,7 +442,7 @@ class MainWindow(PortableWindow):
     def enter_screens(self) -> None:
         """A on the card: into the open menu, or the pages."""
         if self.bios is None:
-            self.pages_pane.status.setText("Pick a BIOS file on the BIOS file card first.")
+            self.pages_pane.status.problem("Pick a BIOS file on the BIOS file card first.")
             return
         if self.stack:
             self.show_pane(self.screen_pane)
@@ -475,7 +481,7 @@ class MainWindow(PortableWindow):
         self.screen_pane.path.setText("  ›  ".join(t for t in trail if t) +
                                       (f"  ·  hidden in the BIOS: {hidden}" if hidden else "") +
                                       (f"  ·  {note}" if note else ""))
-        self.screen_pane.status.setText("" if self.entries else
+        self.screen_pane.status.show_as(glyphs.close, "" if self.entries else
                                         "Nothing to show here" + ("." if self.show_hidden else
                                                                   ": the Y button shows the hidden lines."))
         self.screen_pane.list.set_entries(self.entries)
@@ -507,11 +513,11 @@ class MainWindow(PortableWindow):
         if entry is None or self.screens is None or not self.stack:
             return
         if not entry.link:
-            self.screen_pane.status.setText("Read only: the Menu button shows this setting's options.")
+            self.screen_pane.status.warn("Read only: the Menu button shows this setting's options.")
             return
         opened = screens.target(self.screens, self.stack[-1][0], entry.statement)
         if opened is None:
-            self.screen_pane.status.setText("That menu is not in this file.")
+            self.screen_pane.status.problem("That menu is not in this file.")
             return
         self.stack.append(opened)
         self.show_menu()
@@ -539,20 +545,20 @@ class MainWindow(PortableWindow):
     def device_step(self) -> None:
         """A: the device's BIOS version first; then, with a file, its settings through Windows' prompt."""
         if self.device_worker.busy:
-            self.device_pane.status.setText("Still reading the device's settings …")
+            self.device_pane.status.busy("Still reading the device's settings …")
             return
         if self.identity is None or self.bios is None:
             self.identity, self.model = self.identify()
             self.log.info(f"This device: {self.model or 'model not reported'}, BIOS "
                           f"{self.identity.version or 'not reported'} of {self.identity.date or 'no date'}.")
-            self.device_pane.status.setText(self.next_text())
+            self.device_pane.status.warn(self.next_text())
             self.look_up_newest()
             self.show_device()
             if self.stack:
                 self.show_menu(focus=False)             # the BIOS's version texts show the device's
             return
         keys = device.wanted(self.bios.stores())
-        self.device_pane.status.setText("Windows asks for an administrator. Its prompt may be behind this window. "
+        self.device_pane.status.busy("Windows asks for an administrator. Its prompt may be behind this window. "
                                         "The app only reads the settings.")
         self.log.info(f"Reading the device's settings: {len(keys)} variables, asking Windows for an administrator.")
         self.device_worker.start(lambda: self.read_settings(keys, self.folder))
@@ -600,12 +606,13 @@ class MainWindow(PortableWindow):
         self.missing, self.read_done = missing, True
         self.rebuild()
         self.show_device()
-        self.device_pane.status.setText(f"Read {len(read)} of {len(read) + len(missing)}. The setup screens show "
-                                        "this device's values where it has them.")
+        self.device_pane.status.done(f"Read {len(read)} of {len(read) + len(missing)}. The setup screens show "
+                                        "this device's values where it has them.",
+                                         f"{len(read)} / {len(read) + len(missing)}")
         self.log.info(f"The device's settings: {len(read)} variables read, {len(missing)} kept by the BIOS.")
 
     def device_failed(self, error: str) -> None:
-        self.device_pane.status.setText(error)
+        self.device_pane.status.problem(error)
         self.log.error(f"Reading the device's settings failed: {error}")
 
     def match_text(self) -> str:
@@ -621,15 +628,19 @@ class MainWindow(PortableWindow):
     def show_device(self) -> None:
         found = self.identity
         if found is None:
-            self.device_card.set_text("The A button reads its BIOS version.")
+            self.device_card.set_status(None, "", "The A button reads its BIOS version.")
             self.device_pane.show_rows([("BIOS", "Not read yet")])
             self.device_pane.action = "Read"
             self.update_legend()
             return
         current = device.up_to_date(found, self.newest) if self.newest is not None else None
         state = ", up to date" if current else f": {self.newest.version} is out" if current is False else ""
-        self.device_card.set_text(f"BIOS {found.version}{state}" if found.version else
-                                  "Its BIOS version is not reported.")
+        if current is False:
+            self.device_card.set_status(glyphs.refresh, self.newest.version, f"BIOS {found.version}{state}", AMBER)
+        else:
+            self.device_card.set_status(glyphs.check if found.version else glyphs.warn, found.version or "",
+                                        f"BIOS {found.version}{state}" if found.version else
+                                        "Its BIOS version is not reported.")
         rows = [("Device", self.model or "Not reported"), ("BIOS version", found.version or "Not reported"),
                 ("BIOS date", found.date or "Not reported")]
         if newest := self.newest_text():
@@ -648,7 +659,8 @@ class MainWindow(PortableWindow):
         self.device_pane.show_rows(rows)
         self.device_pane.action = ("Read again" if self.read_done else "Read the settings") if self.bios else "Read"
         if self.bios is not None and self.match_text().startswith("No"):
-            self.device_card.set_text(f"BIOS {found.version}: the file is another version.")
+            self.device_card.set_status(glyphs.warn, found.version,
+                                        f"BIOS {found.version}: the file is another version.", AMBER)
         self.update_legend()
 
     def closeEvent(self, event) -> None:

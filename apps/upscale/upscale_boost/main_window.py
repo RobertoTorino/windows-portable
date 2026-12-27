@@ -32,7 +32,7 @@ from PyQt6.QtCore import QObject, QSettings, QTimer, pyqtSignal
 from PyQt6.QtGui import QGuiApplication
 from PyQt6.QtWidgets import QHBoxLayout, QStackedWidget, QVBoxLayout, QWidget
 
-from bc250_core import applog, browse, power, steam
+from bc250_core import applog, browse, glyphs, power, steam
 from bc250_core.gamepad import Gamepad
 from bc250_core.platform import private
 from bc250_core.portable import DIM, EXIT, VIEW, Card, Legend, Pane, PortableHeader, PortableWindow, px, \
@@ -204,7 +204,8 @@ class MainWindow(PortableWindow):
         self.got_name = ""
         self.stage = ""                                 # what Get HelixSR does now
         self.output: list[str] = []                     # the builder's lines
-        self.message = ""                               # the HelixSR pane's last outcome
+        self.message = ""                               # the HelixSR pane's last outcome, and its symbol
+        self.message_glyph = glyphs.warn
         self.confirm = ""                               # the action waiting for its second press
         self.close_asked = False
         self.browser: browse.Browser | None = None
@@ -229,11 +230,11 @@ class MainWindow(PortableWindow):
         cards = QVBoxLayout(column)
         cards.setContentsMargins(0, 0, 0, 0)
         cards.setSpacing(px(12))
-        self.helix_card = Card("HelixSR", "Get it.")
-        self.games_card = Card("Games", "Put HelixSR in, or take it out.")
-        self.deploy_card = Card("Deployments", "Where HelixSR is.")
-        self.settings_card = Card("Settings", "helixsr.ini: sharpening, the network, the log.")
-        self.log_card = Card("Log", "Where HelixSR is kept, and this app's log.")
+        self.helix_card = Card("HelixSR", glyph=glyphs.upscale)
+        self.games_card = Card("Games", glyph=glyphs.controller)
+        self.deploy_card = Card("Deployments", glyph=glyphs.layers)
+        self.settings_card = Card("Settings", glyph=glyphs.settings)
+        self.log_card = Card("Log", glyph=glyphs.log)
         for card in (self.helix_card, self.games_card, self.deploy_card, self.settings_card, self.log_card):
             card.setFixedHeight(px(CARD_HEIGHT))
             cards.addWidget(card)
@@ -243,13 +244,18 @@ class MainWindow(PortableWindow):
         self.panes = QStackedWidget()
         self.helix_pane = HelixPane()
         self.games_pane = ListPane("Games", "Games", GAMES_INFO)
+        self.games_pane.list.set_blank(glyphs.controller)
         self.deploy_pane = ListPane("Deployments", "Deployments", DEPLOY_INFO)
+        self.deploy_pane.list.set_blank(glyphs.layers)
         self.settings_pane = SettingsPane(TAB_INFO)
         self.log_pane = LogPane()
         self.opti_pane = ListPane("OptiScaler", "OptiScaler", OPTI_INFO)
         self.dlss_pane = ListPane("NVIDIA's DLL", "NVIDIA's DLL", DLSS_INFO)
+        self.dlss_pane.list.set_blank(glyphs.look)
         self.apply_pane = ListPane("Apply to a game", "Apply to a game", APPLY_INFO)
+        self.apply_pane.list.set_blank(glyphs.controller)
         self.browse_pane = ListPane("Browse", "Browse", BROWSE_INFO)
+        self.browse_pane.list.set_blank(glyphs.folder)
         for pane in (self.helix_pane, self.games_pane, self.deploy_pane, self.settings_pane, self.log_pane,
                      self.opti_pane, self.dlss_pane, self.apply_pane, self.browse_pane):
             self.panes.addWidget(pane)
@@ -422,7 +428,7 @@ class MainWindow(PortableWindow):
             return True
         self.confirm = action
         self.confirm_timer.start()
-        status.setText(text)
+        status.warn(text)
         self.update_legend()
         return False
 
@@ -501,16 +507,29 @@ class MainWindow(PortableWindow):
         elif self.confirm == "build":
             text = (f"The payload already has HelixSR {status.version or ''} with its network. Press the A button "
                     "again to build it again.")
-        self.helix_pane.status.setText(text)
         update = self.update
         newer = update is not None and update.update_available and not self.on_fallback(status)
-        if self.busy:
-            self.helix_card.set_text(self.stage or "Getting HelixSR…", DIM)
+        glyph, short, part = glyphs.warn, "", None
+        if self.close_asked or self.confirm == "build":
+            pass
+        elif self.busy:
+            glyph = glyphs.refresh
+            if self.got_name and self.total:
+                short, part = f"{self.got / MB:.1f} / {self.total / MB:.1f} MB", self.got / self.total
+        elif self.message:
+            glyph = self.message_glyph
         elif not status.ready:
-            self.helix_card.set_text("Not built yet: the A button gets it." if not status.dll else
+            glyph = glyphs.save
+        elif newer:
+            glyph, short = glyphs.save, update.latest.version
+        self.helix_pane.status.show_as(glyph, text, short, self.busy and glyph is glyphs.refresh, part)
+        if self.busy:
+            self.helix_card.set_status(glyphs.refresh, "", self.stage or "Getting HelixSR…", DIM, busy=True)
+        elif not status.ready:
+            self.helix_card.set_status(glyphs.warn, "", "Not built yet: the A button gets it." if not status.dll else
                                      "The network is not built yet.", DIM)
         else:
-            self.helix_card.set_text(f"HelixSR {status.version or ''}, ready" +
+            self.helix_card.set_status(glyphs.check, status.version or "", f"HelixSR {status.version or ''}, ready" +
                                      (f"; {update.latest.version} is out" if newer else ""), DIM)
         self.helix_card.set_dot(newer)
         if self.panes.currentWidget() is self.helix_pane:
@@ -538,13 +557,15 @@ class MainWindow(PortableWindow):
         """A Get HelixSR: the release downloaded and built off the window's thread. A payload that has that version
         already asks for a second press."""
         if self.busy:
-            self.helix_pane.status.setText("Get HelixSR is running. The X button cancels it.")
+            self.helix_pane.status.busy("Get HelixSR is running. The X button cancels it.")
             return
         dlss = self.dlss_file()
         if dlss is not None and not dlss.is_file():
             self.message = (f"{private(dlss)} is not there any more: the RB button picks another, or the download "
                             "from NVIDIA.")
+            self.message_glyph = glyphs.warn
             self.refresh_helix()
+            self.helix_pane.status.problem(self.message)
             return
         fallback = self.fallback()
         update = self.update
@@ -595,11 +616,14 @@ class MainWindow(PortableWindow):
         if not outcome.ok:
             self.message = private(outcome.message if outcome.message == "Canceled." else
                                    f"Get HelixSR failed: {outcome.message}")
+            self.message_glyph = glyphs.close if outcome.message == "Canceled." else glyphs.warn
             if outcome.message == "Canceled.":
                 self.log.info("Get HelixSR was canceled.")
             else:
                 self.log.error(f"Get HelixSR: {outcome.message}")
             self.refresh_helix()
+            if outcome.message != "Canceled.":
+                self.helix_pane.status.problem(self.message)
             return
         self.log.info(f"{outcome.message} ({outcome.seconds:.0f} s)")
         if not self.import_from(outcome.release_dir, f"{outcome.message} ({outcome.seconds:.0f} s)"):
@@ -617,14 +641,16 @@ class MainWindow(PortableWindow):
             result = backend.import_payload(source, self.payload_dir)
         except (HelixError, OSError) as error:
             self.message = private(f"The import failed: {error}")
+            self.message_glyph = glyphs.warn
             self.log.error(f"Import from {source}: {error}")
             self.refresh_helix()
+            self.helix_pane.status.problem(self.message)
             return False
         text = said or f"Imported {len(result.copied)} file(s)."
         if result.missing:
             text += (f" Still missing: {', '.join(result.missing)}. Build them with Get HelixSR, or with the "
                      "release's own setup, then import that folder.")
-        self.message = text
+        self.message, self.message_glyph = text, glyphs.warn if result.missing else glyphs.check
         self.log.info(f"Imported {', '.join(result.copied)} from {source}.")
         self.load_ini()
         self.refresh()
@@ -634,22 +660,23 @@ class MainWindow(PortableWindow):
     def switch_version(self) -> None:
         """LB: the latest release or the fallback, for the next Get HelixSR."""
         if self.busy:
-            self.helix_pane.status.setText(BUSY)
+            self.helix_pane.status.busy(BUSY)
             return
         fallback = not self.fallback()
         self.settings.setValue(FALLBACK_KEY, fallback)
         self.message = (f"Get HelixSR now builds HelixSR {FALLBACK_VERSION}, the version HelixSR's developer "
                         "recommends when the latest one does not work for you." if fallback else
                         "Get HelixSR now builds the latest HelixSR release.")
+        self.message_glyph = glyphs.check
         self.refresh_helix()
 
     # NVIDIA's DLL (the BC250 app's local nvngx_dlss.dll and Find in Steam)
 
     def show_dlss(self) -> None:
         if self.busy:
-            self.helix_pane.status.setText(BUSY)
+            self.helix_pane.status.busy(BUSY)
             return
-        self.dlss_pane.status.setText("")
+        self.dlss_pane.status.clear()
         self.show_pane(self.dlss_pane)
         self.show_dlss_rows()
         self.focus_list(self.dlss_pane)
@@ -678,7 +705,7 @@ class MainWindow(PortableWindow):
 
     def use_dlss(self, path: Path) -> None:
         if path.name.lower() != acquire.DLSS_DLL:
-            self.browse_pane.status.setText(f"Pick {acquire.DLSS_DLL}: HelixSR builds its network from that file.")
+            self.browse_pane.status.warn(f"Pick {acquire.DLSS_DLL}: HelixSR builds its network from that file.")
             return
         self.settings.setValue(DLSS_KEY, str(path))
         self.log.info(f"NVIDIA's DLL for the build: {path}.")
@@ -686,7 +713,7 @@ class MainWindow(PortableWindow):
 
     def leave_dlss(self, said: str = "") -> None:
         self.browser = None
-        self.message = said
+        self.message, self.message_glyph = said, glyphs.check
         self.show_pane(self.helix_pane)
         self.refresh_helix()
         self.helix_card.setFocus()
@@ -695,19 +722,22 @@ class MainWindow(PortableWindow):
         """Y on NVIDIA's DLL: the Steam libraries looked through for the exact DLL HelixSR pins, off the window's
         thread."""
         if not self.libraries:
-            self.dlss_pane.status.setText("No Steam library found on this handheld.")
+            self.dlss_pane.status.problem("No Steam library found on this handheld.")
             return
         sha = acquire.pinned_dlss_sha(acquire.latest_work_release(self.work_dir))
         libraries, find = list(self.libraries), self.find_dlss
         if self.find_worker.run(lambda: find(libraries, sha)):
-            self.dlss_pane.status.setText(f"Looking through your Steam games for {acquire.DLSS_DLL}…")
+            self.dlss_pane.status.busy(f"Looking through your Steam games for {acquire.DLSS_DLL}…")
 
     def _dlss_found(self, result: object) -> None:
         self.dlss_found = list(result) if isinstance(result, list) else []
-        self.dlss_pane.status.setText(
-            f"Found {len(self.dlss_found)} copy(ies) of the build HelixSR pins. The A button uses one."
-            if self.dlss_found else
-            f"No game here ships the {acquire.DLSS_DLL} HelixSR pins: Get HelixSR downloads it from NVIDIA.")
+        count = len(self.dlss_found)
+        if count:
+            self.dlss_pane.status.done(f"Found {count} copy(ies) of the build HelixSR pins. The A button uses one.",
+                                       str(count))
+        else:
+            self.dlss_pane.status.problem(f"No game here ships the {acquire.DLSS_DLL} HelixSR pins: Get HelixSR "
+                                          "downloads it from NVIDIA.", "0")
         if self.panes.currentWidget() is self.dlss_pane:
             self.show_dlss_rows()
 
@@ -722,13 +752,14 @@ class MainWindow(PortableWindow):
         self.browse_for, self.browse_from = kind, origin
         self.cards[self.browse_pane] = self.cards[origin]
         self.browse_pane.heading.setText(BROWSE_TITLES[kind])
-        self.browse_pane.status.setText("")
+        self.browse_pane.status.clear()
         self.show_pane(self.browse_pane)
         self.show_browse()
 
     def show_browse(self) -> None:
         path = self.browser.path if self.browser is not None else None
-        self.browse_pane.summary.setText(wrappable(path) if path is not None else BROWSE_SUMMARIES[self.browse_for])
+        self.browse_pane.summary.setText(wrappable(path) if path is not None else BROWSE_SUMMARIES[self.browse_for],
+                                         wrappable(path) if path is not None else "")
         self.browse_pane.list.set_items(self.browser.rows() if self.browser is not None else [])
         self.focus_list(self.browse_pane)
         self.update_legend()
@@ -749,7 +780,7 @@ class MainWindow(PortableWindow):
         elif self.browse_for == "second":
             self.opti_second = picked
             self.leave_browser()
-            self.opti_pane.status.setText(f"The second upscaler: {picked.name}.")
+            self.opti_pane.status.done(f"The second upscaler: {picked.name}.", picked.name)
 
     def use_folder(self) -> None:
         """X in the browser: the folder it is in, as a game folder or a release to import."""
@@ -839,8 +870,11 @@ class MainWindow(PortableWindow):
         else:
             summary = f"{usable} of {len(self.games)} games ship AMD FSR 3.1: those can use HelixSR."
         self.games_pane.summary.setText(summary)
-        self.games_card.set_text(summary if waiting or not self.games else
-                                 f"{usable} of {len(self.games)} games can use HelixSR.")
+        known = bool(self.games) and not waiting
+        self.games_card.set_status(glyphs.refresh if waiting else glyphs.check if usable else None,
+                                   f"{usable} / {len(self.games)}" if known else "",
+                                   f"{usable} of {len(self.games)} games can use HelixSR." if known else summary,
+                                   DIM, busy=bool(waiting))
         self.games_pane.list.set_items(rows)
         self.update_legend()
 
@@ -854,14 +888,17 @@ class MainWindow(PortableWindow):
         scan = self.games.get(game)
         if self.confirm.startswith(("run:", "goback:")) and not self.confirm.endswith(key):
             self._confirm_over()
+        glyph = glyphs.check
         if scan is None:
+            glyph = glyphs.refresh
             text = f"Still looking through {game.name}…"
         elif not scan.usable:
+            glyph = glyphs.close
             text = "No AMD FSR 3.1 DLL: HelixSR cannot replace one. The X button (OptiScaler) can still put it in."
         else:
             dlls = ", ".join(str(d.path.relative_to(game)) for d in scan.targets())
             text = f"{scan.state()[1]}: {dlls}"
-        self.games_pane.status.setText(text)
+        self.games_pane.status.show_as(glyph, text, busy=scan is None)
         self.update_legend()
 
     def run_game(self, key: str) -> None:
@@ -872,20 +909,20 @@ class MainWindow(PortableWindow):
         scan = self.games.get(game)
         status = self.games_pane.status
         if scan is None:
-            status.setText(f"Still looking through {game.name}. One moment.")
+            status.busy(f"Still looking through {game.name}. One moment.")
             return
         if not scan.usable:
-            status.setText(f"No AMD FSR 3.1 DLL in {game.name}: HelixSR cannot replace one. The X button "
+            status.problem(f"No AMD FSR 3.1 DLL in {game.name}: HelixSR cannot replace one. The X button "
                            "(OptiScaler) can still put it in.")
             return
         if self.busy:
-            status.setText(BUSY)
+            status.busy(BUSY)
             return
         if not self.payload().ready:
-            status.setText(NOT_BUILT)
+            status.problem(NOT_BUILT)
             return
         if backend.game_running(scan.app_id, self.running):
-            status.setText(f"{game.name} is running. Close it first: HelixSR goes in before the game starts.")
+            status.problem(f"{game.name} is running. Close it first: HelixSR goes in before the game starts.")
             return
         targets = [d for d in scan.targets() if not d.matches_payload]
         fresh = [d for d in targets if not d.deployed]
@@ -899,7 +936,7 @@ class MainWindow(PortableWindow):
                 backend.update_deployment(Deployment(str(dll.path), MODE_REPLACE, game.name), self.payload_dir)
                 self.store.record(dll.path, MODE_REPLACE, game.name, version)
         except (HelixError, OSError) as error:
-            status.setText(private(f"HelixSR could not be put into {game.name}: {error}"))
+            status.problem(private(f"HelixSR could not be put into {game.name}: {error}"))
             self.log.error(f"Run with HelixSR, {game.name}: {error}")
             self.rescan([game])
             return
@@ -908,15 +945,15 @@ class MainWindow(PortableWindow):
         self.rescan([game])
         self.show_deployments()
         if not scan.app_id:
-            status.setText(f"HelixSR is in {game.name}. Start the game as you always do, and choose AMD FSR in it.")
+            status.done(f"HelixSR is in {game.name}. Start the game as you always do, and choose AMD FSR in it.")
             return
         try:
             self.open_url(backend.play_url(scan.app_id))
         except OSError as error:
-            status.setText(f"Steam could not be asked to start {game.name}: {error.strerror or error}")
+            status.problem(f"Steam could not be asked to start {game.name}: {error.strerror or error}")
             self.log.error(f"Starting {game.name} in Steam failed: {error}")
             return
-        status.setText(f"HelixSR put into {len(targets)} DLL(s). Starting {game.name} through Steam. Choose AMD FSR "
+        status.done(f"HelixSR put into {len(targets)} DLL(s). Starting {game.name} through Steam. Choose AMD FSR "
                        "in the game." if targets else f"Starting {game.name} through Steam with HelixSR. Choose AMD "
                        "FSR in the game.")
 
@@ -930,13 +967,13 @@ class MainWindow(PortableWindow):
             return
         deployed = [d for d in scan.dlls if d.deployed]
         if not deployed:
-            status.setText(f"HelixSR is not in {game.name}. There is nothing to put back.")
+            status.problem(f"HelixSR is not in {game.name}. There is nothing to put back.")
             return
         if self.busy:
-            status.setText(BUSY)
+            status.busy(BUSY)
             return
         if backend.game_running(scan.app_id, self.running):
-            status.setText(f"{game.name} is running. Close it first, then go back.")
+            status.problem(f"{game.name} is running. Close it first, then go back.")
             return
         if not self.ask_again(f"goback:{game}", status, "Press the Y button again: HelixSR's files go, and the "
                                                         "game's own DLL gets its name back."):
@@ -947,10 +984,10 @@ class MainWindow(PortableWindow):
                 removed += len(backend.remove(dll.path, self.payload_dir))
                 self.store.forget(dll.path)
         except (HelixError, OSError) as error:
-            status.setText(private(f"HelixSR could not be taken out of {game.name}: {error}"))
+            status.problem(private(f"HelixSR could not be taken out of {game.name}: {error}"))
             self.log.error(f"Go back, {game.name}: {error}")
         else:
-            status.setText(f"HelixSR is gone from {game.name}: {removed} file(s) deleted, the game's own DLL is back.")
+            status.done(f"HelixSR is gone from {game.name}: {removed} file(s) deleted, the game's own DLL is back.")
             self.log.info(f"Go back: HelixSR taken out of {game.name}.")
         self.rescan([game])
         self.show_deployments()
@@ -958,14 +995,14 @@ class MainWindow(PortableWindow):
     def add_folder(self, folder: Path) -> None:
         folders = self.added()
         if folder in self.games or folder in folders:
-            self.games_pane.status.setText(f"{folder.name} is on the list already.")
+            self.games_pane.status.warn(f"{folder.name} is on the list already.")
         else:
             self.settings.setValue(FOLDERS_KEY, [str(f) for f in [*folders, folder]])
             self.log.info(f"Game folder added: {folder}.")
             self.games[folder] = None
             self.rescan([folder])
             self.show_games()
-            self.games_pane.status.setText(f"{folder.name} is added: the app looks through it now.")
+            self.games_pane.status.done(f"{folder.name} is added: the app looks through it now.")
         pill = self.games_pane.list.pills.get(str(folder))
         (pill or self.games_pane.list.first() or self.games_card).setFocus()
 
@@ -977,7 +1014,7 @@ class MainWindow(PortableWindow):
         self.settings.setValue(FOLDERS_KEY, [str(f) for f in self.added() if f != game])
         self.games.pop(game, None)
         self.show_games()
-        self.games_pane.status.setText(f"{game.name} is off the list. The game and HelixSR in it stay as they are.")
+        self.games_pane.status.done(f"{game.name} is off the list. The game and HelixSR in it stay as they are.")
         self.focus_list(self.games_pane)
 
     # OptiScaler (the BC250 app's stand-alone folder mode on its Deploy page)
@@ -999,7 +1036,7 @@ class MainWindow(PortableWindow):
         self.opti_second = second if second.is_file() else None
         self.opti_ini = True
         self.opti_pane.heading.setText(f"OptiScaler: {game.name}")
-        self.opti_pane.status.setText("")
+        self.opti_pane.status.clear()
         self.show_pane(self.opti_pane)
         self.show_opti_rows()
         self.focus_list(self.opti_pane)
@@ -1020,7 +1057,7 @@ class MainWindow(PortableWindow):
             ("ini", f"Write helixsr.ini: {yes(self.opti_ini)}"),
         ])
         if not self.opti_install and not self.opti_pane.status.text():
-            self.opti_pane.status.setText("Install OptiScaler yourself, then paste the lines the LB button copies "
+            self.opti_pane.status.warn("Install OptiScaler yourself, then paste the lines the LB button copies "
                                           "into its OptiScaler.ini.")
         self.update_legend()
 
@@ -1029,25 +1066,25 @@ class MainWindow(PortableWindow):
         if key == "optiscaler":
             if self.opti_install:
                 self.opti_install = False
-                status.setText("")
+                status.clear()
             elif not self.payload().optiscaler:
-                status.setText(f"The payload has no OptiScaler. Get HelixSR {FALLBACK_VERSION} once (the LB button "
+                status.problem(f"The payload has no OptiScaler. Get HelixSR {FALLBACK_VERSION} once (the LB button "
                                "on the HelixSR card), and the payload keeps it.")
             elif self.opti_exe is None:
-                status.setText(f"No game .exe found in {self.opti_game.name}.")
+                status.problem(f"No game .exe found in {self.opti_game.name}.")
             else:
                 self.opti_install = True
-                status.setText("")
+                status.clear()
         elif key == "second":
             if self.opti_second is not None:
                 self.opti_second = None
-                status.setText("No second upscaler.")
+                status.warn("No second upscaler.")
             else:
                 self.show_browser("second", self.opti_pane)
                 return
         elif key == "ini":
             self.opti_ini = not self.opti_ini
-            status.setText("")
+            status.clear()
         self.show_opti_rows()
 
     def opti_deploy(self) -> None:
@@ -1057,10 +1094,10 @@ class MainWindow(PortableWindow):
         if folder is None or game is None:
             return
         if self.busy:
-            status.setText(BUSY)
+            status.busy(BUSY)
             return
         if not self.payload().ready:
-            status.setText(NOT_BUILT)
+            status.problem(NOT_BUILT)
             return
         exe_dir = self.opti_exe if self.opti_install else None
         if exe_dir is not None and backend.optiscaler_record(folder) is None and not self.ask_again(
@@ -1074,7 +1111,7 @@ class MainWindow(PortableWindow):
             if exe_dir is not None:
                 written += backend.install_optiscaler(exe_dir, folder, self.payload_dir)
         except (HelixError, OSError) as error:
-            status.setText(private(f"HelixSR could not be put in: {error}"))
+            status.problem(private(f"HelixSR could not be put in: {error}"))
             self.log.error(f"OptiScaler folder for {game.name}: {error}")
             return
         self.store.record(folder, MODE_FOLDER, game.name, self.payload().version)
@@ -1089,7 +1126,7 @@ class MainWindow(PortableWindow):
         if self.opti_second is not None:
             text += (f" The second upscaler is in the folder as {backend.SECOND_UPSCALER_DLL}; OptiScaler's FFX "
                      "Upscaler menu lists its upscalers after HelixSR.")
-        status.setText(text)
+        status.done(text)
         self.show_opti_rows()
         self.show_deployments()
 
@@ -1108,7 +1145,7 @@ class MainWindow(PortableWindow):
         if folder is None:
             return
         QGuiApplication.clipboard().setText(backend.optiscaler_snippet(folder))
-        self.opti_pane.status.setText("The OptiScaler.ini lines are copied. Paste them into the game's OptiScaler.ini.")
+        self.opti_pane.status.done("The OptiScaler.ini lines are copied. Paste them into the game's OptiScaler.ini.")
 
     def leave_opti(self) -> None:
         game, self.opti_game = self.opti_game, None
@@ -1128,7 +1165,8 @@ class MainWindow(PortableWindow):
         summary = (f"{in_place} of {len(rows)} in place." if rows else
                    "Nothing deployed yet: the Games card puts HelixSR in.")
         self.deploy_pane.summary.setText(summary)
-        self.deploy_card.set_text(summary if rows else "Nothing yet.")
+        self.deploy_card.set_status(glyphs.check if rows else None, f"{in_place} / {len(rows)}" if rows else "",
+                                    summary if rows else "Nothing yet.")
         self.deploy_pane.list.set_items(rows)
         if self.panes.currentWidget() is self.deploy_pane:
             self.update_legend()
@@ -1143,8 +1181,8 @@ class MainWindow(PortableWindow):
             return
         if self.confirm.startswith(("remove:", "forget:")) and not self.confirm.endswith(key):
             self._confirm_over()
-        self.deploy_pane.status.setText(f"{wrappable(dep.location)}: HelixSR {dep.helixsr_version or '?'}, "
-                                        f"{dep.deployed_at.replace('T', ' ')}.")
+        self.deploy_pane.status.done(f"{wrappable(dep.location)}: HelixSR {dep.helixsr_version or '?'}, "
+                                        f"{dep.deployed_at.replace('T', ' ')}.", dep.helixsr_version or "")
         self.update_legend()
 
     def remove_deployment(self) -> None:
@@ -1162,18 +1200,18 @@ class MainWindow(PortableWindow):
     def remove_location(self, location: Path, mode: str, status) -> None:
         """Go back where HelixSR is: the game's DLL back, or the stand-alone folder (and OptiScaler) gone."""
         if self.busy:
-            status.setText(BUSY)
+            status.busy(BUSY)
             return
         try:
             removed = (backend.remove(location, self.payload_dir) if mode == MODE_REPLACE
                        else backend.remove_folder(location, self.payload_dir))
         except (HelixError, OSError) as error:
-            status.setText(private(f"Go back failed: {error}"))
+            status.problem(private(f"Go back failed: {error}"))
             self.log.error(f"Go back, {location}: {error}")
             return
         self.store.forget(location)
         self.log.info(f"Go back: {len(removed)} file(s) deleted at {location}.")
-        status.setText(f"HelixSR is gone: {len(removed)} file(s) deleted" +
+        status.done(f"HelixSR is gone: {len(removed)} file(s) deleted" +
                        (", the game's own DLL is back." if mode == MODE_REPLACE else "."))
         game = self.game_of(location)
         if game is not None:
@@ -1186,7 +1224,7 @@ class MainWindow(PortableWindow):
                                              "Press the X button again to drop the line. The game is not touched."):
             return
         self.store.forget(dep.location)
-        self.deploy_pane.status.setText(f"{dep.game} is off the list. HelixSR there stays as it is.")
+        self.deploy_pane.status.done(f"{dep.game} is off the list. HelixSR there stays as it is.")
         self.show_deployments()
         self.focus_list(self.deploy_pane)
 
@@ -1196,13 +1234,13 @@ class MainWindow(PortableWindow):
         status = self.deploy_pane.status
         deps = [d for d in self.store.items if backend.needs_update(d, self.payload_dir)]
         if not deps:
-            status.setText("Every game has the payload's HelixSR.")
+            status.done("Every game has the payload's HelixSR.")
             return
         if self.busy:
-            status.setText(BUSY)
+            status.busy(BUSY)
             return
         if not self.payload().ready:
-            status.setText(NOT_BUILT)
+            status.problem(NOT_BUILT)
             return
         version = self.payload().version
         done, skipped = [], []
@@ -1220,8 +1258,9 @@ class MainWindow(PortableWindow):
             done.append(dep)
         self.log.info(f"Update older games: {len(done)} of {len(deps)} updated."
                       + (f" Not: {'; '.join(skipped)}." if skipped else ""))
-        status.setText(private(f"Updated {len(done)} of {len(deps)}. Not updated: {'; '.join(skipped)}." if skipped
-                               else f"HelixSR {version} put into {len(done)} game(s)."))
+        (status.problem if skipped else
+         status.done)(private(f"Updated {len(done)} of {len(deps)}. Not updated: {'; '.join(skipped)}." if skipped
+                               else f"HelixSR {version} put into {len(done)} game(s)."), f"{len(done)} / {len(deps)}")
         self.rescan([g for g in (self.game_of(d.location) for d in done) if g is not None])
         self.show_deployments()
 
@@ -1246,7 +1285,7 @@ class MainWindow(PortableWindow):
         status = self.settings_pane.status
         if key == CHECK_AT_START:
             self.settings.setValue(CHECK_KEY, not self.settings.value(CHECK_KEY, True, type=bool))
-            status.setText("")
+            status.clear()
             self.refresh_settings()
             return
         setting = next(s for s in ini_settings.SETTINGS if s.key == key)
@@ -1257,10 +1296,10 @@ class MainWindow(PortableWindow):
             if not backend.validate_ini(trial):
                 break
         else:
-            status.setText(" ".join(backend.validate_ini(trial)))
+            status.warn(" ".join(backend.validate_ini(trial)))
             return
         if self.save_ini(trial):
-            status.setText("")
+            status.clear()
             self.log.info(f"helixsr.ini: {setting.label} {setting.shown(value)}.")
 
     def save_ini(self, settings: HelixIni) -> bool:
@@ -1269,7 +1308,7 @@ class MainWindow(PortableWindow):
             self.payload_dir.mkdir(parents=True, exist_ok=True)
             (self.payload_dir / backend.INI).write_text(text, encoding="utf-8")
         except OSError as error:
-            self.settings_pane.status.setText(f"helixsr.ini was not saved: {error.strerror or error}")
+            self.settings_pane.status.problem(f"helixsr.ini was not saved: {error.strerror or error}")
             self.log.error(f"Saving helixsr.ini failed: {error}")
             return False
         self.ini, self.template = settings, text
@@ -1282,7 +1321,7 @@ class MainWindow(PortableWindow):
                               "Press the X button again to set every setting to HelixSR's default."):
             return
         if self.save_ini(HelixIni()):
-            self.settings_pane.status.setText("Every setting is HelixSR's default again.")
+            self.settings_pane.status.done("Every setting is HelixSR's default again.")
             self.log.info("helixsr.ini: HelixSR's defaults.")
 
     def show_apply(self) -> None:
@@ -1291,7 +1330,7 @@ class MainWindow(PortableWindow):
                 for d in self.store.items]
         self.apply_pane.summary.setText("The A button writes the settings as the game's helixsr.ini." if rows else
                                         "No game has HelixSR yet. The Games card puts it in.")
-        self.apply_pane.status.setText("")
+        self.apply_pane.status.clear()
         self.show_pane(self.apply_pane)
         self.apply_pane.list.set_items(rows)
         self.focus_list(self.apply_pane)
@@ -1301,16 +1340,16 @@ class MainWindow(PortableWindow):
         if dep is None:
             return
         if not dep.folder.is_dir():
-            self.apply_pane.status.setText(f"{private(dep.folder)} is no longer there.")
+            self.apply_pane.status.problem(f"{private(dep.folder)} is no longer there.")
             return
         try:
             (dep.folder / backend.INI).write_text(backend.render_ini(self.ini, self.template), encoding="utf-8")
         except OSError as error:
-            self.apply_pane.status.setText(f"helixsr.ini was not written: {error.strerror or error}")
+            self.apply_pane.status.problem(f"helixsr.ini was not written: {error.strerror or error}")
             self.log.error(f"Writing helixsr.ini to {dep.folder} failed: {error}")
             return
         self.log.info(f"helixsr.ini written to {dep.game} ({dep.folder}).")
-        self.apply_pane.status.setText(f"helixsr.ini written to {dep.game}: HelixSR reads it at the game's next start.")
+        self.apply_pane.status.done(f"helixsr.ini written to {dep.game}: HelixSR reads it at the game's next start.")
 
     def leave_apply(self) -> None:
         self.show_pane(self.settings_pane)
@@ -1369,7 +1408,7 @@ class MainWindow(PortableWindow):
         pane = self.panes.currentWidget()
         if pane is self.helix_pane:
             if self.busy:
-                self.helix_pane.status.setText(BUSY)
+                self.helix_pane.status.busy(BUSY)
             else:
                 self.check_now()
         elif pane is self.games_pane:
@@ -1409,12 +1448,12 @@ class MainWindow(PortableWindow):
         pane = self.panes.currentWidget()
         if pane is self.helix_pane:
             if self.busy:
-                self.helix_pane.status.setText(BUSY)
+                self.helix_pane.status.busy(BUSY)
             else:
                 self.show_browser("import", self.helix_pane)
         elif pane is self.games_pane:
             self.refresh_games()
-            self.games_pane.status.setText("The games are looked through again.")
+            self.games_pane.status.busy("The games are looked through again.")
 
     # B
 

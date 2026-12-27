@@ -15,11 +15,11 @@ from PyQt6.QtCore import QObject, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import QGridLayout, QHBoxLayout, QStackedWidget, QVBoxLayout, QWidget
 
-from bc250_core import applog, power
+from bc250_core import applog, glyphs, power
 from bc250_core.gamepad import Gamepad
 from bc250_core.platform import private, suite_data
-from bc250_core.portable import (BODY, DIM, Card, Legend, Pane, PortableHeader, PortableWindow,
-                                 px, status_clock, text_label)
+from bc250_core.portable import (BODY, DIM, Card, EmptyPage, InfoPill, Legend, Pane, PaneStatus, PortableHeader,
+                                 PortableWindow, px, status_clock, text_label)
 
 from . import APP_ID, APP_NAME, SUITE, __version__, back_buttons, controller, device, lights, network, temps
 from .controller import ControllerPane
@@ -66,19 +66,25 @@ class InfoPane(Pane):
     legend, never a pill (owner, 29-10-2026: one way everywhere); nothing runs before A asks for it (owner,
     28-10-2026). *action* is the legend's text for A."""
 
-    def __init__(self, title: str, about: str, empty: str = "", action: str = "Read",
+    def __init__(self, title: str, about: str, glyph: glyphs.Glyph, empty: str = "", action: str = "Read",
                  parent: QWidget | None = None):
         super().__init__(parent)
         self.empty = empty                              # said when a read found nothing for this card
-        self.column.addWidget(text_label(title, 24, QFont.Weight.ExtraBold))
-        self.column.addWidget(text_label(about, BODY + 1, color=DIM, wrap=True))
+        heading = QHBoxLayout()
+        heading.addWidget(text_label(title, 24, QFont.Weight.ExtraBold))
+        heading.addStretch()
+        self.info = InfoPill(title, about)
+        heading.addWidget(self.info, 0, Qt.AlignmentFlag.AlignTop)
+        self.column.addLayout(heading)
         self.column.addSpacing(px(12))
         self.grid = QGridLayout()
         self.grid.setHorizontalSpacing(px(16))
         self.grid.setVerticalSpacing(px(4))
         self.column.addLayout(self.grid)
+        self.blank = EmptyPage(glyph, 110)              # until something is read
+        self.column.addWidget(self.blank, 1)
         self.column.addStretch()
-        self.status = text_label("", BODY + 1, color=DIM, wrap=True)
+        self.status = PaneStatus(self.info)
         self.column.addWidget(self.status)
         self.action = action
 
@@ -95,7 +101,8 @@ class InfoPane(Pane):
             shown.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignTop)
             self.grid.addWidget(shown, r, 1)
         self.grid.setColumnStretch(1, 1)
-        self.status.setText("" if rows else self.empty)
+        self.blank.setVisible(not rows)
+        self.status.show_as(glyphs.close, "" if rows else self.empty)
 
 
 class MainWindow(PortableWindow):
@@ -138,11 +145,11 @@ class MainWindow(PortableWindow):
         cards = QVBoxLayout(column)
         cards.setContentsMargins(0, 0, 0, 0)
         cards.setSpacing(px(12))
-        self.device_card = Card("Device", "Processor, graphics, memory, storage, screen and battery.")
-        self.hardware_card = Card("Hardware", "Panel, touch, controller, Wi-Fi, Bluetooth, audio, sensors and USB.")
-        self.connected_card = Card("Connected", "A dock or hub and what is on it, screens, network and drives.")
-        self.network_card = Card("Network", "Wi-Fi and wired links, the power setting and a timed download.")
-        self.controller_card = Card("Controller", "Every button, stick and trigger, shown as you press them.")
+        self.device_card = Card("Device", glyph=glyphs.handheld)
+        self.hardware_card = Card("Hardware", glyph=glyphs.chip)
+        self.connected_card = Card("Connected", glyph=glyphs.plug)
+        self.network_card = Card("Network", glyph=glyphs.network)
+        self.controller_card = Card("Controller", glyph=glyphs.controller)
         self.info_cards = (self.device_card, self.hardware_card, self.connected_card)
         for card in (*self.info_cards, self.network_card, self.controller_card):
             card.setFixedHeight(px(100))
@@ -151,17 +158,21 @@ class MainWindow(PortableWindow):
         body.addWidget(column)
         body.addSpacing(px(16))
         self.panes = QStackedWidget()
-        self.device_pane = InfoPane("Device", "What Windows reports about this handheld. It changes nothing.")
-        self.hardware_pane = InfoPane("Hardware", "What is built in, as Windows reports it.")
+        self.device_pane = InfoPane(
+            "Device", "What Windows reports about this handheld: the processor, the graphics, the memory, the storage, "
+                      "the screen and the battery. It changes nothing.", glyphs.handheld)
+        self.hardware_pane = InfoPane(
+            "Hardware", "What is built in, as Windows reports it: the panel, touch, the controller, Wi-Fi, Bluetooth, "
+                        "audio, the sensors and USB.", glyphs.chip)
         self.connected_pane = InfoPane("Connected", "What is plugged in: a dock or a hub and what is on it, "
                                                     "screens, network adapters and drives. A dock reports only the "
                                                     "maker of its hub chip, never its brand. An adapter shows by "
-                                                    "its chip.", empty="Nothing is plugged in.")
+                                                    "its chip.", glyphs.plug, empty="Nothing is plugged in.")
         self.info_panes = (self.device_pane, self.hardware_pane, self.connected_pane)
         self.network_pane = InfoPane("Network", "The Wi-Fi and wired links, what else is downloading, and a timed "
                                                 "download from GitHub over each connected adapter. A download "
                                                 f"takes at most {network.DOWNLOAD_SECONDS} seconds, and nothing is "
-                                                "kept.",
+                                                "kept.", glyphs.network,
                                      action="Test")
         self.report_panes = (*self.info_panes, self.network_pane)      # what X saves
         self.controller_pane = ControllerPane(clock=clock, lamps=self.lights)
@@ -182,7 +193,7 @@ class MainWindow(PortableWindow):
         self.tester = _Reader(lambda: measure(network.power_text(self.battery()), say=self.tester.progress.emit))
         self.tester.done.connect(self.network_measured)
         self.tester.failed.connect(self.network_failed)
-        self.tester.progress.connect(self.network_pane.status.setText)
+        self.tester.progress.connect(self.network_pane.status.busy)
         self.network_card.focused.connect(lambda: self.show_pane(self.network_pane))
         self.network_card.activated.connect(self.measure_network)
         self.controller_card.focused.connect(lambda: self.show_pane(self.controller_pane))
@@ -260,13 +271,14 @@ class MainWindow(PortableWindow):
         out)."""
         started = self.reader.start()
         for pane in self.info_panes:
-            pane.status.setText("Reading what Windows reports ..." if started else
-                                "Reading ... Windows is still answering the read before.")
+            pane.status.busy("Reading what Windows reports ..." if started else
+                             "Reading ... Windows is still answering the read before.")
 
-    def say(self, text: str, panes: tuple[InfoPane, ...] | None = None) -> None:
-        """A line on the status of every pane X saves (the report saved), or of *panes* (a read that failed)."""
+    def say(self, text: str, panes: tuple[InfoPane, ...] | None = None, short: str = "", ok: bool = False) -> None:
+        """The status of every pane X saves (the report saved, *ok*, with its name *short*), or of *panes* (a read that
+        failed)."""
         for pane in panes or self.report_panes:
-            pane.status.setText(text)
+            (pane.status.done if ok else pane.status.problem)(text, short)
 
     def screen_row(self) -> tuple[str, str]:
         """The screen the window is on, as Qt sees it: its pixels, Windows' scaling and the refresh rate."""
@@ -323,7 +335,8 @@ class MainWindow(PortableWindow):
             self.say(f"The report was not saved: {error.strerror or error}")
             self.log.error(f"Saving the report failed: {error}")
             return None
-        self.say(f"Saved: {private(path)}")     # the user's folder by its variable (owner, 29-10-2026)
+        self.say(f"Saved: {private(path)}", short=path.name,
+                 ok=True)     # the user's folder by its variable (owner, 29-10-2026)
         self.log.info(f"Saved the report: {path}")
         return path
 
@@ -331,8 +344,8 @@ class MainWindow(PortableWindow):
 
     def measure_network(self) -> None:
         started = self.tester.start()
-        self.network_pane.status.setText("Measuring the network ..." if started else
-                                         "Measuring ... the test before is still running.")
+        self.network_pane.status.busy("Measuring the network ..." if started else
+                                      "Measuring ... the test before is still running.")
 
     def network_measured(self, found: network.Network) -> None:
         self.network = found
@@ -340,11 +353,11 @@ class MainWindow(PortableWindow):
         self.network_pane.action = "Test again"
         self.update_legend()
         if found.error:
-            self.network_pane.status.setText(f"The download failed: {found.error}")
+            self.network_pane.status.problem(f"The download failed: {found.error}")
         self.log.info("Measured the network: " + "; ".join(f"{label} {value}" for label, value in found.rows()))
 
     def network_failed(self, error: str) -> None:
-        self.network_pane.status.setText(f"The network was not measured: {error}")
+        self.network_pane.status.problem(f"The network was not measured: {error}")
         self.log.error(f"Measuring the network failed: {error}")
 
     # The Controller card

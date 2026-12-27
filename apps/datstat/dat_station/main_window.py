@@ -26,7 +26,7 @@ from pathlib import Path
 from PyQt6.QtCore import QObject, QSettings, QTimer, pyqtSignal
 from PyQt6.QtWidgets import QGridLayout, QStackedWidget, QVBoxLayout, QWidget
 
-from bc250_core import applog, platform, power, steam
+from bc250_core import applog, glyphs, platform, power, steam
 from bc250_core.gamepad import Gamepad
 from bc250_core.portable import (BACK, EXIT, VIEW, Card, Legend, PortableHeader, PortableWindow, TextView, px,
                                  status_clock)
@@ -148,6 +148,7 @@ class MainWindow(PortableWindow):
         self.versions_pane = VersionsPane()
         self.regions_pane = RegionsPane()
         self.news_pane = NewsPane()
+        self.news_pane.list.set_blank(glyphs.log)
         self.scores_pane = ScoresPane()
         self.panes = {"quiz": self.quiz_pane, "history": self.history_pane, "versions": self.versions_pane,
                       "regions": self.regions_pane, "news": self.news_pane, "scores": self.scores_pane}
@@ -176,7 +177,7 @@ class MainWindow(PortableWindow):
         self.status_timer = QTimer(self)
         self.status_timer.setInterval(STATUS_MS)
         self.status_timer.timeout.connect(self.update_status)
-        self.front_pane.status.setText(self.steam_text())
+        self.show_steam()
 
     def start(self) -> None:
         """After the window is shown: the controller, the status line, the focus on the quiz's tile."""
@@ -212,7 +213,7 @@ class MainWindow(PortableWindow):
         elif key == "scores":
             self.store.load()
             self.scores_pane.fill(self.store)
-            self.scores_pane.status.setText("")
+            self.scores_pane.status.clear()
         elif key == "news" and not self.news_pane.items:
             self.refresh_news()
         (pane.first_focus() or pane).setFocus()
@@ -324,7 +325,7 @@ class MainWindow(PortableWindow):
             return True
         self.asked = what
         self.confirm_timer.start()
-        status.setText(text)
+        status.warn(text)
         self.update_legend()
         return False
 
@@ -333,7 +334,7 @@ class MainWindow(PortableWindow):
         if self.asked and not keep_status:
             for status in (self.front_pane.status, self.quiz_pane.status, self.scores_pane.status):
                 if status.text().startswith("Press "):
-                    status.setText(self.steam_text() if status is self.front_pane.status else "")
+                    self.show_steam() if status is self.front_pane.status else status.clear()
         self.asked = ""
         self.update_legend()
 
@@ -349,9 +350,9 @@ class MainWindow(PortableWindow):
     def open_link(self, url: str, status) -> bool:
         """A page in the browser, said on the *status* line."""
         if not self.open_url(url):
-            status.setText(NO_BROWSER)
+            status.problem(NO_BROWSER)
             return False
-        status.setText(f"Opened {url} in your browser.")
+        status.done(f"Opened {url} in your browser.")
         return True
 
     def console_pictures(self, key: str) -> None:
@@ -360,24 +361,25 @@ class MainWindow(PortableWindow):
         if console is None:
             return
         if self.open_url(history.search_url(console.name)):
-            self.history_pane.status.setText(f"Searching the web for pictures of {console.name}.")
+            self.history_pane.status.done(f"Searching the web for pictures of {console.name}.")
         else:
-            self.history_pane.status.setText(NO_BROWSER)
+            self.history_pane.status.problem(NO_BROWSER)
 
     # PS News
 
     def refresh_news(self) -> None:
         if not self.worker.run(self.load_news):
-            self.news_pane.status.setText(BUSY if self.job == "steam" else "Loading the PlayStation Blog feed…")
+            self.news_pane.status.busy(BUSY if self.job == "steam" else "Loading the PlayStation Blog feed…")
             return
         self.job = "news"
         self.news_pane.summary.setText("Loading official PlayStation blog updates…")
-        self.news_pane.status.setText("")
+        self.news_pane.status.clear()
 
     def news_focused(self, key: str) -> None:
         item = self.news_pane.item(key)
         if item is not None:
-            self.news_pane.status.setText(news.format_date(item.published) or item.link)
+            self.news_pane.status.show_as(glyphs.clock, news.format_date(item.published) or item.link,
+                                          news.format_date(item.published))
         self.update_legend()
 
     def open_news(self, key: str) -> None:
@@ -387,7 +389,7 @@ class MainWindow(PortableWindow):
         if item is None:
             return
         if not news.allowed(item.link):
-            self.news_pane.status.setText("Blocked unexpected link.")
+            self.news_pane.status.problem("Blocked unexpected link.")
             return
         self.open_link(item.link, self.news_pane.status)
 
@@ -400,12 +402,13 @@ class MainWindow(PortableWindow):
             pane.set_news([])
             pane.summary.setText("Could not load announcements. For this page you need an active internet "
                                  "connection: Y tries again.")
-            pane.status.setText(message)
+            pane.status.problem(message)
         else:
             pane.set_news(result)
             pane.summary.setText(NEWS_SUMMARY)
-            pane.status.setText(f"{len(pane.items)} announcements loaded." if pane.items else
-                                "No announcements found.")
+            (pane.status.done if pane.items else pane.status.warn)(f"{len(pane.items)} announcements loaded."
+                                                                   if pane.items else
+                                "No announcements found.", str(len(pane.items)))
             if self.page == "news" and pane.items and not pane.list.focused():
                 pane.list.first().setFocus()
 
@@ -425,6 +428,11 @@ class MainWindow(PortableWindow):
             return f"{APP_NAME} is in Steam's library: start it from there too."
         return f"Y adds {APP_NAME} to Steam's library, to start it from there."
 
+    def show_steam(self) -> None:
+        """Whether the app is in Steam's library, on the front page's status line."""
+        glyph = glyphs.close if self.steam_dir is None else glyphs.check if self.in_steam else glyphs.save
+        self.front_pane.status.show_as(glyph, self.steam_text(), "Steam")
+
     def add_to_steam(self) -> None:
         self.change_steam(remove=False)
 
@@ -438,14 +446,14 @@ class MainWindow(PortableWindow):
     def change_steam(self, remove: bool) -> None:
         status = self.front_pane.status
         if self.steam_dir is None:
-            status.setText(self.steam_text())
+            self.show_steam()
             return
         steam_dir, closed = self.steam_dir, self.steam_closed
         if not self.worker.run(lambda: (remove, steam_shortcut.apply(LOGO_PATH, steam_dir, remove, closed))):
-            status.setText("Wait a moment: the news is still loading." if self.job == "news" else BUSY)
+            status.busy("Wait a moment: the news is still loading." if self.job == "news" else BUSY)
             return
         self.job = "steam"
-        status.setText("Taking the app out of Steam's library…" if remove else "Adding the app to Steam's library…")
+        status.busy("Taking the app out of Steam's library…" if remove else "Adding the app to Steam's library…")
         self.update_legend()
 
     def _steam_done(self, result: object) -> None:
@@ -454,14 +462,14 @@ class MainWindow(PortableWindow):
         if isinstance(result, Exception):
             message = f"Steam was not changed: {result}"
             self.log.error(message)
-            status.setText(message)
+            status.problem(message)
         else:
             remove, restarted = result
             again = " Steam was closed for it and starts again." if restarted else ""
             message = (f"{APP_NAME} is no longer in Steam.{again}" if remove else
                        f"{APP_NAME} is in Steam's library.{again}")
             self.log.info(message)
-            status.setText(message)
+            status.done(message)
 
     def _done(self, result: object) -> None:
         job, self.job = self.job, ""
@@ -483,12 +491,12 @@ class MainWindow(PortableWindow):
     def clear_scores(self) -> None:
         status = self.scores_pane.status
         if not (self.store.scores or self.store.trophies):
-            status.setText("There are no scores to clear.")
+            status.warn("There are no scores to clear.")
             return
         if self.ask("clear", status, "Press X again to remove every quiz score and trophy. You cannot undo it."):
             self.store.clear()
             self.scores_pane.fill(self.store)
-            status.setText("Scores and trophies removed.")
+            status.done("Scores and trophies removed.")
             self.log.info("Scores and trophies removed.")
             self.scores_pane.setFocus()
             self.update_legend()

@@ -15,7 +15,9 @@ from PyQt6.QtCore import QRectF, QSettings, Qt, QTimer, QUrl, pyqtSignal
 from PyQt6.QtGui import QColor, QFont, QKeySequence, QPainter, QPen, QShortcut
 from PyQt6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QProgressBar, QStackedWidget, QVBoxLayout, QWidget
 
-from bc250_core.portable import AMBER, BODY, DIM, DOT, RAISED, TEXT, InfoPill, Pane, Row, px, text_label
+from bc250_core import glyphs
+from bc250_core.portable import (AMBER, BODY, DIM, DOT, RAISED, TEXT, EmptyPage, InfoPill, Pane, PaneStatus, Row, px,
+                                 text_label)
 
 from . import SOUNDS_DIR
 from .panes import BRONZE, GOLD, SILVER, TRIANGLE, Symbol
@@ -196,7 +198,7 @@ class QuizPane(Pane):
         self.screens.addWidget(self._build_playing())
         self.screens.addWidget(self._build_results())
         self.column.addWidget(self.screens, 1)
-        self.status = text_label("", BODY + 1, QFont.Weight.DemiBold, AMBER, wrap=True)
+        self.status = PaneStatus(self.info)
         self.column.addWidget(self.status)
         for n in range(MAX_OPTIONS):                    # the keys 1 to 4, as on the BC250 app
             shortcut = QShortcut(QKeySequence(str(n + 1)), self)
@@ -210,10 +212,11 @@ class QuizPane(Pane):
         layout = QVBoxLayout(page)
         layout.setContentsMargins(0, px(4), 0, 0)
         layout.setSpacing(px(10))
-        layout.addWidget(text_label("SELECT A CATEGORY", BODY, QFont.Weight.Bold, DIM))
-        self.quick_row = Row("QUICK QUIZ  ·  no save, no trophies")
+        self.quick_row = Row("Quick quiz")
         self.quick_row.activated.connect(lambda: self.start(QUICK))
-        self.quick_row.focused_text = f"Quick quiz: {QUICK_QUESTIONS} questions from all {self.quiz.count(QUICK):,}."
+        self.quick_row.focused_text = (f"Quick quiz: {QUICK_QUESTIONS} questions from all {self.quiz.count(QUICK):,}. "
+                                       "It saves no score and earns no trophy.")
+        self.quick_row.count = QUICK_QUESTIONS
         layout.addWidget(self.quick_row)
         grid = QGridLayout()
         grid.setHorizontalSpacing(px(10))
@@ -223,6 +226,7 @@ class QuizPane(Pane):
             row = Row(category)
             row.activated.connect(lambda c=category: self.start(c))
             row.focused_text = f"{category}: {self.quiz.count(category):,} questions."
+            row.count = self.quiz.count(category)
             grid.addWidget(row, n // CATEGORY_COLUMNS, n % CATEGORY_COLUMNS)
             self.category_rows[category] = row
         layout.addLayout(grid)
@@ -231,10 +235,13 @@ class QuizPane(Pane):
             row.installEventFilter(self)
         return page
 
+    def show_count(self, row: Row) -> None:
+        self.status.show_as(glyphs.log, row.focused_text, f"{row.count:,}")
+
     def eventFilter(self, obj, event) -> bool:
         """A category with the focus says how many questions it has, on the status line."""
         if event.type() == event.Type.FocusIn and hasattr(obj, "focused_text"):
-            self.status.setText(obj.focused_text)
+            self.show_count(obj)
         return super().eventFilter(obj, event)
 
     def _build_playing(self) -> QWidget:
@@ -281,9 +288,7 @@ class QuizPane(Pane):
         paused_page = QWidget()
         paused_layout = QVBoxLayout(paused_page)
         paused_layout.addStretch()
-        paused_layout.addWidget(_centered("PAUSED", 30, QFont.Weight.Black))
-        paused_layout.addWidget(_centered("The clock stands still. Y resumes the round, and B leaves it.", BODY + 1,
-                                          color=DIM))
+        paused_layout.addWidget(EmptyPage(glyphs.pause))
         paused_layout.addStretch()
         self.play_stack.addWidget(paused_page)
         self._style_bar(False)
@@ -376,7 +381,7 @@ class QuizPane(Pane):
     def toggle_mute(self) -> None:
         self.settings.setValue(MUTED_KEY, not self.muted)
         self.settings.sync()
-        self.status.setText("Music off: the choice is kept." if self.muted else "Music on.")
+        self.status.done("Music off: the choice is kept." if self.muted else "Music on.")
         self._music()
         self.changed.emit()
 
@@ -395,7 +400,7 @@ class QuizPane(Pane):
         self.quiz.to_selection()
         self.title.setText("PlayStation Quiz")
         self.screens.setCurrentIndex(CATEGORIES_SCREEN)
-        self.status.setText(self.quick_row.focused_text)    # the row the focus goes to (it may have it already)
+        self.show_count(self.quick_row)    # the row the focus goes to (it may have it already)
         self._music()
         if self.isVisible():
             self.quick_row.setFocus()
@@ -415,7 +420,7 @@ class QuizPane(Pane):
             return
         self.screens.setCurrentIndex(PLAYING_SCREEN)
         self.play_stack.setCurrentIndex(0)
-        self.status.setText("")
+        self.status.clear()
         self._show_question()
         self.tick_timer.start()
         self._music()
@@ -488,9 +493,9 @@ class QuizPane(Pane):
         if self.screen() != "playing":
             return
         if not self.quiz.skip():
-            self.status.setText("The answer shows: the next question follows by itself.")
+            self.status.warn("The answer shows: the next question follows by itself.")
             return
-        self.status.setText(f"Skipped: {PENALTY} seconds off the clock.")
+        self.status.warn(f"Skipped: {PENALTY} seconds off the clock.", f"-{PENALTY} s")
         if self.quiz.state is State.PLAYING:
             self._show_question()
         else:
@@ -508,7 +513,7 @@ class QuizPane(Pane):
             if self.quiz.feedback is not None:
                 self.feedback_timer.start(self.quiz.delay_ms)
             self.option_rows[self.answer_index].setFocus()
-        self.status.setText("")
+        self.status.clear()
         self._music()
         self.changed.emit()
 
@@ -546,14 +551,14 @@ class QuizPane(Pane):
         if star:
             self.star.set_color(STAR_COLORS[star])
         if self.earned:
-            self.trophy_label.setText(f"Trophy earned: {', '.join(t.kind for t in self.earned)} "
-                                      f"({result.category}). Saved to your scores.")
-        elif result.saves:
-            self.trophy_label.setText("Score saved.")
+            said = (f"Trophy earned: {', '.join(t.kind for t in self.earned)} ({result.category}). Saved to your "
+                    "scores.")
         else:
-            self.trophy_label.setText("Quick quiz: nothing saved.")
-        self.status.setText("A starts a new game in this category. B picks another one." if quiz.retry_needed
-                            else f"A: {ROUND_GROWTH} questions more, the score and the clock kept.")
+            said = "Score saved." if result.saves else "Quick quiz: nothing saved."
+        self.trophy_label.setText(", ".join(t.kind for t in self.earned))
+        self.status.show_as(glyphs.check if result.saves else glyphs.close, f"{said} " + (
+            "A starts a new game in this category. B picks another one." if quiz.retry_needed else
+            f"A: {ROUND_GROWTH} questions more, the score and the clock kept."))
         if self.isVisible():
             self.setFocus()
         self._music()

@@ -81,10 +81,12 @@ def test_the_window_says_what_happens_until_the_first_picture(qapp):
     window = PlayWindow("Living room PS5 · Remote Play", lambda: closed.append(True))
     window.show()
     window.say("Waking Living room PS5 from rest mode…")             # from the stream's thread, as signals
-    wait(qapp, lambda: window.status.text().startswith("Waking"))
-    assert window.status.text().endswith(QUIT_HINT) and window.status.isVisible()
+    wait(qapp, lambda: window.said.startswith("Waking"))
+    assert window.starting.isVisible() and window.starting.accessibleName().endswith(QUIT_HINT)
+    assert window.turning.timer.isActive() and not window.status.isVisible()       # a symbol, no words
     window.deliver(picture())
-    wait(qapp, lambda: not window.status.isVisible())
+    wait(qapp, lambda: not window.starting.isVisible())
+    assert not window.status.isVisible()
     window.stream_ended("The console ended the stream.")
     assert window.status.isVisible() and window.status.text().startswith("The console ended")
     window.close()

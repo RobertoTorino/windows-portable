@@ -26,7 +26,7 @@ from PyQt6.QtCore import QEvent, QObject, QSettings, QTimer, pyqtSignal
 from PyQt6.QtGui import QGuiApplication
 from PyQt6.QtWidgets import QHBoxLayout, QStackedWidget, QVBoxLayout, QWidget
 
-from bc250_core import applog, platform, power, steam
+from bc250_core import applog, glyphs, platform, power, steam
 from bc250_core.gamepad import Gamepad
 from bc250_core.platform import private, suite_data
 from bc250_core.portable import KEYBOARD, Card, Legend, Pane, PortableHeader, PortableWindow, px, status_clock
@@ -259,11 +259,11 @@ class MainWindow(PortableWindow):
         cards = QVBoxLayout(column)
         cards.setContentsMargins(0, 0, 0, 0)
         cards.setSpacing(px(10))
-        self.consoles_card = Card("Consoles", "")
-        self.register_card = Card("Register", "")
-        self.mine_card = Card("My consoles", "")
-        self.history_card = Card("History", "")
-        self.settings_card = Card("Settings", "Personal details, and the log.")
+        self.consoles_card = Card("Consoles", glyph=glyphs.network)
+        self.register_card = Card("Register", glyph=glyphs.link)
+        self.mine_card = Card("My consoles", glyph=glyphs.console)
+        self.history_card = Card("History", glyph=glyphs.clock)
+        self.settings_card = Card("Settings", glyph=glyphs.settings)
         for card in (self.consoles_card, self.register_card, self.mine_card, self.history_card, self.settings_card):
             card.setFixedHeight(px(CARD_HEIGHT))
             cards.addWidget(card)
@@ -274,8 +274,10 @@ class MainWindow(PortableWindow):
         self.consoles_pane = ListPane("Consoles", CONSOLES_INFO)
         self.register_pane = ListPane("Register", REGISTER_INFO)
         self.mine_pane = ListPane("My consoles", MINE_INFO)
+        self.mine_pane.list.set_blank(glyphs.console)
         self.console_pane = ListPane("Console", CONSOLE_INFO)
         self.history_pane = ListPane("History", HISTORY_INFO)
+        self.history_pane.list.set_blank(glyphs.clock)
         self.settings_pane = ListPane("Settings", SETTINGS_INFO)
         self.field_pane = FieldPane()
         for pane in (self.consoles_pane, self.register_pane, self.mine_pane, self.console_pane, self.history_pane,
@@ -379,9 +381,9 @@ class MainWindow(PortableWindow):
         """The list's first row, or the pane's card while the list is empty (its status says why)."""
         if not pane.list.focus(""):
             if pane is self.mine_pane:
-                pane.status.setText("No console registered yet. The Register card registers one.")
+                pane.status.problem("No console registered yet. The Register card registers one.")
             elif pane is self.history_pane:
-                pane.status.setText("Nothing played yet: A on a console of My consoles plays it.")
+                pane.status.problem("Nothing played yet: A on a console of My consoles plays it.")
             self.cards[pane].setFocus()
 
     def enter(self, pane: ListPane, row: str) -> None:
@@ -507,7 +509,7 @@ class MainWindow(PortableWindow):
             return True
         self.asked = what
         self.confirm_timer.start()
-        pane.status.setText(text)
+        pane.status.warn(text)
         self.update_legend()
         return False
 
@@ -516,7 +518,7 @@ class MainWindow(PortableWindow):
         if self.asked and not keep_status:
             for pane in (self.console_pane, self.history_pane):
                 if pane.status.text().startswith("Press "):
-                    pane.status.setText("")
+                    pane.status.clear()
         self.asked = ""
         self.update_legend()
 
@@ -526,11 +528,11 @@ class MainWindow(PortableWindow):
         """*work* off the window's thread, *text* on the pane's status line meanwhile; while another step runs, the
         status says so."""
         if self.worker.busy:
-            pane.status.setText("Still busy with the step before. One moment.")
+            pane.status.busy("Still busy with the step before. One moment.")
             return False
         self.job, self.job_console = job, console
         self.job_pane = pane
-        pane.status.setText(self.shown(text))
+        pane.status.busy(self.shown(text))
         self.note(text)
         self.worker.start(work)
         return True
@@ -556,7 +558,7 @@ class MainWindow(PortableWindow):
         if job == "play":
             self.stream_over()
         if self.job_pane is not None:
-            self.job_pane.status.setText(self.shown(outcome.message))
+            (self.job_pane.status.done if outcome.ok else self.job_pane.status.problem)(self.shown(outcome.message))
         self.update_legend()
 
     # The Consoles card
@@ -572,7 +574,9 @@ class MainWindow(PortableWindow):
             text = f"{len(self.found)} found: " + ", ".join(c.host_name or c.model for c in self.found)
         else:
             text = "None found: are they on, on this network?"
-        self.consoles_card.set_text(self.shown(text) if self.searched else text)
+        self.consoles_card.set_status(glyphs.check if self.found else glyphs.close if self.searched else None,
+                                      str(len(self.found)) if self.found else "",
+                                      self.shown(text) if self.searched else text)
         self.consoles_pane.summary.setText("The consoles on this network that answered the search.")
         self.update_legend()
 
@@ -619,8 +623,9 @@ class MainWindow(PortableWindow):
         self.show_register()
         self.enter(self.register_pane, "account" if not self.account() else "pin")
         nxt = "the PIN next" if self.account() else "your account ID next, then the PIN"
-        self.register_pane.status.setText(self.shown(f"{console.host_name or console.model} is chosen: {nxt}, then "
-                                                     "the X button registers."))
+        self.register_pane.status.done(self.shown(f"{console.host_name or console.model} is chosen: {nxt}, then "
+                                                     "the X button registers."), self.shown(console.host_name or
+                                                                                            console.model))
 
     def search(self) -> None:
         self.one_address = False
@@ -629,7 +634,7 @@ class MainWindow(PortableWindow):
     def search_address(self) -> None:
         address = self.address()
         if not address:
-            self.consoles_pane.status.setText("Fill in the address first. The A button on its row does that.")
+            self.consoles_pane.status.problem("Fill in the address first. The A button on its row does that.")
             self.consoles_pane.list.focus("address")
             return
         self.one_address = True
@@ -662,13 +667,14 @@ class MainWindow(PortableWindow):
         chosen = next((c for c in self.found if self.console_key(c) == self.chosen), None)
         account = self.account()
         rows = [("console", "Console: " + (self.shown(f"{chosen.host_name or chosen.model}{APART}{chosen.address}")
-                                           if chosen is not None else "None chosen: A on one on the Consoles card")),
+                                           if chosen is not None else "None")),
                 ("signin", f"Account ID from the PlayStation sign-in{OPENS}"),
                 ("account", f"Account ID: {self.shown(account) if account else 'Not filled in'}"),
                 ("pin", f"PIN: {'Typed' if self.pin else 'Not filled in'}")]
         self.register_pane.list.set_items(rows)
         ready = chosen is not None and account and self.pin
-        self.register_card.set_text("Ready: X registers." if ready else "This handheld with a console.")
+        self.register_card.set_status(glyphs.check if ready else None, "", "Ready: X registers." if ready else
+                                      "This handheld with a console.")
         self.register_pane.summary.setText("Fill in the console, your PSN account ID and the console's PIN. Then "
                                            "press the X button.")
         self.update_legend()
@@ -678,14 +684,14 @@ class MainWindow(PortableWindow):
         if key == "console":
             choices = [self.console_key(c) for c in self.found if self.registered_for(c) is None]
             if not choices:
-                pane.status.setText("No console to register: " + (NOT_FOUND if not self.found else
+                pane.status.problem("No console to register: " + (NOT_FOUND if not self.found else
                                                                      "this handheld is registered with every one "
                                                                      "found."))
                 return
             at = choices.index(self.chosen) if self.chosen in choices else -1
             self.chosen = choices[(at + 1) % len(choices)]
             self.show_register()
-            pane.status.setText("")
+            pane.status.clear()
         elif key == "signin":
             self.sign_in()
         elif key == "account":
@@ -697,11 +703,11 @@ class MainWindow(PortableWindow):
         """The PlayStation sign-in in the browser; the clipboard watched for the address of its last page."""
         pane = self.register_pane
         if not self.open_url(psn.login_url()):
-            pane.status.setText("The browser did not open: Windows has no default browser.")
+            pane.status.problem("The browser did not open: Windows has no default browser.")
             return
         self.signing_in = True
         self.clipboard_before = QGuiApplication.clipboard().text()
-        pane.status.setText("Sign in in the browser. On the page that says \"redirect\", copy its address. The app "
+        pane.status.problem("Sign in in the browser. On the page that says \"redirect\", copy its address. The app "
                             "takes it from there.")
         self.note("The PlayStation sign-in opened in the browser.")
 
@@ -732,18 +738,18 @@ class MainWindow(PortableWindow):
         pane = self.register_pane
         console = next((c for c in self.found if self.console_key(c) == self.chosen), None)
         if console is None:
-            pane.status.setText("Choose the console first: " + (NOT_FOUND if not self.found else
+            pane.status.problem("Choose the console first: " + (NOT_FOUND if not self.found else
                                                                  "the A button on the Console row."))
             return
         try:
             account_id = parse_account_id(self.account())
         except ValueError:
-            pane.status.setText("Fill in your PSN account ID first, with the sign-in row or the Account ID row.")
+            pane.status.problem("Fill in your PSN account ID first, with the sign-in row or the Account ID row.")
             return
         try:
             pin = parse_pin(self.pin)
         except ValueError as error:
-            pane.status.setText(str(error))
+            pane.status.problem(str(error))
             return
         self.run("register", pane, lambda: self.ops.register(console, account_id, pin),
                  f"Registering with {console.host_name or console.address} …")
@@ -772,7 +778,7 @@ class MainWindow(PortableWindow):
         key = self.field_pane.key
         back = self.field_back
         self.show_pane(back)
-        back.status.setText(said)
+        back.status.done(said)
         back.list.focus(key)
 
     def keep_field(self) -> None:
@@ -786,7 +792,7 @@ class MainWindow(PortableWindow):
             elif key == "passcode":
                 value = parse_login_pin(value)
         except ValueError as error:
-            self.field_pane.status.setText(str(error))
+            self.field_pane.status.problem(str(error))
             return
         said = f"{FIELDS[key][0]} kept."
         if key == "address":
@@ -814,10 +820,10 @@ class MainWindow(PortableWindow):
         """The clipboard's text into the page's field (copied in a browser on the device)."""
         text = QGuiApplication.clipboard().text().strip()
         if not text:
-            self.field_pane.status.setText("The clipboard is empty. Copy the text on this device first.")
+            self.field_pane.status.problem("The clipboard is empty. Copy the text on this device first.")
             return
         self.field_pane.field.setText(text)
-        self.field_pane.status.setText("The text is in the field. The A button keeps it.")
+        self.field_pane.status.done("The text is in the field. The A button keeps it.")
 
     # The My consoles card
 
@@ -825,7 +831,8 @@ class MainWindow(PortableWindow):
         rows = [(f"mine:{c.key}", self.shown(self.mine_text(c))) for c in self.registered]
         self.mine_pane.list.set_items(rows)
         count = len(self.registered)
-        self.mine_card.set_text(f"{count} registered: A plays one." if count else "None registered yet.")
+        self.mine_card.set_status(glyphs.check if count else None, str(count) if count else "",
+                                  f"{count} registered: A plays one." if count else "None registered yet.")
         self.show_console_details()
 
     def mine_text(self, console: RegisteredConsole) -> str:
@@ -860,13 +867,13 @@ class MainWindow(PortableWindow):
             self.mine_pane.summary.setText("The consoles this handheld is registered with." if self.registered else
                                            "None yet: the Register card registers this handheld with one.")
         else:
-            self.mine_pane.summary.setText(self.details(console))
+            self.mine_pane.summary.setText(self.details(console), self.details(console))
         self.update_legend()
 
     def focused_console(self) -> RegisteredConsole | None:
         console = self.registered_console(self.mine_pane.list.focused())
         if console is None:
-            self.mine_pane.status.setText("Put the focus on a console first." if self.registered else
+            self.mine_pane.status.problem("Put the focus on a console first." if self.registered else
                                           "No console registered yet. The Register card registers one.")
         return console
 
@@ -876,7 +883,7 @@ class MainWindow(PortableWindow):
         if console is None:
             return
         if self.worker.busy:
-            self.mine_pane.status.setText("Still busy with the step before. One moment.")
+            self.mine_pane.status.busy("Still busy with the step before. One moment.")
             return
         name = self.shown(console.nickname or console.address)
         stop = threading.Event()
@@ -937,13 +944,13 @@ class MainWindow(PortableWindow):
         steam_text = ("In Steam: Added" if console.key in self.in_steam else "In Steam: Not added"
                       ) if self.steam_dir is not None else "In Steam: Steam is not installed"
         rows = [("wake", "Wake from rest mode"), ("test", "Test session"),
-                ("teststream", "Test stream: five seconds, not shown"),
+                ("teststream", "Test stream"),
                 *((key, option_text(console.options, key, console, server)) for key in OPTION_ROWS),
                 ("passcode", f"Login passcode: {'Set' if console.login_pin else 'None'}"),
                 ("steam", steam_text), ("rest", "Rest mode"), ("remove", "Remove this console")]
         self.console_pane.list.set_items(rows)
         self.console_pane.heading.setText(self.shown(console.nickname or console.address))
-        self.console_pane.summary.setText(self.details(console))
+        self.console_pane.summary.setText(self.details(console), self.details(console))
         self.update_legend()
 
     def console_row(self, key: str) -> None:
@@ -964,7 +971,7 @@ class MainWindow(PortableWindow):
             options = step_option(console.options, key)
             self.registered = self.store.put(replace(console, options=options))
             self.show_console_page()
-            pane.status.setText(f"{option_text(options, key, console, self.session_info.get(console.key, ''))}"
+            pane.status.done(f"{option_text(options, key, console, self.session_info.get(console.key, ''))}"
                                 ", from the next stream.")
             self.note(f"Stream settings for {name}: {options.describe(console.ps5)}.")
         elif key == "passcode":
@@ -989,7 +996,7 @@ class MainWindow(PortableWindow):
             return
         pane = self.console_pane
         if self.steam_dir is None:
-            pane.status.setText("Steam is not installed, or was never signed in on this handheld.")
+            pane.status.problem("Steam is not installed, or was never signed in on this handheld.")
             return
         if remove and not self.ask(f"unsteam:{console.key}", pane, "Press Y again to take the console out of Steam: "
                                                                    "Steam closes for it and starts again."):
@@ -1007,7 +1014,7 @@ class MainWindow(PortableWindow):
             self.run("steam", self.mine_pane, lambda: self.ops.steam_entry(console, steam_dir, LOGO_PATH, True),
                      f"{name} is removed; taking it out of Steam …", console.key)
         else:
-            self.mine_pane.status.setText(self.shown(f"{name} is removed."))
+            self.mine_pane.status.done(self.shown(f"{name} is removed."))
         self.page_console = ""
         self.show_all()
         self.show_pane(self.mine_pane)
@@ -1024,21 +1031,21 @@ class MainWindow(PortableWindow):
         total = sum(game.seconds for game in games)
         text = (f"{len(games)} game{'s' if len(games) != 1 else ''}, {duration(total)} in all." if games else
                 "Nothing played yet.")
-        self.history_pane.summary.setText(text)
-        self.history_card.set_text(text)
+        self.history_pane.summary.setText(text, text if games else "")
+        self.history_card.set_status(None, duration(total) if games else "", text)
         self.update_legend()
 
     def clear_history(self) -> None:
         pane = self.history_pane
         if not self.history.load():
-            pane.status.setText("Nothing to clear.")
+            pane.status.warn("Nothing to clear.")
             return
         if not self.ask("clear", pane, "Press X again to forget every game and its time."):
             return
         self.history.clear()
         self.note("The history was cleared.")
         self.show_history()
-        pane.status.setText("The history is cleared.")
+        pane.status.done("The history is cleared.")
         self.history_card.setFocus()
 
     # The Settings card
@@ -1056,7 +1063,7 @@ class MainWindow(PortableWindow):
             return
         self.settings.setValue(SHOWN_KEY, "off" if self.revealed else "on")
         self.show_all()
-        self.settings_pane.status.setText("Personal details are shown." if self.revealed else
+        self.settings_pane.status.done("Personal details are shown." if self.revealed else
                                           "Personal details are hidden. Only their end shows.")
 
     def log_lines(self) -> list[str]:
@@ -1072,7 +1079,7 @@ class MainWindow(PortableWindow):
         button closes)."""
         text = self.masker.mask(private("\n".join(self.log_lines()[-LOG_MAX:])))
         self.settings_pane.show_text("The log", text or "Nothing logged yet.", end=True)
-        self.settings_pane.status.setText("The d-pad scrolls it, the B button goes back.")
+        self.settings_pane.status.show_as(glyphs.log, "The d-pad scrolls it, the B button goes back.")
         self.update_legend()
 
     # View

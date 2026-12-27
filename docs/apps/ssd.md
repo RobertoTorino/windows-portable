@@ -28,6 +28,8 @@ The left has a card for each drive, **Drive 1**, **Drive 2** and so on, in the o
 card shows the drive's health, or what kind of drive it is. The card with the focus shows its drive on the right,
 with its model, kind, size, drive letters, state and values. **☰** (Menu) explains the values.
 
+The app uses symbols where it can, with the words behind **Info**. See [The symbols](../portal.md#the-symbols).
+
 | Button | What it does |
 |---|---|
 | **X Test speed** | Measures how fast the drive reads and writes in this handheld, see [below](#speed-the-drive-the-port-and-the-measurement) |
@@ -42,7 +44,7 @@ Besides the health, the power cycles and the hours, these values show:
 | Host writes | How much data the handheld has written to the drive in all |
 | Firmware | The version of the drive's firmware, its own software |
 | Interface | NVMe with its version, SATA, USB or SD card |
-| Speed | The PCIe link the drive runs at now. The line under the values says whether that is all the drive can do. |
+| Speed | The PCIe link the drive runs at now. **☰ Info** says whether that is all the drive can do. |
 | Board link | The most that the port of the drive offers, when Windows says so. It is amber when that is less than the drive can do. |
 | Rated R / W MB/s | The maker's rated read and write speed, from SSD Check's list of drives |
 | Measured R / W MB/s | What **X** measured in this handheld |
@@ -52,7 +54,7 @@ The state is under the drive's model:
 | State | Meaning |
 |---|---|
 | No problems reported | The drive reports no problem. |
-| The drive reports a problem | The state names the problem, and the card says so too. It can be little spare space, too hot or too cold, less reliable, read-only or a failed backup power. Back up what you want to keep. |
+| The drive reports a problem | The state names the problem, and the card has an exclamation mark. It can be little spare space, too hot or too cold, less reliable, read-only or a failed backup power. Back up what you want to keep. |
 | Its rated endurance is used up | The health is 0 %. Many drives keep working long after that, but keep your backup current. |
 | Health needs an administrator | This is a SATA drive, see [below](#where-the-values-come-from). |
 | No SMART over USB | Windows passes no SMART values, the drive's own health report, through a USB adapter. |
@@ -105,7 +107,7 @@ speeds of its own when the maker rates it that way:
 |  | MX500 (SATA) | every capacity |
 | SK hynix | Gold P31, Platinum P41 | 500GB, 1TB, 2TB |
 
-A drive that is not in the list shows **Unknown**. The line under the values then says what its fastest link can
+A drive that is not in the list shows **Unknown**. **☰ Info** then says what its fastest link can
 carry. These drives always show **Unknown**:
 
 - The SSD a handheld comes with is often made for the handheld's maker, without a public data sheet. The Ally X's

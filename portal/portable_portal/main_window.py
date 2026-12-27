@@ -27,10 +27,11 @@ from PyQt6.QtCore import QEvent, QObject, QPoint, QSettings, Qt, QTimer, pyqtSig
 from PyQt6.QtGui import QGuiApplication, QPixmap
 from PyQt6.QtWidgets import QGridLayout, QHBoxLayout, QStackedWidget, QSystemTrayIcon, QVBoxLayout, QWidget
 
-from bc250_core import applog, chip, portable, power, sound_output, steam
+from bc250_core import applog, chip, glyphs, portable, power, sound_output, steam
 from bc250_core.gamepad import Gamepad
 from bc250_core.platform import expand, launch_in_terminal, make_shortcut, private, start_menu
-from bc250_core.portable import AMBER, DIM, KEYBOARD, MENU, VIEW, Card, Legend, PortableHeader, PortableWindow, px
+from bc250_core.portable import (AMBER, DIM, KEYBOARD, MENU, VIEW, Card, Legend, PageMarker, PortableHeader,
+                                 PortableWindow, Status, Tabs, px)
 from bc250_core.updates import UpdateChecker
 
 from . import ACTION_SOUND, APP_ICONS, APP_ID, APP_NAME, INTRO_SOUND, SUITE, __version__, operating_mode
@@ -39,12 +40,17 @@ from .clock import ZONE_NAMES, read as read_clock, save as save_clock
 from .intro import INTRO_MS, Intro, play
 from .manifest import CATEGORIES, AppEntry
 from .portal_update import PortalUpdate, short
-from .sources import Records, SourceError, Sources, downloaded, fetch_release, is_installed
-from .widgets import (AppPane, Count, DetailsPane, LaunchButton, ModePane, PageMarker, PlacePane, SuitePane, Tabs,
+from .sources import Records, Sources, downloaded, fetch_release, is_installed
+from .widgets import (AppPane, Count, DetailsPane, LaunchButton, ModePane, PlacePane, SuitePane,
                       UpdateBanner, own_symbol)
 
 STATUS_MS = 2_000               # the header: the CPU and GPU live (owner, 30-10-2026), the battery and the time
 EXIT_QUESTION = "Do you really want to exit the portal?"
+# What a message is (say): its symbol, and whether that turns. A "problem" also opens a box with the words, as a symbol
+# alone would not say what to do (owner, 27-12-2026: symbols, no sentences)
+KINDS = {"busy": (glyphs.refresh, True), "open": (glyphs.play, False), "wait": (glyphs.clock, False),
+         "done": (glyphs.check, False), "gone": (glyphs.delete, False), "warn": (glyphs.warn, False),
+         "leave": (glyphs.leave, False), "problem": (glyphs.warn, False)}
 EXIT_ANSWERS = [(VIEW, "Yes, exit the portal"), ("B", "No, stay")]   # the legend while it is asked
 POLL_MS = 1000                  # how often the portal looks for the installer window's exit status
 CONFIRM_MS = 5000               # Remove, and View's exit question, wait this long for the answer
@@ -116,6 +122,12 @@ def switch_display(mode: str) -> None:
     subprocess.Popen([str(DISPLAY_SWITCH), mode], creationflags=NO_WINDOW if sys.platform == "win32" else 0)
 
 
+def said(text: str, kind: str, short: str = "") -> Status:
+    """*text* as a pane shows it: its *kind*'s symbol (KINDS) and *short*; nothing for no text."""
+    glyph, busy = KINDS[kind]
+    return Status(glyph, short, text, busy=busy) if text else Status()
+
+
 def level_icons(tiles: list[tuple[Card, QPixmap]]) -> None:
     """The tiles of one tab, each with its picture: all icons as high as the highest, so the names are on one line. A
     wide picture is drawn higher than a square one (Card), and Gaming has both (Game Loader's own icon)."""
@@ -161,8 +173,6 @@ def drag_target(here, screens: Sequence, end: QPoint, delta: QPoint):
 # With a second screen, the legend's left end (owner, 31-10-2026: "Switch monitor: [] + Shift + < or >", with icons)
 SCREEN_KEYS = (portable.SCREEN_ICON, (portable.WINDOWS_KEY, "+", "Shift", "+", "←", "→"))   # two screens drawn
 TURBO_COLOR = "#ff1f1f"         # the Turbo letter in the header: a hard red, extra bold (owner, 31-10-2026)
-BANNER = "UPDATE: PRESS Y"      # on the tabs' line (owner, 01-11-2026; short beside the five icons, 07-11-2026)
-INTRO_BANNER = "PORTAL UPDATE AVAILABLE"            # on the intro, when the check answers in time
 WAIT_UPDATE = "The portal's update starts once the download or install has finished."
 WALLPAPER_KEY = "look/wallpaper"  # where portal 1.6.0 kept the wallpaper switch: now the suite's (core, suite.ini)
 
@@ -312,7 +322,7 @@ class MainWindow(PortableWindow):
         self.chip_parts = chip_parts
         self.modes = modes()                            # the Ally X's operating mode (owner, 31-10-2026)
         self.mode_marker = (lambda: operating_mode.marker(self.modes)) if self.modes is not None else (lambda: "")
-        self.mode_message = ""                          # the last mode set, on its page
+        self.say_mode("done", "")                       # the last mode set, on its page
         self.helper = helper() if self.modes is not None else None
         self.helper_wait: tuple | None = None           # waiting for the helper: ("result", mode, since, until) or
         self.helper_timer = QTimer(self)                # ("install", installed, until)
@@ -335,6 +345,8 @@ class MainWindow(PortableWindow):
         self.close_asked = False                        # View pressed once: the exit question asked
         self.message = ""                               # the last outcome, under the focused app
         self.message_key = ""
+        self.message_kind = "done"                      # one of KINDS
+        self.message_short = ""                         # the name or the number beside its symbol
 
         page = QVBoxLayout(self)
         page.setContentsMargins(*self.margins())
@@ -587,7 +599,7 @@ class MainWindow(PortableWindow):
         """The Settings page's Operating mode row: the Operating Mode page, the focus on the active mode."""
         if self.modes is None:
             return
-        self.mode_message = ""
+        self.say_mode("done", "")
         self.stack.setCurrentWidget(self.mode_pane)
         self.fill_modes()
         self.update_legend()
@@ -602,9 +614,20 @@ class MainWindow(PortableWindow):
         charger = state is None or state[1]
         active = operating_mode.active(self.modes)
         helper = "" if self.helper is None else "Installed" if self.helper.installed() else "Install"
-        self.mode_pane.fill("On the charger" if charger else "On battery",
+        self.mode_pane.fill(charger,
                             [(mode.letter, operating_mode.watts_text(mode.charger if charger else mode.battery),
-                              mode is active) for mode in operating_mode.MODES], self.mode_message, helper)
+                              mode is active) for mode in operating_mode.MODES],
+                            said(self.mode_message, self.mode_kind, self.mode_short), helper)
+
+    def say_mode(self, kind: str, text: str, short: str = "") -> None:
+        """What the Operating Mode page says next, one of KINDS; fill_modes() shows it."""
+        self.mode_kind, self.mode_message, self.mode_short = kind, text, short
+
+    def show_mode_message(self) -> None:
+        """The page with what say_mode() said, a problem in a box too."""
+        self.fill_modes()
+        if self.mode_kind == "problem":
+            self.mode_pane.status.problem(self.mode_message, self.mode_short)
 
     def set_mode(self, letter: str) -> None:
         """A on a mode's row: its power plan and Windows' power mode, set as the user, then the helper asked for the
@@ -613,24 +636,25 @@ class MainWindow(PortableWindow):
             return
         mode = operating_mode.BY_LETTER[letter]
         if not operating_mode.apply(mode, self.modes):
-            self.mode_message = f"{mode.name} not set: Windows did not take its power plan or power mode."
+            self.say_mode("problem", f"{mode.name} not set: Windows did not take its power plan or power mode.",
+                          mode.name)
             self.log.error(f"Operating mode {mode.name} not set: Windows refused its power plan or power mode.")
         elif self.helper is None or not self.helper.installed():
-            self.mode_message = (f"{mode.name} set: its power plan and power mode. The watts stay as Armoury Crate set "
-                                 "them until the helper is installed (Watt limits).")
+            self.say_mode("done", f"{mode.name} set: its power plan and power mode. The watts stay as Armoury Crate "
+                                  "set them until the helper is installed (Watt limits).", mode.name)
             self.log.info(f"Operating mode: {mode.name}. Its power plan and power mode are set. There is no helper "
                           "for the watts.")
         else:
             since, _ = self.helper.result()
             error = self.helper.request(mode)
             if error:
-                self.mode_message = f"{mode.name} set, but not its watts: {error}."
+                self.say_mode("problem", f"{mode.name} set, but not its watts: {error}.", mode.name)
                 self.log.error(f"Operating mode {mode.name}: the helper was not asked: {error}.")
             else:
-                self.mode_message = f"{mode.name} set; its watts are being written…"
+                self.say_mode("busy", f"{mode.name} set; its watts are being written…", mode.name)
                 self.log.info(f"Operating mode: {mode.name}, the helper asked for its watts.")
                 self.wait_helper(("result", mode, since), HELPER_ANSWER_S)
-        self.fill_modes()
+        self.show_mode_message()
         self.update_status()
 
     def helper_action(self) -> None:
@@ -640,13 +664,13 @@ class MainWindow(PortableWindow):
         remove = self.helper.installed()
         error = self.helper.install(remove)
         if error:
-            self.mode_message = f"The helper was not {'removed' if remove else 'installed'}: {error}."
+            self.say_mode("problem", f"The helper was not {'removed' if remove else 'installed'}: {error}.")
             self.log.info(f"Operating Mode helper not {'removed' if remove else 'installed'}: {error}.")
         else:
-            self.mode_message = f"{'Removing' if remove else 'Installing'} the helper: answer Windows' prompt…"
+            self.say_mode("busy", f"{'Removing' if remove else 'Installing'} the helper: answer Windows' prompt…")
             self.log.info(f"Operating Mode helper: {'removal' if remove else 'install'} started.")
             self.wait_helper(("install", not remove), HELPER_INSTALL_S)
-        self.fill_modes()
+        self.show_mode_message()
 
     def wait_helper(self, what: tuple, seconds: float) -> None:
         self.helper_wait = (*what, time.monotonic() + seconds)
@@ -664,30 +688,32 @@ class MainWindow(PortableWindow):
             when, outcome = self.helper.result()
             if when > since and outcome is not None and outcome.letter == mode.letter:
                 if outcome.ok:
-                    self.mode_message = f"{mode.name} set, with its watts: {outcome.text}."
+                    self.say_mode("done", f"{mode.name} set, with its watts: {outcome.text}.", mode.name)
                     self.log.info(f"Operating mode: {mode.name}, the helper wrote {outcome.text}.")
                 else:
-                    self.mode_message = f"{mode.name} set, but not its watts: {outcome.text}."
+                    self.say_mode("problem", f"{mode.name} set, but not its watts: {outcome.text}.", mode.name)
                     self.log.error(f"Operating mode {mode.name}: the helper failed: {outcome.text}.")
             elif late:
-                self.mode_message = f"{mode.name} set; the helper did not answer, so its watts may not be written."
+                self.say_mode("problem", f"{mode.name} set; the helper did not answer, so its watts may not be "
+                                         "written.", mode.name)
                 self.log.error(f"Operating mode {mode.name}: no answer from the helper.")
             else:
                 return
         else:
             installed = what[1]
             if self.helper.installed() == installed:
-                self.mode_message = ("The helper is installed. A mode set here sets its watts too." if installed
-                                     else "The helper is removed: Armoury Crate sets the watts again.")
+                self.say_mode("done" if installed else "gone",
+                              "The helper is installed. A mode set here sets its watts too." if installed
+                              else "The helper is removed: Armoury Crate sets the watts again.")
                 self.log.info(f"Operating Mode helper {'installed' if installed else 'removed'}.")
             elif late:
-                self.mode_message = f"The helper was not {'installed' if installed else 'removed'}."
+                self.say_mode("problem", f"The helper was not {'installed' if installed else 'removed'}.")
                 self.log.info(self.mode_message)
             else:
                 return
         self.helper_wait = None
         self.helper_timer.stop()
-        self.fill_modes()
+        self.show_mode_message()
         self.update_status()
 
     def toggle_sound(self) -> None:
@@ -802,8 +828,8 @@ class MainWindow(PortableWindow):
         return read
 
     def update_status(self) -> None:
-        # The date and the time, and a portal update when there is one; under them the CPU's and the GPU's load and
-        # temperature (owner, 30-10-2026: two lines, one was wider than the screen), the Ally X's operating mode
+        # The date and the time (a portal update is the banner on the tabs' line); under them the CPU's and
+        # the GPU's load and temperature (owner, 30-10-2026: two lines, one was wider than the screen), the Ally X's operating mode
         # (S, P, T or W, owner 31-10-2026) and the battery, last
         parts = self.clock.parts()
         place = weather.text(self.place, self.weather_now)
@@ -811,8 +837,6 @@ class MainWindow(PortableWindow):
             parts.insert(0, place)                      # the place and its weather before the date
         if self.status_timer.isActive():
             self.status_timer.start(self.status_ms())   # with seconds, on each second
-        if self.update_available():
-            parts.append(f"Suite {self.update.release.version} available")
         marker = self.mode_marker()
         self.header.set_status(parts, [*self.chip_parts(), (marker, TURBO_COLOR) if marker == "T" else marker,
                                        power.text(self.battery())])
@@ -868,7 +892,10 @@ class MainWindow(PortableWindow):
         self.stack.setCurrentWidget(pane)
         pane.field.setText(self.place.name if self.place else "")
         pane.show_places([])
-        pane.status.setText(f"Now: {self.place.label}." if self.place else "Now: Off, no weather.")
+        if self.place:
+            pane.status.done(f"Now: {self.place.label}.")
+        else:
+            pane.status.clear()
         pane.field.setFocus()
         pane.field.selectAll()
         self.update_legend()
@@ -877,7 +904,7 @@ class MainWindow(PortableWindow):
         pane = self.place_pane
         name = pane.field.text().strip()
         if len(name) < 2:
-            pane.status.setText("Type at least two letters of the place's name, then A.")
+            pane.status.problem("Type at least two letters of the place's name, then A.")
             return
         if self.weather_fetch is None or self.search_checker.running:
             return
@@ -888,20 +915,20 @@ class MainWindow(PortableWindow):
                 return weather.search(name, fetch)
             except (OSError, ValueError) as error:
                 return error
-        pane.status.setText(f"Searching for {name}…")
+        pane.status.busy(f"Searching for {name}…")
         self.search_checker.start(job)
 
     def _places_found(self, result: object) -> None:
         pane = self.place_pane
         if not isinstance(result, list):
-            pane.status.setText(f"Open-Meteo could not be reached: {result}. Try again with A.")
+            pane.status.problem(f"Open-Meteo could not be reached: {result}. Try again with A.")
             return
         pane.show_places(result)
         if result:
             pane.rows[0].setFocus()
-            pane.status.setText("The d-pad picks a place, and A takes it. Y goes back to the name.")
+            pane.status.clear()                         # the d-pad and A are in the legend and behind Info
         else:
-            pane.status.setText("No place by that name. Try another spelling, then press A.")
+            pane.status.problem("No place by that name. Try another spelling, then press A.")
         self.update_legend()
 
     def place_toggle(self) -> None:
@@ -1006,9 +1033,9 @@ class MainWindow(PortableWindow):
         self.refresh()
 
     def show_suite(self, focus: QWidget | None = None) -> None:
-        """Menu: the Settings page, the focus on *focus* (default its first row); on it, and on the Operating Mode
-        page, Menu shows what the page's settings do (its information icon)."""
-        if focus is None and self.stack.currentWidget() in (self.suite_pane, self.mode_pane):
+        """Menu: the Settings page, the focus on *focus* (default its first row); on it, and on
+        every other page but the tiles, Menu shows that page's information."""
+        if focus is None and self.stack.currentWidget() is not self.apps_page:
             self.show_info()
             return
         self.stack.setCurrentWidget(self.suite_pane)
@@ -1068,27 +1095,27 @@ class MainWindow(PortableWindow):
         """RT (or a tap on RT Games): Game Loader, opened as its tile opens it, from every page. Without it the line
         under the app says so. While its own update runs it is not opened: the installer replaces its files."""
         if not self.loader_here():
-            self.say(self.current_key, LOADER_MISSING)
+            self.say(self.here(), LOADER_MISSING, "problem", "Game Loader")
         elif self.busy_text(LOADER):
-            self.say(self.current_key, LOADER_BUSY)
+            self.say(self.here(), LOADER_BUSY, "wait", "Game Loader")
         else:
-            self.say(self.current_key, "Opening Game Loader…")
+            self.say(self.here(), "Opening Game Loader…", "open", "Game Loader")
             self.open_app(LOADER)                       # its own line instead when it does not start
 
     def steam_action(self) -> None:
         """Steam's button on the tabs' line: Steam's library in Big Picture, Steam started first when it does not run.
         Without Steam the line under the app says so."""
         if not self.steam_here():
-            self.say(self.current_key, STEAM_MISSING)
+            self.say(self.here(), STEAM_MISSING, "problem")
             self.refresh()
             return
         try:
             self.open_steam(steam.OPEN_URL)
         except OSError as exc:
-            self.say(self.current_key, f"Steam could not be opened: {exc.strerror or exc}")
+            self.say(self.here(), f"Steam could not be opened: {exc.strerror or exc}", "problem", "Steam")
             self.log.error(f"Opening Steam ({steam.OPEN_URL}) failed: {exc}")
         else:
-            self.say(self.current_key, "Opening Steam…")
+            self.say(self.here(), "Opening Steam…", "open", "Steam")
             self.log.info("Opening Steam.")
         self.refresh()
 
@@ -1105,27 +1132,29 @@ class MainWindow(PortableWindow):
         launcher = launchers.BY_KEY[key]
         app_id = self.find_app(launcher)
         if app_id is None:
-            self.say(self.current_key, NOT_HERE.format(name=launcher.name))
+            self.say(self.here(), NOT_HERE.format(name=launcher.name), "problem", launcher.name)
             self.refresh()
             return
         if launcher.keys:
             try:
                 self.press(launcher.keys)
             except OSError as exc:
-                self.say(self.current_key, f"{launcher.name} could not be opened: {exc.strerror or exc}")
+                self.say(self.here(), f"{launcher.name} could not be opened: {exc.strerror or exc}", "problem",
+                         launcher.name)
                 self.log.error(f"Pressing {' + '.join(launcher.keys)} for {launcher.name} failed: {exc}")
             else:
-                self.say(self.current_key, COMMAND_CENTER)
+                self.say(self.here(), COMMAND_CENTER, "open", launcher.name)
                 self.log.info(f"{launcher.name}: {' + '.join(launcher.keys)} pressed.")
             self.refresh()
             return
         try:
             self.start_app_id(app_id)
         except OSError as exc:
-            self.say(self.current_key, f"{launcher.name} could not be started: {exc.strerror or exc}")
+            self.say(self.here(), f"{launcher.name} could not be started: {exc.strerror or exc}", "problem",
+                     launcher.name)
             self.log.error(f"Starting {launcher.name} ({app_id}) failed: {exc}")
         else:
-            self.say(self.current_key, f"Starting {launcher.name}…")
+            self.say(self.here(), f"Starting {launcher.name}…", "open", launcher.name)
             self.log.info(f"Starting {launcher.name} ({app_id}).")
         self.refresh()
 
@@ -1161,7 +1190,7 @@ class MainWindow(PortableWindow):
             return
         target = drag_target(here, QGuiApplication.screens(), end, delta)
         if target is None:
-            self.say(self.current_key, ONE_SCREEN)
+            self.say(self.here(), ONE_SCREEN, "problem", "Screen")
             self.refresh()
             return
         self.log.info(f"Dragged to the screen {portable.screen_label(target)}.")
@@ -1216,46 +1245,48 @@ class MainWindow(PortableWindow):
             return "Installing…" if self.pending.action == "install" else "Removing…"
         return ""
 
-    def state(self, entry: AppEntry) -> tuple[str, str, str, str]:
-        """The tile's status (and its color), the main pill's text (A) and the other's (Y), by what is installed and
+    def state(self, entry: AppEntry) -> tuple[Status, str, str]:
+        """The tile's status, the main pill's text (A) and the other's (Y), by what is installed and
         what the portal recorded."""
         busy = self.busy_text(entry.key)
         if busy:
-            return busy, AMBER, "", ""
+            size = self.downloaded_text().strip() if "loading" in busy else ""
+            return Status(glyphs.refresh, size, busy, AMBER, True), "", ""
         installed = is_installed(entry)
         record = self.records.get(entry.key)
         if entry.withdrawn:
-            return ("Withdrawn" if installed else "Not available"), DIM, "", ""
+            return Status(glyphs.close, "", "Withdrawn" if installed else "Not available", DIM), "", ""
         if not installed:
-            return "Not installed", DIM, "Install", ""
+            return Status(glyphs.save, "", "Not installed", DIM), "Install", ""
         if record == entry.tag:
-            return f"Installed {entry.version}", DIM, "Open", ""
+            return Status(glyphs.check, entry.version, f"Installed {entry.version}", DIM), "Open", ""
         if record:
-            return f"Update {entry.version}", AMBER, "Open", "Update"
-        return "Installed, version unknown", AMBER, "Open", "Reinstall"
+            return Status(glyphs.refresh, entry.version, f"Update {entry.version}", AMBER), "Open", "Update"
+        return Status(glyphs.warn, "", "Installed, version unknown", AMBER), "Open", "Reinstall"
 
     def refresh(self) -> None:
         busy = self.job is not None or self.pending is not None
         self.count.set_count(sum(is_installed(entry) for entry in self.entries), len(self.entries))
         for entry in self.entries:
-            status, color, _, other = self.state(entry)
-            self.tiles[entry.key].set_text(status, color)
+            status, _, other = self.state(entry)
+            self.tiles[entry.key].set_status(status.glyph, status.short, status.text, status.color, status.busy)
             self.tiles[entry.key].set_dot(other == "Update")       # an update is out (owner, 29-10-2026: a red dot)
         entry = self.by_key.get(self.current_key)
         if entry is None:
-            self.app_pane.fill("", "", "", "", "", "")
+            self.app_pane.fill("", "", "", Status(), "", "")
         else:
-            status, _, main, other = self.state(entry)
+            status, main, other = self.state(entry)
             record = self.records.get(entry.key)
             installed = f"Installed {record.rsplit('-v', 1)[1]}" if record else \
                 ("Installed, version unknown" if is_installed(entry) else "Not installed")
-            message = self.message if self.message_key == entry.key else ""
-            self.app_pane.fill(entry.name, f"{installed}; this portal has {entry.version}", entry.summary,
-                               message or (status if status.endswith("…") else ""), "" if busy else main,
-                               "" if busy else other)
+            if self.message and self.message_key == entry.key:
+                status = self.message_status()
+            self.app_pane.fill(entry.name, f"{installed}; this portal has {entry.version}", entry.summary, status,
+                               "" if busy else main, "" if busy else other)
             can_remove = is_installed(entry) and not busy
-            self.details_pane.fill(entry.name, entry.summary, self.detail_rows(entry), message, main == "Open",
-                                   can_remove, "Press again to remove" if self.confirm_key == entry.key else "Remove")
+            self.details_pane.fill(entry.name, entry.summary, self.detail_rows(entry), status, main == "Open",
+                                   can_remove, "Press again to remove" if self.confirm_key == entry.key else "Remove",
+                                   self.detail_notes(entry))
         self.fill_suite()
         self.update_status()
         self.update_legend()                            # A's and Y's texts follow the app and its state
@@ -1263,13 +1294,18 @@ class MainWindow(PortableWindow):
     def detail_rows(self, entry: AppEntry) -> list[tuple[str, str]]:
         record = self.records.get(entry.key)
         installed = ("not installed" if not is_installed(entry) else f"{record.rsplit('-v', 1)[1]} ({record})"
-                     if record else "installed, version unknown: Reinstall records it")
-        rows = [("Installed", installed), ("This portal pins", entry.tag),
+                     if record else "version unknown")
+        return [("Installed", installed), ("This portal pins", entry.tag),
                 ("Category", CATEGORIES.get(entry.category, entry.category)),
                 ("Program", private(expand(entry.detect[0])) if entry.detect else "")]       # never the user's name
+
+    def detail_notes(self, entry: AppEntry) -> str:
+        """What the Details page's rows leave to its Info: why an app is withdrawn, how a version becomes known."""
         if entry.withdrawn:
-            rows.append(("Withdrawn", entry.withdrawn))
-        return rows
+            return f"Withdrawn: {entry.withdrawn}"
+        if is_installed(entry) and not self.records.get(entry.key):
+            return "The portal does not know which version is installed. Reinstall (Y on the tiles) records it."
+        return ""
 
     # A, Y and the details
 
@@ -1277,7 +1313,7 @@ class MainWindow(PortableWindow):
         entry = self.by_key.get(key)
         if entry is None or self.stack.currentWidget() is not self.apps_page:
             return
-        _, _, main, _ = self.state(entry)
+        _, main, _ = self.state(entry)
         if main == "Install":
             self._start(entry, "install")
         elif main == "Open":
@@ -1285,7 +1321,7 @@ class MainWindow(PortableWindow):
 
     def update_action(self, key: str) -> None:
         entry = self.by_key.get(key)
-        if entry is not None and self.state(entry)[3]:
+        if entry is not None and self.state(entry)[2]:
             self._start(entry, "install")
 
     def a_action(self) -> None:
@@ -1330,12 +1366,12 @@ class MainWindow(PortableWindow):
         is not recorded."""
         self.close_asked = True
         self.confirm_timer.start()
-        text = EXIT_QUESTION
+        text, short = EXIT_QUESTION, ""
         if self.job is not None:
-            text += " The download stops."
+            text, short = f"{text} The download stops.", "The download stops"
         elif self.pending is not None:
-            text += " The installer finishes in its window, unrecorded."
-        self.say(self.current_key, text)
+            text, short = f"{text} The installer finishes in its window, unrecorded.", "Not recorded"
+        self.say(self.here(), text, "leave", short)
         self.update_legend()
 
     def _confirm_over(self) -> None:
@@ -1367,14 +1403,32 @@ class MainWindow(PortableWindow):
         try:
             self.launch(launch_argv(command))
         except OSError as exc:
-            self.say(key, f"{entry.name} could not be started: {exc}")
+            self.say(key, f"{entry.name} could not be started: {exc}", "problem")
             self.log.error(f"{entry.name} could not be started: {exc}")
             return
         self.log.info(f"Opened {entry.name} ({label}).")
 
-    def say(self, key: str, text: str) -> None:
-        self.message, self.message_key = text, key
+    def here(self) -> str:
+        """Where a message about no app goes: the Settings page ("") while it shows, else the focused app."""
+        return "" if self.stack.currentWidget() is self.suite_pane else self.current_key
+
+    def say(self, key: str, text: str, kind: str = "done", short: str = "") -> None:
+        """*text* about the app *key* ("": the portal itself, on the Settings page): *kind*'s symbol with *short*
+        beside it, the words behind Info; a problem in a box too, on whatever page shows."""
+        self.message, self.message_key, self.message_kind, self.message_short = text, key, kind, short
         self.refresh()
+        if kind != "problem":
+            return
+        pane = {self.apps_page: self.app_pane, self.details_pane: self.details_pane,
+                self.suite_pane: self.suite_pane}.get(self.stack.currentWidget())
+        if pane is not None and pane.status.text() == text:
+            pane.status.problem(text, short, short)     # Steam, Armoury Crate: the box is about that, not the app
+        elif self.popup is None and self.isVisible():
+            self.show_popup(short or (self.by_key[key].name if key in self.by_key else APP_NAME), text,
+                            self.focusWidget())
+
+    def message_status(self) -> Status:
+        return said(self.message, self.message_kind, self.message_short)
 
     # Installing and removing: the release in the background, then its installer in a PowerShell window
 
@@ -1404,7 +1458,7 @@ class MainWindow(PortableWindow):
         if entry is None:
             return
         if isinstance(result, Exception):
-            self.say(entry.key, f"{entry.name} could not be prepared: {result}")
+            self.say(entry.key, f"{entry.name} could not be prepared: {result}", "problem")
             self.log.error(f"{entry.name} could not be prepared: {result}")
             return
         folder = Path(result)
@@ -1413,7 +1467,7 @@ class MainWindow(PortableWindow):
         try:
             self.terminal(ps_line(folder, commands), exit_file=exit_file, keep_open="on_error")
         except (RuntimeError, OSError) as exc:
-            self.say(entry.key, f"The installer could not be started: {exc}")
+            self.say(entry.key, f"The installer could not be started: {exc}", "problem")
             self.log.error(f"The installer of {entry.name} could not be started: {exc}")
             return
         self.pending = Pending(entry, action, exit_file, entry.tag)
@@ -1438,14 +1492,14 @@ class MainWindow(PortableWindow):
         if ok and pending.action == "install":
             self.records.set(entry.key, pending.tag)
             self.sources.prune(entry)                   # an update: the previous release's folder goes
-            self.say(entry.key, f"{entry.name} {entry.version} is installed.")
+            self.say(entry.key, f"{entry.name} {entry.version} is installed.", "done", entry.version)
         elif ok:
             self.records.remove(entry.key)
             self.sources.forget(entry)
-            self.say(entry.key, f"{entry.name} is removed.")
+            self.say(entry.key, f"{entry.name} is removed.", "gone")
         else:
             self.say(entry.key, f"The {pending.action} of {entry.name} ended with exit status {status or '?'}. Its "
-                                "window shows what happened.")
+                                "window shows what happened.", "problem")
         self.log.info(f"{pending.action.capitalize()} of {entry.name}: exit status {status or '?'}.")
         if self.stack.currentWidget() is self.details_pane and not is_installed(entry):
             self.on_back()
@@ -1502,7 +1556,7 @@ class MainWindow(PortableWindow):
             else:
                 self.log.info(f"Portal update check: newest {result.release.tag or 'none'}.")
         if self.intro is not None and self.update_available():
-            self.intro.set_banner(INTRO_BANNER)
+            self.intro.set_banner(self.update.release.version)
         self.refresh()
 
     def show_banner(self) -> None:
@@ -1510,10 +1564,13 @@ class MainWindow(PortableWindow):
         updates it (Y removes an app on Details); while it downloads, how far it is; else none (owner, 01-11-2026).
         Short, so the line holds the categories, the icons and the installed count with it (owner, 07-11-2026)."""
         portal_job = self.job is not None and self.job[0].key == ""
-        text = (f"DOWNLOADING…{self.downloaded_text()}" if portal_job
-                else BANNER if self.update_available() else "")
-        self.banner.setText(text)
-        self.banner.setVisible(bool(text) and self.stack.currentWidget() in (self.apps_page, self.suite_pane))
+        if portal_job:
+            self.banner.set_update(f"Downloading…{self.downloaded_text()}", self.downloaded_text().strip(), True)
+        elif self.update_available():
+            version = self.update.release.version
+            self.banner.set_update(f"Update to {version}", version)
+        offered = portal_job or self.update_available()
+        self.banner.setVisible(offered and self.stack.currentWidget() in (self.apps_page, self.suite_pane))
 
     def portal_update_action(self) -> None:
         """Y on the tiles, or a tap on the banner, while a newer portal is out: its download and install; while an
@@ -1522,7 +1579,7 @@ class MainWindow(PortableWindow):
             return
         if self.job is not None or self.pending is not None:
             if not (self.job is not None and self.job[0].key == ""):
-                self.say(self.current_key, WAIT_UPDATE)
+                self.say(self.here(), WAIT_UPDATE, "wait", self.update.release.version)
             return
         self.install_portal_update()
 
@@ -1530,14 +1587,16 @@ class MainWindow(PortableWindow):
         # This portal's version is the line under the title; the app by app changes are in the information (owner,
         # 01-11-2026: their lines ran over each other)
         rows: list[tuple[str, str]] = []
-        status, action, brings = "", "Check again", ""
+        status = Status(glyphs.check, __version__, f"This portal is {__version__}.", DIM)
+        action, brings = "Check again", ""
         if self.checking:
-            status = "Looking for a newer release…"
+            status = Status(glyphs.refresh, "", "Looking for a newer release…", busy=True)
             action = ""
         elif self.update is not None:
             release = self.update.release
             if release.error:
                 rows.append(("Newest release", f"not known: {release.error}"))
+                status = Status(glyphs.warn, __version__, "The newest release could not be read.")
             else:
                 newest = f"{release.version}" + (f", {release.published}" if release.published else "")
                 if power_version(release.version) < power_version(__version__):
@@ -1551,12 +1610,14 @@ class MainWindow(PortableWindow):
                     summary = self.update.summary()
                     rows.append(("It brings", summary or "the portal itself"))
                     action = f"Update to {release.version}"
+                    status = Status(glyphs.refresh, newest.split(":")[0], f"Suite {release.version} is available.")
                     brings = self.update.details()
         if self.job is not None and self.job[0].key == "":
-            status, action = f"Downloading the portal…{self.downloaded_text()}", ""
+            status, action = Status(glyphs.refresh, self.downloaded_text().strip(),
+                                    f"Downloading the portal…{self.downloaded_text()}", busy=True), ""
         if self.message_key == "" and self.message:
-            status = self.message
-        self.suite_pane.fill(APP_NAME, f"{__version__}, the portal of the suite", rows, status, action, brings)
+            status = self.message_status()
+        self.suite_pane.fill(f"This portal is {__version__}.", rows, status, action, brings)
 
     def suite_action(self) -> None:
         if self.update_available() and self.job is None and self.pending is None:
@@ -1584,13 +1645,13 @@ class MainWindow(PortableWindow):
         self.job = None
         self.progress_timer.stop()
         if isinstance(result, Exception):
-            self.say("", f"The portal could not be prepared: {result}")
+            self.say("", f"The portal could not be prepared: {result}", "problem")
             self.log.error(f"The portal update could not be prepared: {result}")
             return
         try:
             self.terminal(restart_line(Path(result), self.exe), keep_open="on_error")
         except (RuntimeError, OSError) as exc:
-            self.say("", f"The portal's installer could not be started: {exc}")
+            self.say("", f"The portal's installer could not be started: {exc}", "problem")
             return
         self.log.info(f"Portal update started from {result}; closing.")
         self.close()
@@ -1618,7 +1679,7 @@ class MainWindow(PortableWindow):
         """LT (or a tap on LT Screen): the next screen, as the Screen row's A; with one screen the line under the app
         says so."""
         if len(QGuiApplication.screens()) < 2:
-            self.say(self.current_key, ONE_SCREEN)
+            self.say(self.here(), ONE_SCREEN, "problem", "Screen")
             self.refresh()
             return
         self.next_screen()
@@ -1629,14 +1690,14 @@ class MainWindow(PortableWindow):
         try:
             self.xbox_mode()
         except OSError as exc:
-            self.say("", f"XBOX mode was not switched: {exc.strerror or exc}")
+            self.say(self.here(), f"XBOX mode was not switched: {exc.strerror or exc}", "problem")
             self.log.error(f"Win + F11 not pressed: {exc}")
         else:
-            self.say("", SWITCHED_MODE)
+            self.say(self.here(), SWITCHED_MODE)
             self.log.info("XBOX mode or the desktop: Win + F11 pressed.")
         self.refresh()
 
-    def play_on(self, mode: str, said: str, where: str) -> None:
+    def play_on(self, mode: str, words: str, where: str) -> None:
         """The Settings page's PC screen only (/internal), Duplicate (/clone), Extend (/extend) and Second screen only
         (/external), as Win + P names them (owner, 05-11-2026 and 07-11-2026): XBOX mode runs on Windows' main screen
         only and leaves the other one empty, so Windows' display setup is switched as Win + P does, for everything on
@@ -1645,10 +1706,10 @@ class MainWindow(PortableWindow):
         try:
             self.display(mode)
         except OSError as exc:
-            self.say("", f"Windows' display setting did not change: {exc.strerror or exc}")
+            self.say("", f"Windows' display setting did not change: {exc.strerror or exc}", "problem")
             self.log.error(f"DisplaySwitch {mode} failed: {exc}")
         else:
-            self.say("", said)
+            self.say("", words, "done", where)
             self.log.info(f"{where}: DisplaySwitch {mode}.")
             self.reset_at_sign_in(mode != PC_SCREEN)
             # Windows moves the window to its new main screen but the portal keeps the sizes of the one before (owner,
@@ -1668,17 +1729,17 @@ class MainWindow(PortableWindow):
             try:
                 link.unlink()
             except OSError as exc:
-                self.say("", f"Start at sign-in could not be turned off: {exc.strerror or exc}")
+                self.say("", f"Start at sign-in could not be turned off: {exc.strerror or exc}", "problem")
                 self.log.error(f"Start at sign-in: {link.name} not taken away: {exc}")
             else:
                 self.say("", AUTOSTART_OFF)
                 self.log.info("Start at sign-in: off, the Startup folder's shortcut taken away.")
         elif not self.exe:
-            self.say("", AUTOSTART_CHECKOUT)
+            self.say("", AUTOSTART_CHECKOUT, "problem")
         elif not self.autostart_asked:
             self.autostart_asked = True
             self.confirm_timer.start()
-            self.say("", AUTOSTART_ASK)
+            self.say("", AUTOSTART_ASK, "warn")
         else:
             self.autostart_asked = False
             self.confirm_timer.stop()
@@ -1686,7 +1747,7 @@ class MainWindow(PortableWindow):
                 self.shortcut(link, Path(self.exe), description="The Windows Portable Suite's portal, at every "
                                                                 "sign-in. Its Settings page turns it off")
             except (OSError, RuntimeError) as exc:
-                self.say("", f"Start at sign-in could not be turned on: {exc}")
+                self.say("", f"Start at sign-in could not be turned on: {exc}", "problem")
                 self.log.error(f"Start at sign-in: {link.name} not written: {exc}")
             else:
                 self.say("", AUTOSTART_ON)
@@ -1750,7 +1811,8 @@ class MainWindow(PortableWindow):
         return self.job is None and self.pending is None
 
     def waiting_to_move(self) -> None:
-        self.say(self.current_key, "The portal moves to the other screen once the download or install has finished.")
+        self.say(self.here(), "The portal moves to the other screen once the download or install has finished.",
+                 "wait")
         self.refresh()
 
     def closeEvent(self, event) -> None:

@@ -27,8 +27,10 @@ The front page has seven tiles, each with a controller shape:
 - **PS News**
 - **Scores & Trophies**
 
-The d-pad moves between them. The pane under the tiles says what the tile with the focus opens. By touch, one tap
+The d-pad moves between them. **☰ Info** says what the tiles open. By touch, one tap
 gives a tile the focus and a second tap opens it. **B** on a page goes back to its tile.
+
+The app uses symbols where it can, with the words behind **Info**. See [The symbols](../portal.md#the-symbols).
 
 | Button | On the front page |
 |---|---|
@@ -46,11 +48,11 @@ comes from the app's icon. You can then start it from Steam, also from its full-
 Steam closes for the change and starts again afterward. Once DatStation is there, **Y** brings the entry up to date.
 **X** takes it out again with its artwork, on a second press. Your other non-Steam games stay as they are.
 
-Without Steam on the handheld, the pane says so and the row at the bottom leaves these buttons out.
+Without Steam on the handheld, the row at the bottom leaves these buttons out.
 
 ## PlayStation Quiz
 
-Pick a category with the d-pad and press **A**. The line at the bottom says how many questions the category has.
+Pick a category with the d-pad and press **A**. The number at the bottom is how many questions the category has.
 
 - **Quick Quiz** has 6 questions from all categories, and saves nothing.
 - The others are ALL, TRUE/FALSE, PS1 to PS5, PSVITA, PSP, CONTROLLER, GENERAL, DIALOGUE and APPS.
@@ -125,7 +127,7 @@ The tile opens Sony's online user guides for every PlayStation product (`manuals
 ## PS News
 
 This page shows the latest announcements from PlayStation.Blog, newest first. It needs an internet connection, and
-loads them only when you open the page. The line under the list says when the post with the focus appeared.
+loads them only when you open the page. Under the list is when the post with the focus appeared.
 
 | Button | On PS News |
 |---|---|
@@ -135,7 +137,7 @@ loads them only when you open the page. The line under the list says when the po
 | **Y** | Load the news again |
 
 The app opens only links to PlayStation's own sites, which are `playstation.com`, `blog.playstation.com` and
-`store.playstation.com`. It blocks any other link, and the line at the bottom says so.
+`store.playstation.com`. It blocks any other link, and a box says so.
 
 ## Scores & Trophies
 
@@ -184,8 +186,8 @@ Your scores and settings stay in the files above.
 
 ## When something does not work
 
-- **"Could not load announcements":** the handheld has no internet, or the feed did not answer. The line at the
-  bottom says why. **Y** tries again.
+- **"Could not load announcements":** the handheld has no internet, or the feed did not answer. The box says
+  why. **Y** tries again.
 - **"Blocked unexpected link":** a post in the feed points outside PlayStation's sites, which the app does not open.
 - **No music:** the music needs an audio output. Check that the row at the bottom shows **LB Music off**, because
   the music is on then. The quiz plays the same without it.

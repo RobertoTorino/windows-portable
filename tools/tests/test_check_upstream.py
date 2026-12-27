@@ -191,3 +191,14 @@ def test_a_daily_build_tagged_with_its_commit_is_newer_when_published_later(tmp_
     assert newer.drift and newer.drift[0].startswith("build 838850f is out (2026-11-04): a new version of emu_app")
     assert not cu.check(pin, get("e6cd2e4", "2026-10-20T19:30:12Z")).drift                # the pinned one
     assert not cu.check(pin, get("0000000", "2026-10-01T00:00:00Z")).drift                # published before it
+
+
+def test_a_report_says_newer_and_broken_apart(tmp_path):
+    """Nexus Dependencies shows a newer release and a file that is gone in their own way."""
+    pin = cu.pins(suite(tmp_path))[0]
+    newer = cu.check(pin, github("v1.3.0"))
+    assert newer.newer and not newer.broken and len(newer.drift) == 1
+    replaced = cu.check(pin, github("v1.2.0", digest="cd" * 32))
+    assert not replaced.newer and replaced.broken == replaced.drift and "was replaced" in replaced.broken[0]
+    fine = cu.check(pin, github("v1.2.0"))
+    assert not fine.newer and not fine.broken and not fine.drift
