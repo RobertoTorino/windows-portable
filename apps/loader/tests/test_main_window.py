@@ -5,6 +5,7 @@ Recent, the details and Remove on a second press, the Emulators page, and what e
 from __future__ import annotations
 
 import re
+import threading
 import time
 from pathlib import Path
 
@@ -96,9 +97,10 @@ class Bench:
     def settle(self):
         end = time.monotonic() + 10
         while time.monotonic() < end:
+            # A worker is no longer busy just before it hands over its result, so its thread (_Worker._run) must end too
+            working = any(thread.name.endswith("(_run)") for thread in threading.enumerate())
             self.qapp.processEvents()
-            if not (self.window.looker.busy or self.window.worker.busy):
-                self.qapp.processEvents()
+            if not (working or self.window.looker.busy or self.window.worker.busy):
                 return
             time.sleep(0.005)
         raise AssertionError("the work did not end")

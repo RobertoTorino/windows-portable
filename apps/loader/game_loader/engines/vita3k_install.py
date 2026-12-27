@@ -23,11 +23,11 @@ from bc250_core import play
 from .base import EngineError
 from .release import Release, tar_extract
 
-VERSION = "4282"                        # Vita3K's build number
+VERSION = "4790"                        # Vita3K's build number
 TAG = VERSION
-ASSET = "vita3k-4282-4b3addb3-windows-x86_64.7z"
-SHA256 = "b97632bd186579a7f4bf7b1dda06c45f4bb968d49cb792c0ced4ea74c8488dbc"
-SIZE = 24_580_241                       # bytes
+ASSET = "vita3k-4790-4cd05ed48-windows-x86_64.7z"
+SHA256 = "fb13b28a920f079a0e5d72870c370b1b6a31a3f82f8f6abb1b804bce2883de1b"
+SIZE = 24_882_646                       # bytes
 REPO = "Vita3K/Vita3K-builds"           # a release per build
 CADENCE = "daily"                       # a build for every change (tools/check_upstream.py)
 RELEASE = Release("Vita3K", "windows-portable-vita3k", VERSION,
