@@ -40,8 +40,8 @@ launch = [["Open", "%LOCALAPPDATA%\\windows-portable-suite\\windows-portable-tes
 [apps.rplay]
 name = "Remote Play"
 summary = "Plays your PS4 and PS5 on the handheld. It finds them on the network, wakes them and streams them."
-tag = "wp-rplay-v1.2.0"
-sha256 = "6a646cdd55f7213c17e396624f50087a3aa2164d2028ca4d68e4d72919dc5893"
+tag = "wp-rplay-v1.3.0"
+sha256 = ""
 category = "gaming"
 install = ["powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 --no-desktop-shortcut"]
 uninstall = ["powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 --uninstall"]
@@ -150,8 +150,8 @@ launch = [["Open", "%LOCALAPPDATA%\\windows-portable-suite\\windows-portable-ssd
 [apps.loader]
 name = "Game Loader"
 summary = "Plays your PS2, PSP, PS3, PS4, PS Vita and XBOX 360 games from one place."
-tag = "wp-loader-v0.13.0"
-sha256 = "7df3a9d867aa283abbff561159f748ccb7c843048d877aff2bad2af71ecbea23"
+tag = "wp-loader-v0.14.0"
+sha256 = ""
 category = "gaming"
 install = ["powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 --no-desktop-shortcut"]
 uninstall = ["powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 --uninstall"]
