@@ -18,6 +18,7 @@ plugins:
                                # wiki itself, so a visit sends nothing to Google Fonts
 hooks:
   - tools/mkdocs/design_panel.py      # a design panel on every page, only while `mkdocs serve` runs (the Nexus tools)
+  - tools/mkdocs/all_tests_page.py    # Development's All tests page: ALL-TESTS.md of the repository
   - tools/mkdocs/disclaimer.py        # the disclaimer every wiki shows (config.extra.disclaimer, the Nexus tools)
 theme:
   name: material
@@ -79,3 +80,10 @@ nav:
       - HD Controller: apps/hdcontrol.md
       - SSD Check: apps/ssd.md
       - Game Loader: apps/loader.md
+  - Development:
+      - development/index.md
+      - Architecture and consistency: development/architecture.md
+      - Dashboard: development/dashboard.md
+      - Releases: development/releases.md
+      - All tests: development/all-tests.md
+      - GitHub settings: development/github-settings.md

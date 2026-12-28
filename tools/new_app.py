@@ -28,11 +28,13 @@ from __future__ import annotations
 import argparse
 import datetime
 import importlib.util
+import json
 import re
 import shutil
 import subprocess
 import sys
 import textwrap
+import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -1624,6 +1626,14 @@ def write_windows_app(root: Path, suite: Suite, app: NewApp) -> list[Path]:
     if readme.is_file() and f"**{app.category_title}**" in readme.read_text(encoding="utf-8"):
         put(readme, insert_after_list(readme.read_text(encoding="utf-8"), f"**{app.category_title}**",
                                       fill(README_ROW, app, suite), "README.md"))
+    issues = root / "dev" / "improvements" / "issues.json"      # Nexus Improvements: the app's place for its issues
+    if issues.is_file():
+        data = json.loads(issues.read_text(encoding="utf-8"))
+        listed = {one["name"] for one in tomllib.loads(manifest.read_text(encoding="utf-8"))["apps"].values() if "name" in one}
+        number = max((one["number"] for one in data["apps"]), default=-1) + 1
+        last = max((at for at, one in enumerate(data["apps"]) if one["name"] in listed), default=-1)
+        data["apps"].insert(last + 1, {"number": number, "name": app.app_name, "description": app.summary, "issues": []})
+        put(issues, json.dumps(data, ensure_ascii=False, indent=1) + "\n")
     written += list_features(root, suite, app)      # the Nexus page's Apps and features
     # The suite's CI (ci-<suite>.yml) needs no edit: its pytest and installers matrices come from the folders
     # (tools/ci_matrix.py), so the new app's tests, installer test and release build run at once.

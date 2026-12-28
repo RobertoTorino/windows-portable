@@ -93,14 +93,14 @@ jobs:
         run: python -X faulthandler -m pytest -v tests        # -v: a crash log names the test
 
   nexus-windows:
-    # Nexus Release Tool, Nexus Dashboard, Nexus Dependencies, Nexus Text Check, Nexus Website and what they share
+    # Nexus Release Tool, Nexus Dashboard, Nexus Dependencies, Nexus Improvements, Nexus Text Check, Nexus Website and what they share
     # (dev/shared) work with Git Bash, PowerShell and Windows' processes, so their tests run there.
     runs-on: windows-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        dir: [dev/dash, dev/deps, dev/nrt, dev/shared, dev/textcheck, dev/website]
+        dir: [dev/dash, dev/deps, dev/improvements, dev/nrt, dev/shared, dev/textcheck, dev/website]
     defaults:
       run:
         working-directory: ${{ matrix.dir }}
@@ -321,7 +321,7 @@ jobs:
         run: python -X faulthandler -m pytest -v tests/test_native.py tests/test_stream.py tests/test_senkusha.py tests/test_play.py
 
   nexus-release-tool-installer:
-    # the Windows installers of the Nexus apps (install.ps1 in dev/nrt, dev/dash, dev/textcheck and dev/website)
+    # the Windows installers of the Nexus apps (every dev/ app with an install.ps1)
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
@@ -332,6 +332,8 @@ jobs:
         run: powershell -NoProfile -ExecutionPolicy Bypass -File tools/installer-tests/dash.ps1
       - name: "Installer test: deps"
         run: powershell -NoProfile -ExecutionPolicy Bypass -File tools/installer-tests/deps.ps1
+      - name: "Installer test: improvements"
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tools/installer-tests/improvements.ps1
       - name: "Installer test: textcheck"
         run: powershell -NoProfile -ExecutionPolicy Bypass -File tools/installer-tests/textcheck.ps1
       - name: "Installer test: website"

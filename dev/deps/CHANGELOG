@@ -1,3 +1,7 @@
+Changelog: 28-12-2026 07:44:00
+
+Fixed. The symbols are drawn by dev/shared, which Nexus Improvements uses too. The window looks the same.
+
 Changelog: 27-12-2026 08:36:44
 
 Added. Nexus Dependencies, taken over from bc250-windows. It shows what the suite needs on this PC, what is missing and

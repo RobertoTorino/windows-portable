@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# What CodeQL looks for in the suite (.github/workflows/codeql.yml). What it knows about our code: extensions/.
+name: Windows Portable Suite
+
+queries:
+  - uses: security-extended         # more rules than the default: an unchecked certificate, an unsafe unpack
+
+paths-ignore:                       # Python and the workflows; C is what the workflow compiles
+  - "**/tests/**"                   # tests hold made-up keys and addresses on purpose
+
+# Rules about a server that strangers send requests to. The suite is programs on the owner's own device.
+query-filters:
+  - exclude:
+      id:
+        - py/full-ssrf              # a download address that GitHub's answer gave
+        - py/partial-ssrf
+        - py/polynomial-redos       # a slow search, only in a name of tens of thousands of characters
+
+# The threat model stays the default. With "local", every path on a command line of tools/ is a finding, about 200.

@@ -5,6 +5,7 @@ suite lists its apps, on a small repository laid out as Nexus is."""
 from __future__ import annotations
 
 import importlib.util
+import json
 import shutil
 import subprocess
 import sys
@@ -434,6 +435,21 @@ def test_a_windows_suites_app(windows_checkout, capsys):
         (suite / "docs" / "index.md").read_text()
     # CI needs no edit (stage 2, 04-11-2026): its pytest and installers matrices come from the folders.
     assert (root / ".github" / "workflows" / "ci-windows-portable.yml").read_text() == W_CI
+
+
+def test_a_new_app_gets_its_place_in_nexus_improvements(windows_checkout):
+    """After the suite's last app, with the next number; the issues of the others stay."""
+    issues = windows_checkout / "dev" / "improvements" / "issues.json"
+    manifest = (windows_checkout / "portal" / "apps.toml").read_text(encoding="utf-8")
+    first = tomllib.loads(manifest)["apps"]["test"]["name"]
+    old = [{"number": 0, "name": first, "description": "", "issues": [{"id": 1, "text": "One."}]},
+           {"number": 1, "name": "Core", "description": "", "issues": []}]
+    write(issues, json.dumps({"next": 2, "apps": old}))
+    assert na.main([WINDOWS, "emu", "Emu Manager", "--category", "gaming", "--summary", "An emulator.", "--no-check",
+                    "--root", str(windows_checkout)]) == 0
+    data = json.loads(issues.read_text(encoding="utf-8"))
+    assert data["next"] == 2
+    assert data["apps"] == [old[0], {"number": 2, "name": "Emu Manager", "description": "An emulator.", "issues": []}, old[1]]
 
 
 W_HOME_CARDS = '''# Windows Portable Suite

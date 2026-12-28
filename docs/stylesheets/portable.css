@@ -189,6 +189,28 @@
   margin: 0 0 1rem 1rem;
 }
 
+/* A page without an app: its symbol, in the icon's place. */
+.md-typeset .page-icon {
+  float: right;
+  margin: 0 0 1rem 1rem;
+}
+
+.md-typeset .page-icon .twemoji,
+.md-typeset .page-icon svg {
+  width: 5rem;
+  height: 5rem;
+  max-height: none;
+  fill: var(--wps-amber);
+}
+
+.md-typeset p:has(> .page-icon) {
+  margin: 0;
+}
+
+.md-typeset p:has(> .page-icon) + h1 {
+  margin-top: 0;
+}
+
 /* Buttons as pills. */
 .md-typeset .md-button {
   border-radius: 2em;

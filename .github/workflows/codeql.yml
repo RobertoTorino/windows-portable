@@ -1,0 +1,58 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: CodeQL
+
+# GitHub's own scan for security mistakes, free for a public repository. It needs no GitHub App and no secret: the
+# token of the run is enough. The findings are on the repository's Security tab, under Code scanning.
+# What it looks for: .github/codeql/codeql-config.yml. What comes from outside into our apps:
+# .github/codeql/extensions, which CodeQL reads by itself.
+# It holds no release: those wait for ci.yml alone (tools/ci_state.py).
+# Not scanned: PowerShell, which CodeQL does not know, and the few lines of JavaScript of the wiki's design pages.
+
+on:
+  push:
+    branches: [main]
+    paths: ["**.py", "**.rs", "**.c", "**/Cargo.lock", ".github/workflows/**", ".github/codeql/**"]
+  pull_request:
+    paths: ["**.py", "**.rs", "**.c", "**/Cargo.lock", ".github/workflows/**", ".github/codeql/**"]
+  schedule:
+    - cron: "0 6 * * 1"                # Mondays 06:00 UTC: new rules find old mistakes
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    if: ${{ !github.event.repository.private }}      # free for a public repository only: in a private one it costs money
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write           # the findings on the Security tab
+    strategy:
+      fail-fast: false                 # a language that fails does not stop the others
+      matrix:
+        include:
+          - {language: python, os: ubuntu-latest, build-mode: none}
+          - {language: actions, os: ubuntu-latest, build-mode: none}
+          - {language: rust, os: windows-latest, build-mode: none}       # with all its features, by default
+          # Compiled for real: without FFmpeg's headers CodeQL reads next to nothing of it, and does not say so.
+          - {language: c-cpp, os: ubuntu-latest, build-mode: manual}
+    steps:
+      - uses: actions/checkout@v7
+      - name: FFmpeg's headers
+        if: matrix.language == 'c-cpp'
+        timeout-minutes: 5
+        run: sudo apt-get update -q && sudo apt-get install -yq libavcodec-dev libavutil-dev libswresample-dev
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+          config-file: ./.github/codeql/codeql-config.yml
+      - name: Compile Remote Play's decoder
+        if: matrix.language == 'c-cpp'
+        run: gcc -c apps/rplay/native/src/decoder.c -o "$RUNNER_TEMP/decoder.o"
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: "/language:${{ matrix.language }}"

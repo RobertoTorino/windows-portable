@@ -1,0 +1,6 @@
+Changelog: 28-12-2026 07:44:00
+
+Added. Nexus Improvements, taken over from bc250-windows. It keeps the issues of every app of the suite in issues.json:
+the open ones in the order of their priority, the ones that are done, and what another suite still needs.
+Added. The window uses symbols, with the words behind Info.
+Added. issues.json starts with the work that is open now, and what the other suites need from this one.

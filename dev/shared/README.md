@@ -6,12 +6,12 @@
 
 # Nexus shared
 
-What [Nexus Release Tool](../nrt), [Nexus Dashboard](../dash), [Nexus Text Check](../textcheck),
-[Nexus Website](../website) and [Nexus Dependencies](../deps) share beside core. It is a package and no app: their run scripts put `dev/shared` on the path
-after `core`.
+What [Nexus Release Tool](../nrt), [Nexus Dashboard](../dash), [Nexus Text Check](../textcheck), [Nexus
+Website](../website), [Nexus Improvements](../improvements) and [Nexus Dependencies](../deps) share beside core. It is
+a package and no app: their run scripts put `dev/shared` on the path after `core`.
 
-Core is in every app of the suite, so a change to core asks for a release of each app. What only the development apps need
-goes in `nexus_shared` instead, which no release holds.
+Core is in every app of the suite, so a change to core asks for a release of each app. What only the development apps
+need goes in `nexus_shared` instead, which no release holds.
 
 ## License
 

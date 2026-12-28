@@ -188,6 +188,11 @@ WINDOWS_PORTABLE_MATERIAL = [
     ("gamepad-variant", "Home: the card \"Gaming\"."),
     ("toolbox", "Home: the card \"Utilities\"."),
     ("download", "Home: the Download button."),
+    ("code-braces", "Development: the chapter's page."),
+    ("sitemap-outline", "Development: Architecture and consistency."),
+    ("view-dashboard-outline", "Development: Dashboard."),
+    ("tag-outline", "Development: Releases."),
+    ("github", "Development: GitHub settings."),
 ]
 
 

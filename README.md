@@ -72,7 +72,8 @@ apps\test\run.ps1 --windowed     # an app, each the same way
 
 ## The wiki
 
-**[The wiki](https://robertotorino.github.io/windows-portable/)** says how to install and use the apps.
+**[The wiki](https://robertotorino.github.io/windows-portable/)** says how to install and use the apps. Its
+[Development](https://robertotorino.github.io/windows-portable/development/) section says how to work on the suite.
 
 ## License
 

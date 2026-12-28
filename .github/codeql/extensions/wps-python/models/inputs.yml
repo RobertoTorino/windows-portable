@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# What comes from outside into the suite's apps. CodeQL knows this for websites, not for programs such as ours, so
+# without this file it follows no download at all. A new way in (another library that downloads) gets a line here.
+extensions:
+  - addsTo:
+      pack: codeql/python-all
+      extensible: sourceModel
+    data:
+      # a download: the open answer, and what is read from it
+      - ["urllib", "Member[request].Member[urlopen].ReturnValue", "remote"]
+      - ["urllib", "Member[request].Member[urlopen].ReturnValue.Member[read,readline,geturl].ReturnValue", "remote"]
+      # another device on the network: a console that answers Remote Play
+      - ["socket", "Member[socket].ReturnValue.Member[recv].ReturnValue", "remote"]
+      - ["socket", "Member[socket].ReturnValue.Member[recvfrom].ReturnValue", "remote"]
+      # the names in an archive, which can point outside the folder it is unpacked in
+      - ["zipfile", "Member[ZipFile].ReturnValue.Member[namelist].ReturnValue", "remote"]
+      - ["zipfile", "Member[ZipFile].ReturnValue.Member[infolist].ReturnValue", "remote"]
+  - addsTo:
+      pack: codeql/python-all
+      extensible: sinkModel
+    data:
+      # the suite's own way to run PowerShell: its text is a command
+      - ["bc250_core", "Member[platform].Member[powershell_argv].Argument[0]", "command-injection"]

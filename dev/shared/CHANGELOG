@@ -1,3 +1,8 @@
+Changelog: 28-12-2026 07:44:00
+
+Added. Symbol and SymbolButton (symbols.py), a drawn symbol and a round button with one. They come from Nexus
+Dependencies, and Nexus Improvements uses them too.
+
 Changelog: 26-12-2026 05:10:00
 
 Added. RefreshButton (widgets.py), a round refresh symbol for the title row, which Nexus Text Check uses.

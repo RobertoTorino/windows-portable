@@ -382,3 +382,5 @@ Tekken
 Ugreen
 usbvideo
 whoami
+ctypes
+netsh

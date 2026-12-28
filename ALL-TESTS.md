@@ -4,7 +4,7 @@
 
 Every test of the suite, by test folder: the test file, the test, how many cases a parametrized test runs, the time it took when that was 0.1 s or more, and what it checks (its docstring's first sentence, else its name). `tools/all_tests.py` writes this page from the tests, and CI fails when it is not the list of the tests as they are. The cases and the times are of one local pytest run of each folder (`tools/all_tests.py --run`), without the container and package setup each CI job has first; a test added since has none yet.
 
-2074 test functions (2474 cases counting the parametrized ones) in 23 test folders, and 18 installer tests.
+2116 test functions (2516 cases counting the parametrized ones) in 24 test folders, and 19 installer tests.
 
 ## Summary
 
@@ -25,6 +25,7 @@ Every test of the suite, by test folder: the test file, the test, how many cases
 | [core](#core) | 33 | 302 | 11.4 s |
 | [dev/dash](#devdash) | 6 | 55 | 12.9 s |
 | [dev/deps](#devdeps) | 7 | 94 | 4.0 s |
+| [dev/improvements](#devimprovements) | 3 | 41 |  |
 | [dev/itests](#devitests) | 1 | 15 | 0.3 s |
 | [dev/nrt](#devnrt) | 5 | 149 | 530.5 s |
 | [dev/shared](#devshared) | 1 | 27 | 0.3 s |
@@ -32,8 +33,8 @@ Every test of the suite, by test folder: the test file, the test, how many cases
 | [dev/textcheck](#devtextcheck) | 2 | 21 | 2.3 s |
 | [dev/website](#devwebsite) | 2 | 29 | 4.4 s |
 | [portal](#portal) | 7 | 101 | 17.1 s |
-| [tools](#tools) | 43 | 287 | 182.7 s |
-| **All** | | **2074** | **842 s** |
+| [tools](#tools) | 43 | 288 | 182.7 s |
+| **All** | | **2116** | **842 s** |
 
 The pytest runs together take the time above. The rest of a local CI run is the setup of each job (a venv on Python 3.12 with the job's own packages, once per test folder) and the jobs that are not pytest: the installer tests, the repository's rules and the portal's zip. A push runs the jobs of what it changed, not all of them.
 
@@ -49,6 +50,7 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 | `deps.ps1` | Exercise dev\deps\install.ps1, Nexus Dependencies on Windows. |
 | `hdcam.ps1` | Exercise apps/hdcam/install.ps1. |
 | `hdcontrol.ps1` | Exercise apps/hdcontrol/install.ps1. |
+| `improvements.ps1` | Exercise dev\improvements\install.ps1, Nexus Improvements on Windows. |
 | `loader.ps1` | Exercise apps/loader/install.ps1. |
 | `nrt.ps1` | Exercise dev/nrt/install.ps1, Nexus Release Tool on Windows. |
 | `portal.ps1` | Exercise portal/install.ps1. |
@@ -1590,6 +1592,54 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 | `test_window.py` | `test_the_window_fits_the_ally` |  | 0.1 s | The window fits the ally. |
 | `test_window.py` | `test_a_second_launch_opens_no_window` |  | 0.1 s | A second launch opens no window. |
 
+## dev/improvements
+
+41 tests in 3 files.
+
+| File | Test | Cases | Time | What it checks |
+|---|---|---|---|---|
+| `test_formatting.py` | `test_a_format_is_markdown_both_ways` |  |  | A format is markdown both ways. |
+| `test_formatting.py` | `test_a_sign_that_is_only_a_sign_stays` |  |  | A sign that is only a sign stays. |
+| `test_formatting.py` | `test_a_space_at_the_edge_stays_outside_the_signs` |  |  | A space at the edge stays outside the signs. |
+| `test_main_window.py` | `test_the_app_reads_its_own_issues` |  |  | The app reads its own issues. |
+| `test_main_window.py` | `test_the_lists_count_and_the_window_opens_on_the_open_issues` |  |  | The lists count and the window opens on the open issues. |
+| `test_main_window.py` | `test_the_other_lists_have_only_the_apps_with_something_in_them` |  |  | The other lists have only the apps with something in them. |
+| `test_main_window.py` | `test_closing_an_issue_asks_first` |  |  | Closing an issue asks first. |
+| `test_main_window.py` | `test_opening_an_issue_again_does_not_ask` |  |  | Opening an issue again does not ask. |
+| `test_main_window.py` | `test_checking_an_issue_moves_it_to_done_and_unchecking_brings_it_back` |  |  | Checking an issue moves it to done and unchecking brings it back. |
+| `test_main_window.py` | `test_an_empty_list_shows_no_app` |  |  | An empty list shows no app. |
+| `test_main_window.py` | `test_add_issue_opens_a_window_for_the_chosen_app` |  |  | Add issue opens a window for the chosen app. |
+| `test_main_window.py` | `test_enter_saves_a_new_issue_and_shift_enter_starts_a_line` |  |  | Enter saves a new issue and shift enter starts a line. |
+| `test_main_window.py` | `test_a_new_issue_for_another_app_is_shown_from_every_list` |  |  | A new issue for another app is shown from every list. |
+| `test_main_window.py` | `test_close_adds_nothing` |  |  | Close adds nothing. |
+| `test_main_window.py` | `test_a_new_issue_that_cannot_be_saved_stays_in_its_window` |  |  | A new issue that cannot be saved stays in its window. |
+| `test_main_window.py` | `test_strikethrough_covers_the_whole_issue_or_the_chosen_words` |  |  | Strikethrough covers the whole issue or the chosen words. |
+| `test_main_window.py` | `test_the_menu_formats_and_marks_as_done` |  |  | The menu formats and marks as done. |
+| `test_main_window.py` | `test_the_open_issues_show_their_priority_and_the_other_lists_do_not` |  |  | The open issues show their priority and the other lists do not. |
+| `test_main_window.py` | `test_dragging_an_issue_by_its_dots_changes_its_priority` |  |  | Dragging an issue by its dots changes its priority. |
+| `test_main_window.py` | `test_esc_stops_a_drag` |  |  | Esc stops a drag. |
+| `test_main_window.py` | `test_a_click_on_the_dots_moves_nothing` |  |  | A click on the dots moves nothing. |
+| `test_main_window.py` | `test_the_menu_moves_an_issue` |  |  | The menu moves an issue. |
+| `test_main_window.py` | `test_an_issue_is_edited_in_place` |  |  | An issue is edited in place. |
+| `test_main_window.py` | `test_an_edit_is_saved_when_the_window_goes_on` |  |  | An edit is saved when the window goes on. |
+| `test_main_window.py` | `test_a_note_opens_and_is_changed` |  |  | A note opens and is changed. |
+| `test_main_window.py` | `test_an_issue_without_a_note_opens_to_type_one` |  |  | An issue without a note opens to type one. |
+| `test_main_window.py` | `test_delete_asks_first` |  |  | Delete asks first. |
+| `test_main_window.py` | `test_an_issue_deleted_elsewhere_says_so` |  |  | An issue deleted elsewhere says so. |
+| `test_main_window.py` | `test_a_missing_file_says_so_and_refresh_reads_it_again` |  |  | A missing file says so and refresh reads it again. |
+| `test_main_window.py` | `test_every_row_of_the_suites_own_issues_is_shown` |  |  | Every row of the suites own issues is shown. |
+| `test_store.py` | `test_each_issue_is_in_one_list` |  |  | Each issue is in one list. |
+| `test_store.py` | `test_writing_leaves_the_empty_values_out_and_no_other_file` |  |  | Writing leaves the empty values out and no other file. |
+| `test_store.py` | `test_a_new_issue_takes_the_next_number_and_no_number_comes_back` |  |  | A new issue takes the next number and no number comes back. |
+| `test_store.py` | `test_done_keeps_the_date_and_an_issue_to_copy_opens_as_one_to_copy` |  |  | Done keeps the date and an issue to copy opens as one to copy. |
+| `test_store.py` | `test_moving_an_issue_leaves_the_other_lists_in_their_places` |  |  | Moving an issue leaves the other lists in their places. |
+| `test_store.py` | `test_a_change_made_elsewhere_stays` |  |  | A change made elsewhere stays. |
+| `test_store.py` | `test_an_issue_deleted_elsewhere_is_gone` |  |  | An issue deleted elsewhere is gone. |
+| `test_store.py` | `test_a_file_that_holds_no_issues_is_a_value_error` |  |  | A file that holds no issues is a value error. |
+| `test_store.py` | `test_the_suites_own_issues` |  |  | Each number once and below the next one, each app once, and a text in every issue. |
+| `test_store.py` | `test_every_app_of_the_suite_has_a_place` |  |  | The portal, each app of portal/apps.toml and each development app are in the file, under the name they show. |
+| `test_store.py` | `test_the_file_keeps_lf_on_windows` |  |  | The file keeps lf on windows. |
+
 ## dev/itests
 
 15 tests in 1 files, 0.3 s in a local run.
@@ -2005,7 +2055,7 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 
 ## tools
 
-287 tests in 43 files, 182.7 s in a local run.
+288 tests in 43 files, 182.7 s in a local run.
 
 | File | Test | Cases | Time | What it checks |
 |---|---|---|---|---|
@@ -2193,6 +2243,7 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 | `test_new_app.py` | `test_a_suite_without_a_template_is_refused` |  | 0.1 s | A suite without a template is refused. |
 | `test_new_app.py` | `test_the_help_names_the_steps` |  | 0.1 s | The help names the steps. |
 | `test_new_app.py` | `test_a_windows_suites_app` |  | 1.6 s | A windows suites app. |
+| `test_new_app.py` | `test_a_new_app_gets_its_place_in_nexus_improvements` |  |  | After the suite's last app, with the next number; the issues of the others stay. |
 | `test_new_app.py` | `test_a_windows_home_page_with_cards` |  | 4.2 s | The home page lists the apps in a card per category: a new app's paragraph goes in its category's card, and a category without one gets a card at the end of the grid. |
 | `test_new_app.py` | `test_a_windows_category_without_icons_is_refused` |  | 0.1 s | A windows category without icons is refused. |
 | `test_new_app.py` | `test_a_nav_by_category_gets_the_app_under_its_category_by_name` |  |  | The BC250 wiki lists the apps by category, by name in each: a new app's line goes where its name belongs. |

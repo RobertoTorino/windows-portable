@@ -6,7 +6,7 @@ The **Windows Portable Suite** (exactly that name): tools for Windows 10/11 on p
 handheld, first the owner's ASUS ROG XBOX Ally X. Its `SYSTEM` is `windows` and its `TAG_PREFIX` `wp-` (owner,
 26-10-2026): tags are `wp-<app>-v<x.y.z>` and `wp-portal-v<x.y.z>`. A **portal** installs and starts the apps listed
 in its manifest. **test** (Windows Portable Test) is always installed and always listed first; every other listed
-app is an optional tile. The wiki is at robertotorino.github.io/nexus/windows-portable-suite/.
+app is an optional tile. The wiki is at robertotorino.github.io/windows-portable/.
 
 ## Rules
 
@@ -55,7 +55,7 @@ at 1280 x 720 offscreen (its minimum height at most 720), and looked at on the A
 
 Before a release, check each of these and say in the handover what is done and what is left:
 - the wiki: the app's chapter and every other chapter that names what changed
-- the website: the app's line in Nexus Website's copy.md, and the article written into bc250-bazzite-suite
+- the website: the app's line in Nexus Website's copy.md, and the article written into windows-portable-suite
 - the CHANGELOGs: an entry with its kind for each part that changed, the website's included
 - Nexus Improvements (dev/improvements/issues.json): under To copy, what the other suites need to copy
 - portal/apps.toml: the app's entry, and its board_change matching the wiki box

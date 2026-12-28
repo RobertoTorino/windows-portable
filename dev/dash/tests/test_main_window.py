@@ -20,9 +20,9 @@ def test_the_icons_are_nexus_at_512_and_128_px():
 def test_the_checkout_is_the_suite_with_its_development_apps():
     assert checkout.suite_name(CHECKOUT) == "Windows Portable Suite"
     apps = checkout.dev_apps(CHECKOUT)
-    assert [app.key for app in apps] == ["nrt", "deps", "itests", "sounds", "textcheck", "website"]   # by name after nrt
-    assert [app.name for app in apps] == ["Nexus Release Tool", "Nexus Dependencies", "Nexus Installer Tests",
-                                          "Nexus Sound Lab", "Nexus Text Check", "Nexus Website"]
+    assert [app.key for app in apps] == ["nrt", "deps", "improvements", "itests", "sounds", "textcheck", "website"]   # by name after nrt
+    assert [app.name for app in apps] == ["Nexus Release Tool", "Nexus Dependencies", "Nexus Improvements",
+                                          "Nexus Installer Tests", "Nexus Sound Lab", "Nexus Text Check", "Nexus Website"]
     assert all(app.icon is not None and app.icon.is_file() for app in apps)
     assert all(app.script.name == "run.ps1" and app.script.is_file() for app in apps)
     assert apps[1].log.name == "deps.log"
@@ -33,10 +33,10 @@ def test_the_window_lists_the_apps_then_the_suites_tools(qapp):
 
     assert window.windowTitle() == APP_NAME
     names = [tile.text() for tile in window.tiles]       # without Nexus and for Windows: the icon says Nexus
-    assert names == ["Release Tool", "Dependencies", "Installer Tests", "Sound Lab", "Text Check", "Website",
-                     "Portal video tour", "Apps video tour", "Convert icons"]
-    assert window.tiles[2].data.name == "Nexus Installer Tests"        # the messages keep the full name
-    assert [tile.isEnabled() for tile in window.tiles] == [True] * 9
+    assert names == ["Release Tool", "Dependencies", "Improvements", "Installer Tests", "Sound Lab", "Text Check",
+                     "Website", "Portal video tour", "Apps video tour", "Convert icons"]
+    assert window.tiles[3].data.name == "Nexus Installer Tests"        # the messages keep the full name
+    assert [tile.isEnabled() for tile in window.tiles] == [True] * 10
     window.close()
 
 

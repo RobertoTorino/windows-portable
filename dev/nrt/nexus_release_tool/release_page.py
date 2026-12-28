@@ -116,7 +116,7 @@ PILLS = (
      f"is \"{DEFAULT_MESSAGE}\""),
     ("push_button", ("push",), "Push", "Your commits",
      "Push your commits to GitHub. What GitHub has that this checkout lacks comes in under them first. Then CI's "
-     "jobs run here"),
+     "jobs run on GitHub"),
     ("ci_box", ("ci",), "CI passes", "Nothing to press",
      "Nothing to press. This step waits until GitHub's CI passed on the commit you pushed"),
     ("rerun_ci_button", ("ci",), "Run CI again", "CI on GitHub",
@@ -186,7 +186,7 @@ class ReleasePage(QWidget):
                                          "border-radius:4px; padding:2px 14px; font-weight:700; }"
                                          "QPushButton:disabled { color:#8a8a8a; }")
         self.record_button.setToolTip(f"Record the wiki's Portal Tour from this checkout ({flow.RECORD_VIDEO}). It "
-                                      "takes a few minutes, with the voice of Nexus TTS's speech engine. The output is on the Commands tab")
+                                      "takes a few minutes. The output is on the Commands tab")
         self.record_button.clicked.connect(self.record_video)
         self.video_banner.layout().addWidget(self.record_button)
         self.website_banner, self.website_note = small_banner()

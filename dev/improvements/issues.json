@@ -1,0 +1,222 @@
+{
+ "next": 13,
+ "apps": [
+  {
+   "number": 0,
+   "name": "Windows Portable Suite",
+   "description": "The portal. It installs, opens, updates and removes the suite's apps.",
+   "issues": []
+  },
+  {
+   "number": 1,
+   "name": "Windows Portable Test",
+   "description": "What Windows reports about the handheld, and a test of every button of its controller. Always installed.",
+   "issues": []
+  },
+  {
+   "number": 2,
+   "name": "Remote Play",
+   "description": "Plays your PS4 and PS5 on the handheld. It finds them on the network, wakes them and streams them.",
+   "issues": [
+    {
+     "id": 1,
+     "text": "Try Remote Play 1.3.0 on the Ally: a stream of a PS5 and of a PS4.",
+     "note": "Its video decoder is FFmpeg 7.1.6 and its cryptography is 51 or newer since 1.3.0. The tests and a build pass. No stream was tried on the device yet."
+    }
+   ]
+  },
+  {
+   "number": 3,
+   "name": "USB HD Cam",
+   "description": "Makes the PS5 HD Camera a webcam. It gives the camera its driver once, and its firmware with the A button.",
+   "issues": []
+  },
+  {
+   "number": 4,
+   "name": "BIOS Reader",
+   "description": "The BIOS's setup screens and defaults, hidden menus included, from a BIOS file. It only reads.",
+   "issues": []
+  },
+  {
+   "number": 5,
+   "name": "sFTP Tools",
+   "description": "Moves files to and from another computer over SFTP, and starts or stops its SSH server.",
+   "issues": []
+  },
+  {
+   "number": 6,
+   "name": "Smart Screen",
+   "description": "Your handheld's live values on a Turzx USB screen, such as the Turing Smart Screen 3.5 inch, in your look.",
+   "issues": []
+  },
+  {
+   "number": 7,
+   "name": "Support Checker",
+   "description": "Shows what the suite's apps need on this handheld, such as Windows' updates, the tools and the runtimes.",
+   "issues": []
+  },
+  {
+   "number": 8,
+   "name": "DatStation",
+   "description": "A PlayStation quiz against the clock, the consoles' history, system versions, region codes and PS news.",
+   "issues": []
+  },
+  {
+   "number": 9,
+   "name": "Upscale Boost",
+   "description": "Puts HelixSR, the DLSS-like upscaler for AMD graphics, in your games.",
+   "issues": []
+  },
+  {
+   "number": 10,
+   "name": "HD Controller",
+   "description": "Shows your DualSense's battery, updates its firmware, tests its buttons and edits the Edge's profiles.",
+   "issues": []
+  },
+  {
+   "number": 11,
+   "name": "SSD Check",
+   "description": "The health, power cycles and power-on hours of the handheld's SSD and the drives on it.",
+   "issues": []
+  },
+  {
+   "number": 12,
+   "name": "Game Loader",
+   "description": "Plays your PS2, PSP, PS3, PS4, PS Vita and XBOX 360 games from one place.",
+   "issues": [
+    {
+     "id": 2,
+     "text": "Try Game Loader on the Ally with a real game of each system.",
+     "note": "PS2, PSP, PS3, PS4, PS Vita and XBOX 360. Look at the start, the picture size, the controller and the way back to Game Loader. The builds it installs moved since its first release: PPSSPP, RPCS3, shadPS4, Vita3K and Xenia."
+    }
+   ]
+  },
+  {
+   "number": 13,
+   "name": "Core",
+   "description": "The code that the apps share, bundled with each app's release.",
+   "issues": [
+    {
+     "id": 3,
+     "text": "Remove what no app of this suite uses.",
+     "note": "Found on 28-12-2026: no app, portal or development app imports `covers`, `gone`, `help`, `keep_dialog`, `renamed`, `sensors`, `settings_page`, `upstream` and `wifi`. They come from bc250-bazzite and the emulator managers, which are gone. Every release carries them. Removing them changes core, so it can wait for the next release of the apps."
+    }
+   ]
+  },
+  {
+   "number": 14,
+   "name": "Nexus Dashboard",
+   "description": "The door to the tools for working on the suite.",
+   "issues": []
+  },
+  {
+   "number": 15,
+   "name": "Nexus Dependencies",
+   "description": "What the suite needs on this PC, what is missing and what has a newer version.",
+   "issues": [
+    {
+     "id": 4,
+     "text": "The pin button of FFmpeg hangs: gpg waits forever for its agent.",
+     "copy": true,
+     "tag": "bc250-windows",
+     "note": "**For:** bc250-windows.\n\nGit's gpg starts a gpg-agent and waits for it. A public key needs no agent. Here `signed()` in `tools/move_pin.py` gives gpg `--no-autostart` and a time limit of 60 seconds. On 28-12-2026 the `move_pin.py` of bc250-windows had neither.\n\n**Copy from:** `tools/move_pin.py` (`GPG_TIMEOUT` and the call of gpg), `tools/tests/test_move_pin.py`"
+    }
+   ]
+  },
+  {
+   "number": 16,
+   "name": "Nexus Improvements",
+   "description": "The issues of every app: open, done and to copy to another suite.",
+   "issues": []
+  },
+  {
+   "number": 17,
+   "name": "Nexus Installer Tests",
+   "description": "Runs the suite's installer tests, one at a time.",
+   "issues": [
+    {
+     "id": 5,
+     "text": "Add an install.ps1, as every other development app has.",
+     "note": "It has only install.sh, for Linux. Its README still describes a Bazzite suite. bc250-windows has an install.ps1 for it, with its installer test."
+    }
+   ]
+  },
+  {
+   "number": 18,
+   "name": "Nexus Release Tool",
+   "description": "Makes a release of the suite, step by step.",
+   "issues": []
+  },
+  {
+   "number": 19,
+   "name": "Nexus Sound Lab",
+   "description": "Makes short sound effects for the windows.",
+   "issues": [
+    {
+     "id": 6,
+     "text": "Add an install.ps1, as every other development app has.",
+     "note": "It has only install.sh, for Linux. Its README still describes Linux first. bc250-windows has an install.ps1 for it, with its installer test."
+    }
+   ]
+  },
+  {
+   "number": 20,
+   "name": "Nexus Text Check",
+   "description": "The suite's text check, with the files worst first.",
+   "issues": []
+  },
+  {
+   "number": 21,
+   "name": "Nexus Website",
+   "description": "Writes the suite's website and publishes it.",
+   "issues": []
+  },
+  {
+   "number": 22,
+   "name": "Wiki",
+   "description": "The pages in docs/, on GitHub Pages.",
+   "issues": []
+  },
+  {
+   "number": 23,
+   "name": "GitHub and tools",
+   "description": "The workflows, the code scanning and the scripts in tools/.",
+   "issues": [
+    {
+     "id": 7,
+     "text": "Look at the first run of CodeQL on GitHub.",
+     "note": "Tried on a PC with CodeQL 2.27.7 only. The first run on GitHub comes with the first push that holds `.github/workflows/codeql.yml`."
+    },
+    {
+     "id": 8,
+     "text": "Dismiss the five false alarms of CodeQL, each with its reason.",
+     "note": "The run on a PC gave these five. Read on 28-12-2026, none is a fault:\n\n- `discovery.py` line 96 of Remote Play listens on every address: the console answers with a broadcast\n- `rpcrypt.py` of Remote Play uses AES in ECB: the console's protocol asks for it\n- `gkcrypt.rs` line 40 of Remote Play starts a key with zeros, and fills it on the next lines\n- `xenia_profiles.py` line 73 of Game Loader uses SHA-1: the profile files of the XBOX 360 do\n- `news.py` line 66 of DatStation reads XML: Python's parser stops an XML bomb itself, which was tried"
+    },
+    {
+     "id": 9,
+     "text": "Run every CI job on this PC before a push, the ones for Windows too.",
+     "note": "`tools/ci-local.sh` runs only the Linux jobs, in a container. bc250-windows has one that runs its Windows jobs on Python 3.12."
+    },
+    {
+     "id": 12,
+     "text": "Turn on Dependabot alerts and private vulnerability reporting on GitHub.",
+     "note": "Both were off on 28-12-2026. They are free, and are under **Settings**, **Advanced Security**.\n\n- Dependabot alerts warn when a package of the suite has a known vulnerability. Nexus Dependencies looks for these too, but only on this PC\n- Private vulnerability reporting lets someone report a security mistake without making it public"
+    },
+    {
+     "id": 10,
+     "text": "Scan the code with CodeQL.",
+     "copy": true,
+     "tag": "bc250-bazzite",
+     "note": "**For:** bc250-bazzite and ps5-bazzite. On 28-12-2026 neither had a CodeQL workflow.\n\nIt is free for a public repository, and needs no GitHub App. The settings follow the code: a list of the languages, the stricter rules, what to leave out, and what comes from outside into the apps. Write that last list again for each suite, as it names our own functions.\n\n**Copy from:** `.github/workflows/codeql.yml`, `.github/codeql/`"
+    },
+    {
+     "id": 11,
+     "text": "CodeQL with the stricter rules, and with the C code compiled.",
+     "copy": true,
+     "tag": "bc250-windows",
+     "note": "**For:** bc250-windows, which has CodeQL since 27-12-2026 with the standard rules.\n\nMeasured here on 28-12-2026 with ten mistakes put in on purpose: the standard rules found none, the `security-extended` rules with a list of what comes from outside found seven. Without a build, CodeQL could open no header of FFmpeg, and read next to nothing of the C decoder. It said nothing about that.\n\nHere it also reads Rust and the workflows themselves.\n\n**Copy from:** `.github/workflows/codeql.yml`, `.github/codeql/codeql-config.yml`, `.github/codeql/extensions/wps-python/`"
+    }
+   ]
+  }
+ ]
+}

@@ -1,3 +1,18 @@
+Changelog: 28-12-2026 07:44:00
+
+Added. The wiki has a Development section, as the wiki of bc250-windows has. It says how the suite is laid out and
+tested, how an app is built, what the development apps do, how a release is made, and which settings GitHub needs. All
+tests shows ALL-TESTS.md (tools/mkdocs/all_tests_page.py).
+Added. Nexus Improvements in dev/improvements, with its installer test and its place in CI. tools/new_app.py gives a new
+app its place there.
+Fixed. The CodeQL scan skips itself while the repository is private, where it costs money.
+
+Changelog: 28-12-2026 06:25:00
+
+Added. GitHub scans the code of the suite for security mistakes with CodeQL (.github/workflows/codeql.yml), on every
+push that changes code and every Monday. The settings are in .github/codeql, with a list of what comes from outside
+into the apps. What it finds is on the Security tab of the repository. No release waits for it.
+
 Changelog: 27-12-2026 18:27:40
 
 Fixed. RPCS3 follows its newest build in tools/move_pin.py, tools/check_upstream.py and Nexus Dependencies, as in

@@ -48,7 +48,7 @@ The apps in `dev/` all have one icon, `icons/nexus/`, copied by this tool to `im
 
 | Icon | Source | Apps |
 | --- | --- | --- |
-| <img src="icons/nexus/nexus-128.png" width="64" alt=""> | The owner's drawing of the N in a hexagon (26-12-2026), square (1024 x 1024 down to 128 x 128) | `dash`<br>`deps`<br>`itests`<br>`nrt`<br>`sounds`<br>`textcheck`<br>`website` |
+| <img src="icons/nexus/nexus-128.png" width="64" alt=""> | The owner's drawing of the N in a hexagon (26-12-2026), square (1024 x 1024 down to 128 x 128) | `dash`<br>`deps`<br>`improvements`<br>`itests`<br>`nrt`<br>`sounds`<br>`textcheck`<br>`website` |
 
 ## Material Design icons in the wiki
 
@@ -60,3 +60,8 @@ Drawn by MkDocs Material in the wiki's colors.
 | <img src="https://cdn.jsdelivr.net/npm/@mdi/svg@7.4.47/svg/gamepad-variant.svg" width="24" alt=""> | `material-gamepad-variant` | Home: the card "Gaming". |
 | <img src="https://cdn.jsdelivr.net/npm/@mdi/svg@7.4.47/svg/toolbox.svg" width="24" alt=""> | `material-toolbox` | Home: the card "Utilities". |
 | <img src="https://cdn.jsdelivr.net/npm/@mdi/svg@7.4.47/svg/download.svg" width="24" alt=""> | `material-download` | Home: the Download button. |
+| <img src="https://cdn.jsdelivr.net/npm/@mdi/svg@7.4.47/svg/code-braces.svg" width="24" alt=""> | `material-code-braces` | Development: the chapter's page. |
+| <img src="https://cdn.jsdelivr.net/npm/@mdi/svg@7.4.47/svg/sitemap-outline.svg" width="24" alt=""> | `material-sitemap-outline` | Development: Architecture and consistency. |
+| <img src="https://cdn.jsdelivr.net/npm/@mdi/svg@7.4.47/svg/view-dashboard-outline.svg" width="24" alt=""> | `material-view-dashboard-outline` | Development: Dashboard. |
+| <img src="https://cdn.jsdelivr.net/npm/@mdi/svg@7.4.47/svg/tag-outline.svg" width="24" alt=""> | `material-tag-outline` | Development: Releases. |
+| <img src="https://cdn.jsdelivr.net/npm/@mdi/svg@7.4.47/svg/github.svg" width="24" alt=""> | `material-github` | Development: GitHub settings. |
