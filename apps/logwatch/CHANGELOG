@@ -1,0 +1,8 @@
+Changelog: 28-12-2026 16:14:12
+
+Added. Logwatch: the first version. A recorder in the background keeps the logs of Windows, the suite's apps, the emulators
+and the network, with counters such as the temperatures, for up to four weeks. It runs with your own rights and starts at
+sign-in while it is on.
+Added. Findings has what went wrong, such as a crash, a blue screen or a GPU timeout, and shows the lines of the minute
+around it. Search finds any line by a part of a word, by log, period and level.
+Added. A line that means nothing can be left out. A .zip file to share has names, addresses and serial numbers masked.

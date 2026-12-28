@@ -1,3 +1,7 @@
+Changelog: 28-12-2026 16:44:00
+
+Added. Steam and Ubisoft Connect, which Benchmark can start a game through.
+
 Changelog: 28-12-2026 07:44:00
 
 Fixed. The symbols are drawn by dev/shared, which Nexus Improvements uses too. The window looks the same.

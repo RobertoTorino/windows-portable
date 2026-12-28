@@ -1,3 +1,12 @@
+Changelog: 28-12-2026 18:14:00
+
+Added. The disclaimer names the games of Benchmark, GOG and Ubisoft Connect. It comes from the suite's README.
+
+Changelog: 28-12-2026 16:41:00
+
+Added. The page has Logwatch and Benchmark.
+Fixed. Safety says that the suite keeps nothing in the Windows registry. Benchmark writes a game's own settings there.
+
 Changelog: 27-12-2026 07:32:25
 
 Fixed. Every row of a list on the page fits one line. The rows that ran to a second line have a shorter text, and below 1280

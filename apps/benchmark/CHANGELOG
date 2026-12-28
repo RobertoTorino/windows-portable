@@ -1,0 +1,8 @@
+Changelog: 28-12-2026 16:41:00
+
+Added. Benchmark: the first version. It runs a game's own benchmark five times by itself, with the same settings each time,
+and keeps the frame rates with the power, the load and the temperatures. One run warms up and four count. The games are Shadow
+of the Tomb Raider, Cyberpunk 2077 and the trial of Far Cry 6.
+Added. Compare puts two series of a game beside each other, such as Silent and Turbo, with the frames per watt. A difference
+that can be chance is not shown as one. The comparison can be saved as a web page.
+Added. A series that stopped goes on later. When a run does not start by itself, a warning sound asks for your hand.

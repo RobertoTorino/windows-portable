@@ -20,7 +20,7 @@ from PyQt6.QtCore import QSettings, QTimer
 from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import QApplication, QWidget
 
-from . import appinfo
+from . import appinfo, applog
 
 WINDOWS = sys.platform == "win32"
 from .appinfo import AppInfo
@@ -57,13 +57,18 @@ def create_app(info: AppInfo, qt_args: Sequence[str] = (), stylesheet: str = "",
 
 
 def exec_app(app: QApplication) -> int:
-    """app.exec(), but logout or SIGTERM/SIGINT quit the app cleanly instead of killing it mid-event."""
+    """app.exec(), but logout or SIGTERM/SIGINT quit the app cleanly instead of killing it mid-event. Its log gets Qt's
+    warnings, a crash and the last line (applog.begin(), end())."""
+    applog.begin()
     for sig in (signal.SIGTERM, signal.SIGINT):
         signal.signal(sig, lambda *_: app.quit())
     tick = QTimer()
     tick.timeout.connect(lambda: None)      # lets Python handle signals while Qt's event loop runs
     tick.start(500)
-    return app.exec()
+    try:
+        return app.exec()
+    finally:
+        applog.end()
 
 
 def run_app(info: AppInfo, window_factory: Callable[[], QWidget], qt_args: Sequence[str] = (),

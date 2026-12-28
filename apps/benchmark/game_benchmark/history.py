@@ -1,0 +1,152 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Every series, a JSON file each in the runs folder: the game, the handheld at the start, how it ended, and its runs. The file is
+written after every step, so a series that stopped goes on where it was. The frame times and the readings of a run that
+counts are beside it, with the series' name in front of theirs."""
+
+from __future__ import annotations
+
+import json
+import os
+import statistics
+import time
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+
+from bc250_core import applog
+
+from . import frames
+from .handheld import MODE, NONE, POWER
+
+RUNS, WARM_UP = 5, 1                    # one warm-up and four that count, on every game
+COUNTED = RUNS - WARM_UP
+WAITING, RUNNING, DONE, REFUSED, CLOSED, HUNG = "Waiting", "Running", "Done", "Refused", "Closed", "Hung"
+NUMBERS = {"avg": "Average", "low1": "1% low", "low01": "0.1% low", "per_watt": "FPS per watt"}
+
+
+@dataclass
+class Run:
+    state: str = WAITING
+    counts: bool = False
+    note: str = ""
+    stats: dict[str, float] = field(default_factory=dict)       # avg, and low1, low01 and stutter when the game gives its frames
+    values: dict[str, float] = field(default_factory=dict)      # measures.means()
+
+    def number(self, name: str) -> float | None:
+        if name == "per_watt":
+            watts = self.values.get("Chip power")
+            return self.stats["avg"] / watts if watts and "avg" in self.stats else None
+        return self.stats.get(name)
+
+
+@dataclass
+class Series:
+    id: str
+    game: str
+    started: float
+    ended: float = 0.0
+    outcome: str = ""
+    busy: bool = False                  # a run goes on, or the app or the handheld stopped in the middle of one
+    open: bool = True                   # it can go on
+    boot: str = ""
+    handheld: dict[str, str] = field(default_factory=dict)
+    runs: list[Run] = field(default_factory=list)
+
+    @property
+    def counted(self) -> list[Run]:
+        return [run for run in self.runs if run.counts]
+
+    @property
+    def left(self) -> int:
+        """The runs that count and are still to do."""
+        return max(0, COUNTED - len(self.counted))
+
+    def numbers(self, name: str) -> list[float]:
+        return [value for run in self.counted if (value := run.number(name)) is not None]
+
+    def median(self, name: str) -> float | None:
+        found = self.numbers(name)
+        return statistics.median(found) if found else None
+
+    def value(self, name: str) -> float | None:
+        """The median over the runs that count of what the handheld did, such as its power."""
+        found = [run.values[name] for run in self.counted if name in run.values]
+        return statistics.median(found) if found else None
+
+    @property
+    def label(self) -> str:
+        """What two series are told apart by."""
+        return f"{self.handheld.get(MODE, NONE)}, {self.handheld.get(POWER, NONE).lower()}"
+
+
+def new(game: str, now: float) -> Series:
+    return Series(time.strftime("%Y-%m-%d_%H.%M.%S", time.localtime(now)), game, now)
+
+
+def path(folder: Path, series: Series) -> Path:
+    return folder / f"{series.id}.json"
+
+
+def save(folder: Path, series: Series) -> bool:
+    """False when the disk did not take it: the series goes on."""
+    target = path(folder, series)
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+        temporary = target.with_suffix(".new")
+        temporary.write_text(json.dumps(asdict(series), indent=1), encoding="utf-8")
+        os.replace(temporary, target)
+    except OSError as error:
+        applog.once(f"The series could not be saved: {error}")
+        return False
+    return True
+
+
+def _read(file: Path) -> Series | None:
+    try:
+        found = json.loads(file.read_text(encoding="utf-8"))
+        runs = [Run(**run) for run in found.pop("runs")]
+        series = Series(**found, runs=runs)
+        return series if series.id == file.stem and isinstance(series.handheld, dict) else None
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        return None
+
+
+def load(folder: Path) -> list[Series]:
+    """The newest first. A file that is not ours, or broken, is left out."""
+    try:
+        files = sorted(folder.glob("*.json"), reverse=True)
+    except OSError:
+        return []
+    return [series for file in files if (series := _read(file))]
+
+
+def delete(folder: Path, series: Series) -> None:
+    """The series, its frame times and its readings."""
+    for file in [path(folder, series), *folder.glob(f"{series.id}-*")]:
+        file.unlink(missing_ok=True)
+
+
+def to_go_on(found: list[Series], game: str) -> Series | None:
+    """The newest series of *game*, when it stopped before its end."""
+    newest = next((series for series in found if series.game == game), None)
+    return newest if newest and newest.open and newest.left else None
+
+
+def stopped(folder: Path, found: list[Series], boot: str) -> Series | None:
+    """The series that was busy when the app or the handheld stopped: its run is marked, so it can go on."""
+    broken = None
+    for series in found:
+        if not series.busy:
+            continue
+        why = "The handheld restarted" if series.boot != boot else "The app closed"
+        for run in series.runs:
+            if run.state in (RUNNING, WAITING):
+                run.state, run.note = HUNG, why
+        series.busy, series.outcome = False, why
+        save(folder, series)
+        broken = broken or series
+    return broken
+
+
+def differences(first: Series, second: Series) -> dict[str, tuple[float, bool]]:
+    """For each number both have: how much the second differs in %, and whether that is more than chance."""
+    return {name: found for name in NUMBERS if (found := frames.difference(first.numbers(name), second.numbers(name)))}

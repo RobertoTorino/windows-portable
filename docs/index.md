@@ -46,6 +46,8 @@ in each game and set it there.
 
 [Game Loader](apps/loader.md) plays your PS2, PSP, PS3, PS4, PS Vita and XBOX 360 games from one place. It installs the
 emulator for you.
+
+[Benchmark](apps/benchmark.md) runs a game's own benchmark five times and compares two series, such as Silent and Turbo.
 </div>
 <div class="home-card" markdown>
 #### :material-toolbox: Utilities
@@ -70,6 +72,8 @@ buttons and changes its settings.
 
 [SSD Check](apps/ssd.md) shows the health, power cycles and power-on hours of the handheld's SSD and the drives on
 it.
+
+[Logwatch](apps/logwatch.md) keeps the logs of Windows, the apps and the emulators, and finds what went wrong.
 </div>
 </div>
 
@@ -124,12 +128,13 @@ installs each emulator in its own folder and writes its settings there. These ch
 - [USB HD Cam](apps/hdcam.md) gives the camera Microsoft's own USB driver
 - [HD Controller](apps/hdcontrol.md) updates a controller's firmware and changes its settings
 - [Upscale Boost](apps/upscale.md) puts HelixSR in the folder of a game
+- [Benchmark](apps/benchmark.md) overwrites the graphics settings of the game it tests, and does not put them back
 - [Remote Play](apps/rplay.md) and [DatStation](apps/datstat.md) can add an entry to Steam
 
 ### Do I need administrator rights?
 
-No. Everything installs for your own user, and the installers refuse an administrator's window. Nothing goes into
-the Windows registry. Three things ask Windows for an administrator, and only when you choose them:
+No. Everything installs for your own user, and the installers refuse an administrator's window. The suite keeps nothing
+in the Windows registry. Three things ask Windows for an administrator, and only when you choose them:
 
 - The watt limits helper of [the portal](portal.md)
 - Allow access in [USB HD Cam](apps/hdcam.md), which gives the camera Microsoft's own USB driver

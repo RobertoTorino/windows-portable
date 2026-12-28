@@ -82,7 +82,7 @@ Small things that make a handheld easier to live with.
 
 ## Safety
 
-Everything installs for your own user, and nothing goes into the Windows registry. Three functions ask for an
+Everything installs for your own user, and the suite keeps nothing in the Windows registry. Three functions ask for an
 administrator, and only when you choose them. The suite has no accounts, no statistics and no crash reports.
 
 ## Categories
@@ -109,6 +109,8 @@ administrator, and only when you choose them. The suite has no accounts, no stat
 | hdcontrol | Shows what your controller is, updates its firmware and tests its buttons. |
 | ssd | The health and the hours of your SSD and the drives you connect. |
 | loader | Your PS2, PSP, PS3, PS4, PS Vita and XBOX 360 games in one place. |
+| logwatch | What went wrong on your handheld, found in the logs of Windows and the apps. |
+| benchmark | Runs a game's own benchmark, and compares Silent with Turbo. |
 
 ## Video
 

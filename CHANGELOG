@@ -1,3 +1,10 @@
+Changelog: 28-12-2026 18:14:00
+
+Added. The wiki, the README and the home page have Logwatch and Benchmark. The disclaimer names the three games of Benchmark,
+GOG and Ubisoft Connect.
+Fixed. The home page says that Benchmark overwrites a game's graphics settings, and that the suite keeps nothing in the
+Windows registry.
+
 Changelog: 28-12-2026 07:44:00
 
 Added. The wiki has a Development section, as the wiki of bc250-windows has. It says how the suite is laid out and

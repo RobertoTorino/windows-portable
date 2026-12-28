@@ -102,6 +102,22 @@ owner = "upscale"
 need = "optional"
 usage = "Lists the Steam games."
 
+[[tool.source]]
+owner = "benchmark"
+need = "optional"
+usage = "Starts a game that was bought on Steam."
+
+[[tool]]
+name = "Ubisoft Connect"
+description = "Ubisoft's game client."
+locations = ["%ProgramFiles(x86)%/Ubisoft/Ubisoft Game Launcher/UbisoftConnect.exe"]
+winget = "Ubisoft.Connect"
+
+[[tool.source]]
+owner = "benchmark"
+need = "optional"
+usage = "Starts the trial of Far Cry 6."
+
 [[tool]]
 name = "XBOX app"
 description = "Microsoft's XBOX app, the home of the handheld's XBOX mode. It is found by its package folder."

@@ -1,3 +1,11 @@
+Changelog: 28-12-2026 16:41:00
+
+Added. An app's log has the level, the app and the version on every line, and a line for the start and the end of the app.
+Logwatch reads it, and still reads the older form (bc250_core/applog.py).
+Added. bc250_core/lists.py has the list, the marked row and the choices in a box, for new apps. bc250_core/sharing.py masks
+names, addresses and serial numbers in a file to share.
+Added. bc250_core/glyphs.py has the symbols search, skip and stop.
+
 Changelog: 27-12-2026 16:09:40
 
 Version 3.2.0.

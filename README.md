@@ -45,6 +45,7 @@ The apps are listed by category, as in the portal's tabs.
 - <img src="portal/images/apps/datstat.webp" width="20" height="20" alt=""/> **[DatStation](apps/datstat)**: A PlayStation quiz, the history of the consoles, region codes and PS news.
 - <img src="portal/images/apps/upscale.webp" width="20" height="20" alt=""/> **[Upscale Boost](apps/upscale)**: Puts HelixSR, the DLSS-like upscaler for AMD graphics, in your games.
 - <img src="portal/images/apps/loader.webp" width="20" height="20" alt=""/> **[Game Loader](apps/loader)**: Plays your PS2, PSP, PS3, PS4, PS Vita and XBOX 360 games from one place.
+- <img src="portal/images/apps/benchmark.webp" width="20" height="20" alt=""/> **[Benchmark](apps/benchmark)**: Runs a game's own benchmark five times and compares power modes, drivers and settings.
 
 **Utilities**, for the handheld and what you plug into it:
 
@@ -55,6 +56,7 @@ The apps are listed by category, as in the portal's tabs.
 - <img src="portal/images/apps/support.webp" width="20" height="20" alt=""/> **[Support Checker](apps/support)**: Shows what the suite's apps need on your handheld.
 - <img src="portal/images/apps/hdcontrol.webp" width="20" height="20" alt=""/> **[HD Controller](apps/hdcontrol)**: Shows your DualSense's battery, updates its firmware and tests its buttons.
 - <img src="portal/images/apps/ssd.webp" width="20" height="20" alt=""/> **[SSD Check](apps/ssd)**: Shows the health, the hours and the speed of your SSD.
+- <img src="portal/images/apps/logwatch.webp" width="20" height="20" alt=""/> **[Logwatch](apps/logwatch)**: Keeps the logs of Windows, the apps and the emulators, and finds what went wrong.
 
 ## Run it from the checkout
 
@@ -93,5 +95,6 @@ Microsoft, NVIDIA, Valve, or the makers of the emulators and the other programs 
 and Armoury Crate are ASUS's; PlayStation, PS4, PS5, PS3, PS2, PSP, PS Vita, PSN, DualSense and Remote Play are
 Sony's; XBOX, XBOX 360, XBOX Cloud Gaming, Game Pass and Windows are Microsoft's; NVIDIA and DLSS are NVIDIA's;
 Steam, Steam Deck and Big Picture are Valve's; the names of the emulators (shadPS4, RPCS3, PPSSPP, PCSX2, Vita3K,
-Xenia) and of HelixSR belong to their owners. The suite uses them only to say what its apps work with. All other
-product and company names belong to their owners.
+Xenia), of the games (Shadow of the Tomb Raider, Cyberpunk 2077, Far Cry 6) and of HelixSR, GOG and Ubisoft Connect
+belong to their owners. The suite uses them only to say what its apps work with. All other product and company names
+belong to their owners.

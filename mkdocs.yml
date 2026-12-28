@@ -80,6 +80,8 @@ nav:
       - HD Controller: apps/hdcontrol.md
       - SSD Check: apps/ssd.md
       - Game Loader: apps/loader.md
+      - Logwatch: apps/logwatch.md
+      - Benchmark: apps/benchmark.md
   - Development:
       - development/index.md
       - Architecture and consistency: development/architecture.md

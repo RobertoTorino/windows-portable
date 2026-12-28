@@ -13,7 +13,8 @@ DISCLAIMER = (
     "with. ROG, ROG Ally and Armoury Crate are ASUS's; PlayStation, PS4, PS5, PS3, PS2, PSP, PS Vita, PSN, "
     "DualSense and Remote Play are Sony's; XBOX, XBOX 360, XBOX Cloud Gaming, Game Pass and Windows are "
     "Microsoft's; NVIDIA and DLSS are NVIDIA's; Steam, Steam Deck and Big Picture are Valve's; the names of the "
-    "emulators (shadPS4, RPCS3, PPSSPP, PCSX2, Vita3K, Xenia) and of HelixSR belong to their owners. The suite "
+    "emulators (shadPS4, RPCS3, PPSSPP, PCSX2, Vita3K, Xenia), of the games (Shadow of the Tomb Raider, "
+    "Cyberpunk 2077, Far Cry 6) and of HelixSR, GOG and Ubisoft Connect belong to their owners. The suite "
     "uses them only to say what its apps work with. All other product and company names belong to their owners."
 )
 MARKER = "<!-- disclaimer -->"

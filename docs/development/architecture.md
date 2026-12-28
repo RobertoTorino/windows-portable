@@ -81,7 +81,7 @@ INFO = AppInfo(app_id=APP_ID, name=APP_NAME, version=__version__, logo=LOGO_PATH
 | `%LOCALAPPDATA%\windows-portable-suite\<app id>\` | The log, and what the app saves |
 | `%APPDATA%\windows-portable-suite\<app id>.ini` | The settings |
 
-Nothing goes in the registry. A log never holds the user's name, because `applog.setup(private=True)` writes the
+The suite keeps nothing in the registry. Benchmark writes there only what a game itself keeps there. A log never holds the user's name, because `applog.setup(private=True)` writes the
 folders as `%LOCALAPPDATA%` and the like.
 
 ## The window
@@ -111,6 +111,7 @@ Look at a window at 1280 x 720, the size of the handheld's screen at 150 %. Its 
 | `gamepad` | The controller, read with pygame-ce |
 | `settings`, `applog`, `platform` | The settings, the log, and the folders and programs of Windows |
 | `updates` | The newest release on GitHub, and slow work beside the window |
+| `lists`, `sharing` | A list with its rows and choices, and a file to share without names and addresses |
 | `browse`, `keep` | Choosing a file with the controller, and what to keep before something is deleted |
 | `chip`, `power`, `heat` | The temperatures and the load, the battery, and the warning for heat |
 | `play` | A game that runs, and the way out of it |

@@ -365,3 +365,21 @@ def person(p: QPainter, _color: QColor) -> None:
     p.drawEllipse(QRectF(22, 9, 20, 20))
     p.drawArc(QRectF(11, 36, 42, 38), 0, 180 * 16)
     _line(p, (11, 54), (53, 54))
+
+
+def search(p: QPainter, _color: QColor) -> None:
+    """A magnifying glass."""
+    p.drawEllipse(QRectF(11, 11, 30, 30))
+    _line(p, (37, 37), (53, 53))
+
+
+def skip(p: QPainter, _color: QColor) -> None:
+    """A circle with a bar through it: left out."""
+    p.drawEllipse(QRectF(10, 10, 44, 44))
+    _line(p, (17, 17), (47, 47))
+
+
+def stop(p: QPainter, color: QColor) -> None:
+    """A filled square: end it."""
+    p.setBrush(color)
+    p.drawRoundedRect(QRectF(16, 16, 32, 32), 4, 4)

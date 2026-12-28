@@ -1,5 +1,5 @@
 {
- "next": 13,
+ "next": 18,
  "apps": [
   {
    "number": 0,
@@ -88,6 +88,51 @@
      "id": 2,
      "text": "Try Game Loader on the Ally with a real game of each system.",
      "note": "PS2, PSP, PS3, PS4, PS Vita and XBOX 360. Look at the start, the picture size, the controller and the way back to Game Loader. The builds it installs moved since its first release: PPSSPP, RPCS3, shadPS4, Vita3K and Xenia."
+    }
+   ]
+  },
+  {
+   "number": 24,
+   "name": "Logwatch",
+   "description": "Keeps the logs of Windows, the apps and the emulators, and finds what went wrong.",
+   "issues": [
+    {
+     "id": 13,
+     "text": "Try Logwatch on the Ally for a few days, with the recorder on.",
+     "note": "Look at what Findings shows, and whether it is right. Measured on a PC: a minute of recording takes 0.12 seconds of the processor, and a week took 125 MB."
+    }
+   ]
+  },
+  {
+   "number": 25,
+   "name": "Benchmark",
+   "description": "Runs a game's own benchmark five times and compares power modes, drivers and settings.",
+   "issues": [
+    {
+     "id": 14,
+     "text": "Try Benchmark on the Ally with each of the three games.",
+     "note": "No series was run with a real game yet. The pictures of the menus come from bc250-windows, at 1920 x 1080 with a keyboard. A handheld always has a controller, so a game can show its buttons instead of the keys. Benchmark moves the pointer to prevent that. When a screen is not seen, `steps.log` in the `runs` folder says which one and how sure it was, and the picture can be cut again."
+    },
+    {
+     "id": 15,
+     "text": "A series that stops by itself leaves its game running.",
+     "copy": true,
+     "tag": "bc250-windows",
+     "note": "**For:** bc250-windows.\n\nWhen a check stops the series, such as a changed setting, the game stays open on its benchmark. Read in the code of 28-12-2026, not tried there. Here `_stopped()` ends a game that the series started itself.\n\n**Copy from:** `apps/benchmark/game_benchmark/runner.py` (`_stopped`), `apps/benchmark/tests/test_run.py`"
+    },
+    {
+     "id": 16,
+     "text": "Compare shows the frames per watt.",
+     "copy": true,
+     "tag": "bc250-windows",
+     "note": "**For:** bc250-windows, which measures the power of the chip already, but does not divide the frame rate by it.\n\n**Copy from:** `apps/benchmark/game_benchmark/history.py` (`per_watt`)"
+    },
+    {
+     "id": 17,
+     "text": "The disclaimer names the games, GOG and Ubisoft Connect.",
+     "copy": true,
+     "tag": "bc250-windows",
+     "note": "**For:** bc250-windows. Its disclaimer of 28-12-2026 names none of them.\n\n**Copy from:** `README.md`, `tools/mkdocs/disclaimer.py`"
     }
    ]
   },
