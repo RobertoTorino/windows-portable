@@ -1,3 +1,7 @@
+Changelog: 28-12-2026 00:35:39
+
+Added. The requirements accept cryptography 51.0.1. The specifier moved from >=42,<51 to >=42,<52. Not tried on the device yet.
+
 Changelog: 28-12-2026 00:28:13
 
 Release 0.13.0.

@@ -1,3 +1,11 @@
+Changelog: 28-12-2026 00:35:39
+
+Added. The requirements accept cryptography 51.0.1. The specifier moved from >=42,<51 to >=42,<52. Not tried on the device yet.
+
+Changelog: 28-12-2026 00:35:37
+
+Fixed. The video decoder is built from FFmpeg 7.1.6, where it was built from 7.1.2. The tarball's signature was checked against FFmpeg's release key. Not tried on the device yet.
+
 Changelog: 27-12-2026 16:09:40
 
 Release 1.2.0.

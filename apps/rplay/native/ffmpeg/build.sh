@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Builds the FFmpeg that the native core's video decoder links statically (cargo feature "decoder"), on Windows:
-# FFmpeg's own sources, pinned and checked (Console Link's version and checksum), configured as small as the stream
+# FFmpeg's own sources, pinned and checked against its SHA-256, configured as small as the stream
 # needs: the H.264 and HEVC decoders with Direct3D 11 (D3D11VA: the d3d11va2 hwaccels work from a device context,
 # as decoder.c opens it, and the decoders offer their pixel format only with the older d3d11va ones enabled too;
 # DXVA2 for older drivers) in place of Linux's VA-API, and the Opus decoder for the sound (which needs
@@ -17,8 +17,8 @@
 # RPLAY_FFMPEG_DIR. It is written as C:/... so that its pkg-config files serve cargo, which is not an MSYS2 program.
 set -euo pipefail
 
-FFMPEG_VERSION=7.1.2
-FFMPEG_SHA256=089bc60fb59d6aecc5d994ff530fd0dcb3ee39aa55867849a2bbc4e555f9c304     # as Console Link's build.sh
+FFMPEG_VERSION=7.1.6
+FFMPEG_SHA256=d1406dea139dba8b99409d78222272fe25fe30cc5dad7e11c70874f45e4ed17f     # signature checked 28-12-2026
 
 die() { printf 'build.sh: %s\n' "$*" >&2; exit 1; }
 
