@@ -1,3 +1,7 @@
+Changelog: 28-12-2026 19:41:21
+
+Release 0.1.0.
+
 Changelog: 28-12-2026 16:41:00
 
 Added. Benchmark: the first version. It runs a game's own benchmark five times by itself, with the same settings each time,

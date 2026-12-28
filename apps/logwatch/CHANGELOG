@@ -1,3 +1,7 @@
+Changelog: 28-12-2026 19:41:21
+
+Release 0.1.0.
+
 Changelog: 28-12-2026 16:14:12
 
 Added. Logwatch: the first version. A recorder in the background keeps the logs of Windows, the suite's apps, the emulators
