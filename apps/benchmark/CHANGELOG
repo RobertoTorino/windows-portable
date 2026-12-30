@@ -1,3 +1,7 @@
+Changelog: 30-12-2026 21:01:56
+
+Release 0.2.0.
+
 Changelog: 30-12-2026 20:26:48
 
 Added. Every benchmark runs six times. The first run warms up and does not count, and the result is the average of the other

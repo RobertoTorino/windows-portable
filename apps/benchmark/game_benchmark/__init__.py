@@ -5,7 +5,7 @@ APP_NAME = "Benchmark"
 APP_ID = "windows-portable-benchmark"
 EXE_NAME = "Benchmark"   # the program's file name in a release
 SUITE = "windows-portable-suite"
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 from pathlib import Path
 
