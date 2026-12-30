@@ -362,7 +362,7 @@ class MainWindow(QMainWindow):
             return
         settings.setValue(self.key("export_folder"), chosen)
         folder = export_folder(Path(chosen))
-        article.write(article.build(), folder)
+        article.publish(article.build(), folder)        # writes the files; nothing is sent
         if folder == Path(chosen):                      # a git checkout: Publish's count follows
             self._show_website()
             self.say(f"The article is in {private(folder)}. Publish commits it and pushes it.")

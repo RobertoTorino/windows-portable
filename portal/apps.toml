@@ -160,7 +160,7 @@ launch = [["Open", "%LOCALAPPDATA%\\windows-portable-suite\\windows-portable-loa
 
 [apps.logwatch]
 name = "Logwatch"
-summary = "Keeps the logs of Windows, the apps and the emulators, and finds what went wrong."
+summary = "Keeps the logs of Windows, the apps and the games, and finds what went wrong."
 tag = "wp-logwatch-v0.2.0"
 sha256 = "f98ba0a70df6626f3b5f343a3e5c0e5425600a7f71c32cc6ff7e66e8342e78b7"
 category = "utilities"

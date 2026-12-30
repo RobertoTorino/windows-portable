@@ -1,5 +1,5 @@
 {
- "next": 28,
+ "next": 31,
  "apps": [
   {
    "number": 0,
@@ -33,7 +33,13 @@
     {
      "id": 26,
      "text": "Settings for the picture: brightness, contrast, gain, white balance and flicker.",
-     "note": "Taken from bc250-windows, read on 30-12-2026. It also tells when the picture stands still."
+     "note": "Taken from bc250-windows, read on 30-12-2026. It also tells when the picture stands still.",
+     "done": "30-12-2026"
+    },
+    {
+     "id": 29,
+     "text": "Try the picture settings with the PS5 HD Camera on the Ally.",
+     "note": "The settings come from bc250-windows, where they were tried with a real camera on 30-12-2026. Here they were tried with a made-up camera only. Look at the five values, unplug the camera, load it again, and look whether yours are back."
     }
    ]
   },
@@ -100,7 +106,7 @@
   {
    "number": 24,
    "name": "Logwatch",
-   "description": "Keeps the logs of Windows, the apps and the emulators, and finds what went wrong.",
+   "description": "Keeps the logs of Windows, the apps and the games, and finds what went wrong.",
    "issues": [
     {
      "id": 13,
@@ -110,12 +116,14 @@
     {
      "id": 18,
      "text": "Record which window is in front, the screens and the devices.",
-     "note": "Taken from bc250-windows, read on 30-12-2026. It says what happened just before something went wrong. The recorder runs as the user already, so it needs no helper as in bc250-windows.\n\n**Copy from:** `apps/logwatch/logwatch_manager` of bc250-windows"
+     "note": "Taken from bc250-windows, read on 30-12-2026. It says what happened just before something went wrong. The recorder runs as the user already, so it needs no helper as in bc250-windows.\n\n**Copy from:** `apps/logwatch/logwatch_manager` of bc250-windows",
+     "done": "30-12-2026"
     },
     {
      "id": 19,
      "text": "Record the last lines of the log of a game, a store or an installer that failed.",
-     "note": "Taken from bc250-windows, read on 30-12-2026. Also the log of 3DMark, and the errors of PowerShell: event 4100 only, as the others can hold a whole script."
+     "note": "Taken from bc250-windows, read on 30-12-2026. Also the log of 3DMark, and the errors of PowerShell: event 4100 only, as the others can hold a whole script.",
+     "done": "30-12-2026"
     },
     {
      "id": 20,
@@ -135,6 +143,13 @@
      "copy": true,
      "tag": "bc250-windows",
      "note": "**For:** bc250-windows. The network falls away 0.08 seconds after Windows goes to sleep, measured on 29-12-2026. Each time it is a finding there.\n\n**Copy from:** `apps/logwatch/logwatch_manager/events.py` (`_pauses`)"
+    },
+    {
+     "id": 28,
+     "text": "An exit code of -1 is no crash, and the errors of PowerShell are read in every language.",
+     "copy": true,
+     "tag": "bc250-windows",
+     "note": "**For:** bc250-windows. A program that ends with -1 has the code 0xFFFFFFFF, which is a finding there. Only 0xC… up to 0xCFFFFFFF and the two of .NET and C++ are errors of Windows.\n\nThe labels in an event of PowerShell, such as `Script Name`, are in the language of Windows. The harmless ones have no second line.\n\n**Copy from:** `apps/logwatch/logwatch_manager/windows.py` (`went_wrong`), `events.py` (`shell_error`)"
     }
    ]
   },
@@ -172,17 +187,26 @@
     {
      "id": 23,
      "text": "Keep what Windows says about a restart during a series.",
-     "note": "Taken from bc250-windows, read on 30-12-2026. A file beside the series, `restart-<date>.txt`, with Windows' events around it."
+     "note": "Taken from bc250-windows, read on 30-12-2026. A file beside the series, `restart-<date>.txt`, with Windows' events around it.",
+     "done": "30-12-2026"
     },
     {
      "id": 24,
      "text": "Save Compare as a picture too, to copy or to share.",
-     "note": "Taken from bc250-windows, read on 30-12-2026. Now it is saved as a web page only."
+     "note": "Taken from bc250-windows, read on 30-12-2026. Now it is saved as a web page only.",
+     "done": "30-12-2026"
     },
     {
      "id": 25,
      "text": "Add 3DMark Steel Nomad and Geekbench 7.",
      "note": "Taken from bc250-windows, read on 30-12-2026. After the three games were tried on the Ally."
+    },
+    {
+     "id": 30,
+     "text": "The file about a restart names the battery and the program that restarted.",
+     "copy": true,
+     "tag": "bc250-windows",
+     "note": "**For:** bc250-windows, for the program: event 1074 of User32 says that Windows Update restarted the board during a series.\n\n**Copy from:** `apps/benchmark/game_benchmark/restarts.py`"
     }
    ]
   },
@@ -268,7 +292,8 @@
     {
      "id": 27,
      "text": "Give article.css a version in its address.",
-     "note": "Taken from bc250-windows, read on 30-12-2026. After an update a browser can keep the old style. `article.css?v=<hash>` prevents that."
+     "note": "Taken from bc250-windows, read on 30-12-2026. After an update a browser can keep the old style. `article.css?v=<hash>` prevents that.",
+     "done": "30-12-2026"
     }
    ]
   },

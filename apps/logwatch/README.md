@@ -6,7 +6,7 @@
 
 # Logwatch
 
-Keeps the logs of Windows, the apps and the emulators, and finds what went wrong.
+Keeps the logs of Windows, the apps and the games, and finds what went wrong.
 
 It is made for a handheld. It runs full screen, and everything also works by touch. The controller moves the amber
 focus, **B** goes back and **⧉** (View) exits the app.

@@ -10,14 +10,15 @@ import re
 import threading
 import time
 
-from PyQt6.QtCore import QObject, QSettings, pyqtSignal
+from PyQt6.QtCore import QObject, QPoint, QSettings, Qt, pyqtSignal
 from PyQt6.QtGui import QImage
+from PyQt6.QtTest import QTest
 
 from bc250_core import portable
 from bc250_core.portable import EXIT, INFO as INFO_ITEM, VIEW
 from bc250_core.gamepad import Gamepad
 from bc250_core.platform import private
-from usb_hd_cam import APP_ID, APP_NAME, EXE_NAME, INFO, LOGO_PATH, ROOT, __version__, camera, firmware, loader
+from usb_hd_cam import APP_ID, APP_NAME, EXE_NAME, INFO, LOGO_PATH, ROOT, __version__, camera, controls, firmware, loader
 from usb_hd_cam.camera import Camera
 from usb_hd_cam.devices import Device, Speed
 from usb_hd_cam.main_window import MainWindow
@@ -80,6 +81,7 @@ def settle(qapp, window) -> None:
     while time.monotonic() < end:
         qapp.processEvents()
         if not window.camera_worker.busy and not window.firmware_worker.busy and not window.shot_worker.busy \
+                and not window.controls_worker.busy \
                 and not window.step and not any(t.name.endswith("(_run)") for t in threading.enumerate()):
             qapp.processEvents()
             return
@@ -422,7 +424,7 @@ def test_the_picture_waits_for_a_webcam(qapp, tmp_path):
     window, live = picture_window(qapp, tmp_path, found=[BOOT])
     window.picture_card.setFocus()
     qapp.processEvents()
-    assert legend(window)[:3] == [("A", "Start"), ("LB", "Mode before"), ("RB", "Next mode")]
+    assert legend(window)[:4] == [("A", "Start"), ("X", "Settings"), ("LB", "Mode before"), ("RB", "Next mode")]
     window.a_action()
     assert live.started == [] and "not a webcam yet" in window.picture_pane.status.text()
     window.close()
@@ -587,3 +589,122 @@ def test_view_asks_again_while_recording(qapp, tmp_path, monkeypatch):
     window.exit_app()
     window.exit_app()
     assert closed == [True]
+
+
+# --- The picture settings ---------------------------------------------------------------------------------------------
+
+class Settings:
+    """The camera's settings: gain 0 to 100 and a white balance it can choose itself."""
+
+    def __init__(self):
+        self.sent, self.refuse = [], ()
+        self.now = {"gain": controls.Control("gain", controls.Range(0, 100, 5, 20), 20),
+                    "white_balance": controls.Control("white_balance", controls.Range(2800, 6500, 100, 4600), 4600, True, True)}
+
+    def __call__(self, _driver, wanted):
+        self.sent.append(wanted)
+        for key, value in wanted.items():
+            if key in self.now and key not in self.refuse:
+                self.now[key] = self.now[key].at(value)
+        return controls.Answer(tuple(self.now.values()), tuple(key for key in wanted if key in self.refuse))
+
+
+def settings_window(qapp, tmp_path, adjust, settings=True):
+    live = FakePreview()
+    window = make(qapp, tmp_path, find=lambda: [READY], keep=lambda _video: Kept([]), adjust=adjust, live=live,
+                  camera_modes=lambda: MODES, recording=FakeRecording())
+    press_a(qapp, window)
+    window.picture_card.setFocus()
+    qapp.processEvents()
+    if settings:
+        window.x_action()
+        settle(qapp, window)
+    return window, live
+
+
+def test_the_settings_are_under_the_live_picture(qapp, tmp_path):
+    adjust = Settings()
+    window, live = settings_window(qapp, tmp_path, adjust)
+    row = window.full.settings
+    assert live.running and window.tuning and row.isVisible() and row.key == "gain"
+    assert window.full.summary.text().startswith("Gain  |  1920")
+    assert row.settings["brightness"].control is None and "not there" in row.settings["brightness"].accessibleName()
+    window.move_focus("up")
+    settle(qapp, window)
+    assert adjust.sent[-1] == {"gain": 25} and row.settings["gain"].control.shown == "25"
+    window.move_focus("right")
+    window.move_focus("right")                              # the last one: it stays there
+    assert row.key == "white_balance" and window.full.summary.text().startswith("White balance")
+    window.move_focus("down")
+    settle(qapp, window)
+    assert controls.kept(window.settings.value("picture_settings")) == {"gain": 25, "white_balance": 4400}
+    window.a_action()                                       # this one its own value again
+    settle(qapp, window)
+    assert adjust.now["white_balance"].automatic and controls.kept(window.settings.value("picture_settings")) == {"gain": 25}
+    window.y_action()
+    settle(qapp, window)
+    assert adjust.now["gain"].value == 20 and controls.kept(window.settings.value("picture_settings")) == {}
+    window.x_action()                                       # no recording from here
+    assert not window.recording.running
+    window.full.grab()
+    window.on_back()
+    assert not window.tuning and not window.full_screen and not live.running
+    window.a_action()
+    assert window.full_screen and not window.tuning and "screenshot" in window.full.info.info
+    window.close()
+
+
+def test_a_tap_on_the_plus_and_between_them(qapp, tmp_path):
+    adjust = Settings()
+    window, _live = settings_window(qapp, tmp_path, adjust)
+    box = window.full.settings.settings["white_balance"]
+    QTest.mouseClick(box, Qt.MouseButton.LeftButton, pos=QPoint(box.width() // 2, 5))
+    assert window.full.settings.key == "white_balance" and adjust.sent[-1] == {}
+    QTest.mouseClick(box, Qt.MouseButton.LeftButton, pos=QPoint(box.width() - 5, 5))
+    settle(qapp, window)
+    assert adjust.sent[-1] == {"white_balance": 4800}
+    dim = window.full.settings.settings["contrast"]
+    QTest.mouseClick(dim, Qt.MouseButton.LeftButton, pos=QPoint(5, 5))
+    assert window.full.settings.key == "white_balance"
+    window.close()
+
+
+def test_your_values_come_back_after_a_replug(qapp, tmp_path):
+    adjust = Settings()
+    window, _live = settings_window(qapp, tmp_path, adjust, settings=False)
+    assert adjust.sent == []                                # none of your own: nothing is asked of the camera
+    window.keep_settings({"gain": 40})
+    window.camera_step()                                    # Look again: the camera is taken anew
+    settle(qapp, window)
+    assert adjust.sent == [{"gain": 40}]
+    window.close()
+
+
+def test_a_value_the_camera_refuses_is_not_kept(qapp, tmp_path):
+    adjust = Settings()
+    adjust.refuse = ("gain",)
+    window, _live = settings_window(qapp, tmp_path, adjust)
+    window.move_focus("up")
+    settle(qapp, window)
+    assert "did not take this setting: Gain" in window.full.status.text()
+    assert controls.kept(window.settings.value("picture_settings")) == {} and window.controls["gain"].value == 20
+    window.close()
+
+
+def test_the_settings_fit_the_handhelds_screen(qapp, tmp_path):
+    window, _live = settings_window(qapp, tmp_path, Settings())
+    qapp.processEvents()
+    assert window.width() == 1280 and window.height() == 720 and window.minimumSizeHint().height() <= 720
+    row = window.full.settings
+    assert all(row.rect().contains(box.geometry()) for box in row.settings.values())
+    assert window.legend.sizeHint().width() <= window.legend.width()
+    window.close()
+
+
+def test_the_settings_need_the_cameras_picture_first(qapp, tmp_path):
+    window, live = picture_window(qapp, tmp_path, found=[BOOT])
+    window.picture_card.setFocus()
+    qapp.processEvents()
+    window.x_action()
+    assert not window.tuning and live.started == [] and "not a webcam yet" in window.picture_pane.status.text()
+    window.close()

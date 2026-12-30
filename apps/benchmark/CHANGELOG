@@ -1,3 +1,9 @@
+Changelog: 30-12-2026 21:47:19
+
+Added. When the handheld restarted during a series, Benchmark says what Windows logged about it: a blue screen, the power button,
+an empty battery, the graphics driver, the hardware, or the program that restarted it. It is also in a file beside the series.
+Added. X on Compare shares the comparison as a picture on the Desktop, as a picture on the clipboard, or as the web page.
+
 Changelog: 30-12-2026 21:01:56
 
 Release 0.2.0.

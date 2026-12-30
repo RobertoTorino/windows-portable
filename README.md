@@ -56,7 +56,7 @@ The apps are listed by category, as in the portal's tabs.
 - <img src="portal/images/apps/support.webp" width="20" height="20" alt=""/> **[Support Checker](apps/support)**: Shows what the suite's apps need on your handheld.
 - <img src="portal/images/apps/hdcontrol.webp" width="20" height="20" alt=""/> **[HD Controller](apps/hdcontrol)**: Shows your DualSense's battery, updates its firmware and tests its buttons.
 - <img src="portal/images/apps/ssd.webp" width="20" height="20" alt=""/> **[SSD Check](apps/ssd)**: Shows the health, the hours and the speed of your SSD.
-- <img src="portal/images/apps/logwatch.webp" width="20" height="20" alt=""/> **[Logwatch](apps/logwatch)**: Keeps the logs of Windows, the apps and the emulators, and finds what went wrong.
+- <img src="portal/images/apps/logwatch.webp" width="20" height="20" alt=""/> **[Logwatch](apps/logwatch)**: Keeps the logs of Windows, the apps and the games, and finds what went wrong.
 
 ## Run it from the checkout
 
@@ -104,7 +104,8 @@ Pass and Windows are trademarks or product names of Microsoft. NVIDIA and DLSS a
 NVIDIA. Steam, Steam Deck and Big Picture are trademarks or product names of Valve.
 
 The names of the emulators (shadPS4, RPCS3, PPSSPP, PCSX2, Vita3K and Xenia) and of the games (Shadow of the Tomb
-Raider, Cyberpunk 2077 and Far Cry 6), as well as HelixSR, GOG and Ubisoft Connect, belong to their respective owners.
+Raider, Rise of the Tomb Raider, Cyberpunk 2077 and Far Cry 6), as well as HelixSR, 3DMark, GOG, Ubisoft Connect and
+the Epic Games Launcher, belong to their respective owners.
 
 These names are used solely to identify the products, platforms and software with which the suite's applications are
 compatible. All other product names, trademarks and company names remain the property of their respective owners.

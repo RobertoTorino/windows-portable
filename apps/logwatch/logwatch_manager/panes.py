@@ -21,8 +21,8 @@ MARKS = {CRITICAL: (glyphs.close, DOT), ERROR: (glyphs.warn, DOT), WARNING: (gly
 
 FINDINGS_INFO = (
     "What went wrong, out of everything that was recorded. That is a program that crashed, a blue screen, a GPU timeout "
-    "or a stop without a normal shutdown. It is also an error of the drive or of the suite's own apps, and an update "
-    "that was not installed. A network that was gone, a service that stopped and memory that is almost full are here too. The same finding is here once, with its newest time and how many times it came.\n\n"
+    "or a stop without a normal shutdown. It is also a program that did not answer or that ended with an error, and a test of "
+    "3DMark that failed. An error of the drive or of the suite's own apps is here, and an update that was not installed. A network that was gone, a service that stopped and memory that is almost full are here too. The same finding is here once, with its newest time and how many times it came.\n\n"
     "• The red cross is CRITICAL: Windows or an app stopped by itself.\n"
     "• The red triangle is ERROR.\n"
     "• The amber triangle is WARNING.\n\n"
@@ -39,13 +39,16 @@ RECORDER_INFO = (
     "Windows starts it at sign-in, and it goes on when you close Logwatch. It has your own rights only and needs no "
     "administrator.\n\n"
     "It reads:\n"
-    "• Windows: the event logs a normal user may read, and the crash reports of the kernel.\n"
+    "• Windows: the event logs a normal user may read, the errors of PowerShell and the crash reports of the kernel. It also has "
+    "which program came to the front, opened a message or ended, and each change of the screen, the sound and the devices.\n"
     "• Apps: the logs of the suite's own apps.\n"
-    "• Emulators: what the emulators of Game Loader say went wrong.\n"
+    "• Games: what the emulators of Game Loader say went wrong, and the log of 3DMark. Of a few games, the stores and an "
+    "installer the last lines, when they fail.\n"
     "• Network: which program connected to which address.\n"
     "• Counters: the load, the temperatures, the power, the memory and the battery, every 5 seconds.\n\n"
     "The first time it also reads the last 7 days of Windows' own logs, which takes a few minutes. While Benchmark runs a "
-    "series, it only reads Windows' logs.")
+    "series, it only looks at Windows and at what fails.\n\n"
+    "The title of a window is not recorded, only the words of a message that a program opens.")
 IGNORED_INFO = (
     "Lines you chose to leave out, such as a known issue or a false alarm. The number is how many times the line came and was "
     "left out. A records it again.")

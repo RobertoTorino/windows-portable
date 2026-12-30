@@ -12,13 +12,15 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from PyQt6.QtCore import QEvent, QObject, Qt, pyqtSignal
-from PyQt6.QtGui import QFont
+from PyQt6.QtCore import QEvent, QObject, QRectF, Qt, pyqtSignal
+from PyQt6.QtGui import QColor, QFont, QPainter, QPen
 from PyQt6.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QScrollArea, QScroller, QVBoxLayout, QWidget
 
 from bc250_core import glyphs
-from bc250_core.portable import (AMBER, BODY, DIM, ROW_HEIGHT, EmptyPage, InfoPill, Pane, PaneStatus, Row, Words, px,
-                                 text_label)
+from bc250_core.portable import (AMBER, BODY, DIM, EDGE, RADIUS, RAISED, ROW_HEIGHT, SURFACE, TEXT, EmptyPage, InfoPill, Pane,
+                                 PaneStatus, Row, Words, font, px, text_label)
+
+from .controls import IDS, NAMES, Control
 
 
 class ListArea(QScrollArea):
@@ -147,6 +149,102 @@ class ListPane(Pane):
         self.column.addWidget(self.status)
 
 
+SIGNS = {"brightness": glyphs.brightness, "contrast": glyphs.contrast, "gain": glyphs.gain, "white_balance": glyphs.temperature,
+         "flicker": glyphs.wave}
+NONE = "—"
+
+
+class Setting(QWidget):
+    """One picture setting: its symbol and its value, between a − and a +. A tap on those changes it, a tap between them
+    chooses it. One the camera does not have is dim and does nothing."""
+
+    tapped = pyqtSignal(str, int)                       # the setting's key, and -1, 1 or 0
+
+    def __init__(self, key: str) -> None:
+        super().__init__()
+        self.key, self.control, self.chosen = key, None, False
+        self.setFixedHeight(px(60))                      # high enough for a finger
+        self.setMinimumWidth(px(180))
+        self.show_control(None)
+
+    def show_control(self, control: Control | None) -> None:
+        self.control = control
+        self.setAccessibleName(f"{NAMES[self.key]}: {control.shown if control else 'not there'}")
+        self.update()
+
+    def choose(self, chosen: bool) -> None:
+        self.chosen = chosen
+        self.update()
+
+    def mousePressEvent(self, event) -> None:  # noqa: N802 (Qt override)
+        if self.control is not None:
+            side = event.position().x() / max(1, self.width())
+            self.tapped.emit(self.key, -1 if side < 0.27 else 1 if side > 0.73 else 0)
+        event.accept()
+
+    def paintEvent(self, _event) -> None:  # noqa: N802 (Qt override)
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        edge = px(2)
+        painter.setPen(QPen(QColor(AMBER if self.chosen else EDGE), edge))
+        painter.setBrush(QColor(RAISED if self.chosen else SURFACE))
+        painter.drawRoundedRect(QRectF(self.rect()).adjusted(edge, edge, -edge, -edge), px(RADIUS), px(RADIUS))
+        ink, side, middle = DIM if self.control is None else TEXT, px(24), self.height() / 2
+        painter.setPen(QColor(DIM if self.control is None else AMBER if self.chosen else TEXT))
+        painter.setFont(font(BODY + 7, QFont.Weight.ExtraBold))
+        for x, sign in ((0, "−"), (self.width() - px(40), "+")):
+            painter.drawText(QRectF(x, 0, px(40), self.height()), Qt.AlignmentFlag.AlignCenter, sign)
+        value = self.control.shown if self.control else NONE
+        painter.setFont(font(BODY + 2, QFont.Weight.DemiBold))
+        wide = painter.fontMetrics().horizontalAdvance(value)
+        left = (self.width() - side - px(8) - wide) / 2
+        glyphs.draw(painter, SIGNS[self.key], ink, QRectF(left, middle - side / 2, side, side))
+        painter.setPen(QColor(ink))
+        painter.drawText(QRectF(left + side + px(8), 0, wide + px(4), self.height()), Qt.AlignmentFlag.AlignVCenter, value)
+
+
+class SettingsRow(QWidget):
+    """The picture settings beside each other, under the picture. The d-pad's left and right choose one, up and down
+    change it (main_window.move_focus)."""
+
+    changed = pyqtSignal(str, int)                      # a setting's key, and -1 or 1
+    chosen = pyqtSignal()
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        row = QHBoxLayout(self)
+        row.setContentsMargins(px(32), 0, px(32), 0)
+        row.setSpacing(px(10))
+        self.settings = {key: Setting(key) for key in IDS}
+        for setting in self.settings.values():
+            setting.tapped.connect(self._tapped)
+            row.addWidget(setting, 1)
+        self.key = ""
+
+    def show_controls(self, found: dict[str, Control]) -> None:
+        for key, setting in self.settings.items():
+            setting.show_control(found.get(key))
+        if self.key not in found:
+            self.choose(next(iter(found), ""))
+
+    def choose(self, key: str) -> None:
+        self.key = key
+        for other, setting in self.settings.items():
+            setting.choose(other == key)
+        self.chosen.emit()
+
+    def step(self, delta: int) -> None:
+        """The setting beside the chosen one, of those the camera has."""
+        there = [key for key, setting in self.settings.items() if setting.control is not None]
+        if self.key in there:
+            self.choose(there[max(0, min(len(there) - 1, there.index(self.key) + delta))])
+
+    def _tapped(self, key: str, direction: int) -> None:
+        self.choose(key)
+        if direction:
+            self.changed.emit(key, direction)
+
+
 class FullPicture(QWidget):
     """The picture full screen, in the whole window above the legend: the camera's picture (preview.PictureView) and
     the recording's time (amber, while it records), the mode and the look, the status line and the
@@ -159,6 +257,9 @@ class FullPicture(QWidget):
         column.setSpacing(px(8))
         self.view = view
         column.addWidget(view, 1)
+        self.settings = SettingsRow()                   # only while the picture settings are open
+        self.settings.hide()
+        column.addWidget(self.settings)
         line = QHBoxLayout()
         line.setContentsMargins(px(32), 0, px(32), 0)
         line.setSpacing(px(16))

@@ -26,7 +26,7 @@ from PyQt6.QtCore import QObject, pyqtSignal
 from bc250_core import applog, power
 from bc250_core.platform import NO_WINDOW, open_path, outside_bundle
 
-from . import APP_ID, frames, games, hand, handheld, history, keys, measures, places, processes, screen
+from . import APP_ID, frames, games, hand, handheld, history, keys, measures, places, processes, restarts, screen
 from .history import ALL_DONE, CLOSED, COUNTED, DONE, HUNG, REFUSED, RUNNING, WAITING, WARM_UP, Run, Series as Saved
 from .profiles import POINTER, Click, If, Profile, See
 
@@ -172,6 +172,10 @@ class Machine:
     def kill(self, profile: Profile) -> None:
         """Ends the game by force."""
         processes.end(processes.find(profile.program))
+
+    def restart_events(self, since: float) -> str:
+        """What Windows logged about a restart, as JSON (restarts.py)."""
+        return restarts.ask(since)
 
     def boot(self) -> str:
         """When Windows started, to the minute: it differs after a restart."""

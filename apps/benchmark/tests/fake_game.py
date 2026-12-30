@@ -182,6 +182,9 @@ class FakeMachine:
     def stop_reading(self) -> None:
         self.reading_now = False
 
+    def restart_events(self, since: float) -> str:
+        return "[]"
+
     def boot(self) -> str:
         return self.boot_id
 

@@ -91,7 +91,17 @@ def test_a_readme_link_points_at_the_repository():
 
 def test_the_preview_is_one_file():
     page = article.single(article.build())
-    assert 'src="images/' not in page and "url(\"fonts/" not in page and 'href="article.css"' not in page
+    assert 'src="images/' not in page and "url(\"fonts/" not in page and "article.css" not in page
+
+
+def test_a_new_style_has_a_new_address(tmp_path, monkeypatch):
+    """A browser that has the old one must not keep it for the new page."""
+    old = article.style_link()
+    assert re.fullmatch(r"article\.css\?v=[0-9a-f]{8}", old) and f'href="{old}"' in article.build().html
+    changed = tmp_path / "article.css"
+    changed.write_text(article.STYLE.read_text(encoding="utf-8") + "/* new */", encoding="utf-8")
+    monkeypatch.setattr(article, "STYLE", changed)
+    assert article.style_link() != old and f'href="{article.style_link()}"' in article.build().html
 
 
 def test_publish_touches_only_the_articles_files(tmp_path):

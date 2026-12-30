@@ -248,12 +248,19 @@ def run(recorder: Recorder, wait: Callable[[float], str], ended: Callable[[], bo
 
 
 def _makers() -> dict[str, Callable]:
-    from . import events, sources
+    from . import events, programs, sources, windows
     home = places.home()
+
+    def logs(memory, _asked):
+        documents = places.documents()
+        return programs.Logs(programs.ThreeDMark(documents, memory),
+                             programs.LastLines(documents, home, places.everyone(), places.steam(), places.ubisoft()))
     return {"system": lambda memory, asked: events.Events(memory, asked.full, asked.weeks),
             "reports": lambda memory, _asked: sources.CrashReports(places.reports(), memory),
             "apps": lambda memory, _asked: sources.AppLogs(home, memory),
             "games": lambda memory, _asked: sources.EmulatorLogs(home, memory),
+            "logs": logs,
+            "windows": lambda _memory, _asked: windows.Windows(),
             "network": lambda _memory, _asked: sources.Network(),
             "counters": lambda _memory, _asked: sources.Counters()}
 
@@ -282,6 +289,7 @@ def main() -> int:
     host = Host(ends)
     if not host.alone():
         return 0
+    ctypes.windll.user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))         # else Windows gives every scale as 100%
     recorder = Recorder(places.days(), places.state(), places.home(), places.settings(), _makers(), versions, _message)
     host.open()
     watchdog = Watchdog(stuck)

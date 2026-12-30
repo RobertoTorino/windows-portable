@@ -15,6 +15,7 @@ the portal and its apps are in it, never the development apps in dev/."""
 from __future__ import annotations
 
 import base64
+import hashlib
 import importlib.util
 import re
 import subprocess
@@ -288,7 +289,7 @@ def build(root: Path = CHECKOUT, shot_folder: Path = SHOTS, copy: Path = COPY) -
 <title>{escape(suite)}</title>
 <meta name="description" content="{escape(prose(words.get("Claim", [])))}">
 <link rel="icon" href="images/suite.webp">
-<link rel="stylesheet" href="article.css">
+<link rel="stylesheet" href="{style_link()}">
 </head>
 <body>
 {chr(10).join(page)}
@@ -307,6 +308,12 @@ def content(source: Path) -> bytes:
     return data.replace(b"\r\n", b"\n") if source.suffix in TEXT_FILES else data
 
 
+def style_link() -> str:
+    """The style sheet with its content's mark behind it. A browser keeps the file for a while, and would show a new page with
+    the old style after a publish. With another mark it reads the new one."""
+    return f"article.css?v={hashlib.sha256(content(STYLE)).hexdigest()[:8]}"
+
+
 def single(article: Article) -> str:
     """The article as one HTML file for the preview: the style sheet, the fonts and the pictures are inside it."""
     def data(name: str) -> str:
@@ -314,7 +321,7 @@ def single(article: Article) -> str:
         return f"data:{MIME[source.suffix]};base64,{base64.b64encode(source.read_bytes()).decode('ascii')}"
 
     style = re.sub(r'url\("(fonts/[^"]+)"\)', lambda m: f'url("{data(m.group(1))}")', content(STYLE).decode("utf-8"))
-    html = article.html.replace('<link rel="stylesheet" href="article.css">', f"<style>\n{style}</style>")
+    html = article.html.replace(f'<link rel="stylesheet" href="{style_link()}">', f"<style>\n{style}</style>")
     html = html.replace('href="index.html"', 'href="#"')
     return re.sub(r'(src|href)="(images/[^"]+)"', lambda m: f'{m.group(1)}="{data(m.group(2))}"', html)
 

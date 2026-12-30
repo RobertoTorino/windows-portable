@@ -7,7 +7,7 @@ import datetime
 from pathlib import Path
 
 from bc250_core.theme import ORANGE
-from nexus_website import article
+from nexus_website import article, main_window
 from nexus_website.main_window import WEBSITE_REPO, MainWindow, export_folder
 
 
@@ -49,6 +49,15 @@ def test_export_writes_into_a_git_checkout_itself(tmp_path):
     """A git checkout, as the website's: the article goes straight in, no dated folder."""
     (tmp_path / ".git").mkdir()
     assert export_folder(tmp_path) == tmp_path
+
+
+def test_export_writes_the_article(tmp_path, monkeypatch):
+    window = MainWindow(stills=lambda: True)
+    monkeypatch.setattr(main_window.QFileDialog, "getExistingDirectory", lambda *_args: str(tmp_path))
+    window.on_export()
+    (folder,) = tmp_path.iterdir()
+    assert article.changes(article.build(), folder) == [] and (folder / "index.html").is_file()
+    window.close()
 
 
 def test_publish_says_when_the_website_is_behind(tmp_path):

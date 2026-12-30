@@ -39,6 +39,12 @@ def verdict(found: tuple[float, bool] | None) -> str:
     return f"{found[0]:+.1f} %" if found[1] else "≈"
 
 
+def ran_on(first: Series, second: Series) -> list[tuple[str, str, str]]:
+    """What the two ran with: the name, and the value of each."""
+    return [(name, first.handheld.get(name, NONE), second.handheld.get(name, NONE)) for name in first.handheld
+            if name not in (SCREEN, UPDATE)]
+
+
 def page(first: Series, second: Series) -> str:
     from . import measures
     apart = differences(first, second)
@@ -50,11 +56,10 @@ def page(first: Series, second: Series) -> str:
                       for name, word in NUMBERS.items())
     values = "".join(line(name, [measures.text({name: value} if (value := series.value(name)) is not None else {}, name)
                                  for series in pair]) for name in VALUES)
-    names = [name for name in first.handheld if name not in (SCREEN, UPDATE)]
-    ran_on = "".join(line(name, [series.handheld.get(name, NONE) for series in pair]) for name in names)
+    handhelds = "".join(line(name, list(both)) for name, *both in ran_on(first, second))
     heads = "".join(f"<th>{when(series)}<br>{escape(series.label)}</th>" for series in pair)
     return (f'<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><title>{escape(first.game)}</title>'
             f"<style>{STYLE}</style></head><body><h1>{escape(first.game)}</h1><p>1920 x 1080, High. Each number is the "
             f"average of the runs that count, with the worst and the best run after it. ≈ means that the runs overlap, so the difference "
-            f"can be chance.</p><table><tr><th></th>{heads}<th>Difference</th></tr>{numbers}{values}{ran_on}</table>"
+            f"can be chance.</p><table><tr><th></th>{heads}<th>Difference</th></tr>{numbers}{values}{handhelds}</table>"
             f"<p>Made with {escape(APP_NAME)} of the Windows Portable Suite.</p></body></html>\n")

@@ -10,7 +10,7 @@ from datetime import datetime
 from pathlib import Path
 
 from PyQt6.QtCore import QStandardPaths, QTimer
-from PyQt6.QtWidgets import QHBoxLayout, QStackedWidget, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QApplication, QHBoxLayout, QStackedWidget, QVBoxLayout, QWidget
 
 from bc250_core import applog, glyphs, power
 from bc250_core.gamepad import Gamepad
@@ -18,10 +18,10 @@ from bc250_core.lists import Choices
 from bc250_core.platform import private, show_in_folder
 from bc250_core.portable import AMBER, DIM, DOT, Card, Legend, Pane, PortableHeader, PortableWindow, px, status_clock
 
-from . import APP_ID, APP_NAME, __version__, games, history, places, profiles, report, runner
+from . import APP_ID, APP_NAME, __version__, games, history, places, profiles, report, restarts, runner
 from .hand import HandAlert
 from .history import COUNTED, Series
-from .panes import GAMES_INFO, RESULTS_INFO, ComparePane, RunPane, detail, list_pane, number
+from .panes import GAMES_INFO, RESULTS_INFO, ComparePane, RunPane, detail, list_pane, number, picture
 
 STATUS_MS = 30_000                      # the header's battery and time
 CARDS_WIDTH, CARD_HEIGHT = 330, 100
@@ -88,6 +88,7 @@ class MainWindow(PortableWindow):
         self.bind("x", self.on_x)
         self.bind("y", self.refresh)
         self.back.connect(self.go_back)
+        self.restart = restarts.Reader(self)
         self.status_timer = QTimer(self)
         self.status_timer.setInterval(STATUS_MS)
         self.status_timer.timeout.connect(self.update_status)
@@ -97,13 +98,25 @@ class MainWindow(PortableWindow):
         self.start_gamepad()
         self.update_status()
         places.running().unlink(missing_ok=True)            # from an app that ended in the middle of a series
-        broken = history.stopped(places.runs(), history.load(places.runs()), self.machine.boot())
+        found = history.load(places.runs())
+        since = {series.id: history.saved_at(places.runs(), series) for series in found if series.busy}
+        broken = history.stopped(places.runs(), found, self.machine.boot())
         self.refresh()
         self.cards[self.games_pane].setFocus()
         self.show_pane(self.games_pane)
         self.status_timer.start()
         if broken:
-            self.games_pane.status.warn(f"{broken.game}: {broken.outcome.lower()} during a series. A on the game goes on with it.")
+            text = f"{broken.game}: {broken.outcome.lower()} during a series. A on the game goes on with it."
+            self.games_pane.status.warn(text)
+            if broken.outcome == history.RESTARTED:
+                self.restart.done.connect(lambda lines: self.restart_read(text, lines))
+                self.restart.start(places.runs(), broken, since[broken.id], self.threaded, self.machine.restart_events)
+
+    def restart_read(self, text: str, lines: list[str]) -> None:
+        """What Windows logged about the restart, behind the Info of Games, unless something newer is there."""
+        applog.result(f"The handheld restarted during a series. {lines[-1]}")
+        if self.games_pane.status.text() == text:
+            self.games_pane.status.warn("\n".join([text, "", "What Windows logged:", *lines]))
 
     def update_status(self) -> None:
         self.header.set_status([*status_clock(), power.text(self.battery())])   # the battery last (owner, 30-10-2026)
@@ -304,7 +317,7 @@ class MainWindow(PortableWindow):
             else:
                 self.ask_delete(series)
         box.chosen.connect(act)
-        self.show_popup(series.game, detail(series), self.focusWidget(), box, [("A", "Choose")])
+        self.show_popup(series.game, detail(series, restarts.read(places.runs(), series)), self.focusWidget(), box, [("A", "Choose")])
 
     def ask_delete(self, series: Series) -> None:
         box = Choices([("yes", "Delete", glyphs.delete)])
@@ -323,16 +336,35 @@ class MainWindow(PortableWindow):
         self.show_popup("Delete?", f"{series.game}, {report.when(series)}, {series.label}. Its runs and readings go too.",
                         self.focusWidget(), box, [("A", "Delete")])
 
-    def save_report(self) -> None:
-        found = self.pair()
-        if found is None:
+    def ask_share(self) -> None:
+        """X on Compare: the comparison as a picture, on the clipboard or as a web page."""
+        if self.pair() is None:
             return
+        box = Choices([("picture", "Picture", glyphs.picture), ("copy", "Copy", glyphs.layers), ("page", "Web page", glyphs.log)])
+
+        def act(key: str) -> None:
+            self.popup.dismiss()
+            if (found := self.pair()) is None:
+                return
+            if key == "copy":
+                QApplication.clipboard().setPixmap(picture(found))
+                self.compare_pane.status.done("The picture is on the clipboard. Paste it where you want it.")
+            else:
+                self.save(found, ".png" if key == "picture" else ".html")
+        box.chosen.connect(act)
+        self.show_popup("Share", "", self.focusWidget(), box, [("A", "Choose")])
+
+    def save(self, found: tuple[Series, Series], kind: str) -> None:
+        """The comparison on the Desktop, and Explorer with it."""
         desktop = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DesktopLocation))
-        target = desktop / f"Benchmark-{datetime.now():%Y%m%d-%H%M%S}.html"
+        target = desktop / f"Benchmark-{datetime.now():%Y%m%d-%H%M%S}{kind}"
         try:
-            target.write_text(report.page(*found), encoding="utf-8")
+            if kind == ".html":
+                target.write_text(report.page(*found), encoding="utf-8")
+            elif not picture(found).save(str(target), "PNG"):
+                raise OSError(f"{target} could not be written")
         except OSError as error:
-            self.compare_pane.status.problem(f"The page was not saved: {private(str(error))}")
+            self.compare_pane.status.problem(f"The comparison was not saved: {private(str(error))}")
             return
         applog.result("The comparison is on the Desktop.")
         self.compare_pane.status.done(f"{target.name} is on the Desktop.", target.name)
@@ -356,7 +388,7 @@ class MainWindow(PortableWindow):
 
     def on_x(self) -> None:
         if self.panes.currentWidget() is self.compare_pane:
-            self.save_report()
+            self.ask_share()
         elif self.panes.currentWidget() is self.results_pane and (key := self.results_pane.list.focused()):
             self.pick(key)
 
@@ -372,7 +404,7 @@ class MainWindow(PortableWindow):
         elif pane is self.results_pane:
             items = [("A", "Open"), *([("X", "Compare")] if inside else [])]
         elif self.pair():
-            items = [("X", "Save")]
+            items = [("X", "Share")]
         self.legend.set_items([*items, ("Y", "Refresh"), *self.common_items()])
 
     def closeEvent(self, event) -> None:  # noqa: N802 (Qt override)

@@ -5,8 +5,8 @@
 # USB HD Cam
 
 USB HD Cam makes the **PS5 HD Camera** (CFI-ZEY1) a webcam on Windows. You can then use it in OBS, a browser,
-Discord or any other app. The app itself shows the picture full screen, with screenshots, recordings, zoom and black
-and white. The camera has no microphone.
+Discord or any other app. The app itself shows the picture full screen, with screenshots, recordings, zoom, black and
+white and the camera's own picture settings. The camera has no microphone.
 
 The camera has no memory of its own. Each time you plug it in, it needs its firmware, the software that runs in the
 camera. A PlayStation sends it that firmware, and on Windows this app does. Windows then sees an ordinary webcam,
@@ -103,9 +103,32 @@ A recording is an MP4 (H.264) at the size of the mode, with at most 30 frames a 
 writes it. You cannot change the mode while it records, so stop it first. **⧉** (View) asks for a second press
 during a recording. It then stops the recording and keeps the file.
 
-When the camera stops sending, the screen shows an exclamation mark and stays open. Choose another mode with **LB** or **RB**.
+When the camera sends nothing for 4 seconds, the screen shows an exclamation mark and stays open. A picture that stood still
+is gone then too. **LB** or **RB** starts the picture again in another mode.
 
 Other apps can show the camera while the picture runs. They get the camera's own picture, in color and not zoomed.
+
+### Picture settings
+
+**X Settings** on the Picture card shows the live picture with the camera's own settings under it. You see each change at
+once. **Left** and **right** on the d-pad choose a setting, and **up** and **down** change it. By touch, tap the **−** or
+the **+**.
+
+| Symbol | Setting | What it does |
+|---|---|---|
+| Sun | Brightness | Makes the whole picture lighter or darker |
+| Half disc | Contrast | The difference between light and dark |
+| Bars | Gain | Strengthens a dark picture. More gain gives more noise. |
+| Thermometer | White balance | A lower number makes the picture bluer, and a higher number warmer |
+| Wave | Against flicker | The frequency of the mains: 50 Hz in Europe, 60 Hz in North America |
+
+- **A Default** goes back to the camera's own value for this setting.
+- **Y All default** does that for every setting.
+- **LB**, **RB**, **LT** and **RT** work as in the full screen.
+- **B Back** closes the settings and the picture.
+
+The camera says itself which settings it has, and how far they go. One that it does not have is dim. The settings count for
+every app that shows the camera. The camera forgets them when you unplug it, so the app keeps yours and sets them again.
 
 ## Keeping the picture bright
 

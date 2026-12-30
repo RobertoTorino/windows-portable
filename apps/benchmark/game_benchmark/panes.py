@@ -4,18 +4,20 @@ Info."""
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from PyQt6.QtCore import QRectF, Qt
-from PyQt6.QtGui import QColor, QFont, QPainter
+from PyQt6.QtGui import QColor, QFont, QPainter, QPixmap
 from PyQt6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QWidget
 
 from bc250_core import glyphs
 from bc250_core.lists import ListPane
 from bc250_core.portable import AMBER, BODY, DIM, DOT, TEXT, InfoPill, Pane, PaneStatus, Symbol, Words, font, px, text_label
 
-from . import measures
-from .handheld import NONE, SCREEN, UPDATE
+from . import APP_NAME, measures
+from .handheld import MODE, NONE, POWER, SCREEN, UPDATE
 from .history import CLOSED, DONE, HUNG, NUMBERS, REFUSED, RUNNING, WAITING, Run, Series, differences
-from .report import verdict, when
+from .report import ran_on, verdict, when
 
 GAMES_INFO = (
     "The games that Benchmark can run by itself. A starts a series, which is the game's own benchmark, six times in a row. The first "
@@ -38,7 +40,8 @@ RUN_INFO = (
     "seconds, a run did not start by itself, and this page says what to press in the game. The sound stops when you press a button.")
 RESULTS_INFO = (
     "Every series, the newest first, with the average of its runs that count, the mode and the power.\n\n"
-    "X chooses a series for Compare, and lets it go again. A shows all of it, and can delete it.")
+    "X chooses a series for Compare, and lets it go again. A shows all of it, and can delete it. When the handheld restarted "
+    "during a series, A also shows what Windows logged about that.")
 COMPARE_INFO = (
     "Two series beside each other. Choose them on Results with X. Without a choice, these are the two newest ones of the same "
     "game.\n\n"
@@ -46,7 +49,10 @@ COMPARE_INFO = (
     "• The percentage is how much the second one differs from the first. ≈ means that the runs of the two overlap, so the "
     "difference can be chance.\n"
     "• FPS per watt says how much you get out of the battery. A mode with fewer frames can still be the better one.\n\n"
-    "X saves the comparison on your Desktop, as a web page to keep or to share.")
+    "X keeps or shares the comparison:\n"
+    "• Picture: on your Desktop. Explorer opens with it, and can share it.\n"
+    "• Copy: the picture on the clipboard, to paste it in a chat.\n"
+    "• Web page: on your Desktop, with more numbers.")
 
 STATES = {WAITING: (glyphs.warn, DOT), RUNNING: (glyphs.play, AMBER), DONE: (glyphs.check, AMBER), REFUSED: (glyphs.close, DOT),
           CLOSED: (glyphs.close, DOT), HUNG: (glyphs.close, DOT)}
@@ -203,8 +209,34 @@ class ComparePane(Pane):
         self.bars.show_pair(pair)
 
 
-def detail(series: Series) -> str:
-    """All of a series, for its box: the frame rates, what the handheld did, and what it ran with."""
+WIDE = 1000                              # of the picture, on the grid of 1280 x 720
+
+
+def picture(pair: tuple[Series, Series]) -> QPixmap:
+    """The comparison as a picture that says by itself what it is: the pane without its buttons, and what the two ran on. It
+    has no name of you."""
+    pane = ComparePane()
+    pane.info.hide()
+    pane.status.hide()
+    pane.setFixedWidth(px(WIDE))
+    pane.show_pair(pair)
+    pane.bars.setFixedHeight(px(Bars.ROW * len(pane.bars.names)))
+    facts = [f"{name} {first}" if first == second else f"{name} {first} and {second}" for name, first, second in ran_on(*pair)
+             if name not in (MODE, POWER)]
+    for text in ("   ".join(facts), f"1920 x 1080, High. {APP_NAME} of the Windows Portable Suite"):
+        pane.column.addWidget(text_label(text, BODY, color=DIM, wrap=True))
+    pane.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen)
+    pane.show()                                         # laid out as a window, and never seen
+    pane.setFixedHeight(max(pane.sizeHint().height(), pane.heightForWidth(px(WIDE))))
+    made = pane.grab()
+    pane.close()
+    pane.deleteLater()
+    return made
+
+
+def detail(series: Series, restarts: Sequence[str] = ()) -> str:
+    """All of a series, for its box: the frame rates, what the handheld did, and what it ran with. *restarts*: what Windows
+    logged when the handheld restarted during it."""
     def values(*names: str) -> str:
         return ", ".join(measures.text({name: value}, name) for name in names if (value := series.value(name)) is not None)
     lines = [f"{NUMBERS[name]}: {number(series.average(name), 2 if name == 'per_watt' else 1)}" for name in NUMBERS
@@ -212,7 +244,8 @@ def detail(series: Series) -> str:
     lines += [f"{name}: {found}" for name, found in (("GPU", values("GPU load", "GPU temp")), ("CPU", values("CPU load", "CPU temp")),
                                                      ("Chip power", values("Chip power")), ("RAM", values("RAM"))) if found]
     return "\n".join([f"{when(series)}   {len(series.counted)} of {series.whole} runs count. {series.outcome}".rstrip(), "", *lines, "",
-                      *(f"{name}: {value}" for name, value in series.handheld.items() if name not in (SCREEN, UPDATE))])
+                      *(f"{name}: {value}" for name, value in series.handheld.items() if name not in (SCREEN, UPDATE)),
+                      *(["", "The restart:", *restarts] if restarts else [])])
 
 
 def list_pane(title: str, info: str, blank: glyphs.Glyph) -> ListPane:

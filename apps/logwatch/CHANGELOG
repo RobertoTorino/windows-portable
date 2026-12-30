@@ -1,3 +1,13 @@
+Changelog: 30-12-2026 21:47:19
+
+Added. The recorder sees what happens to the windows: which program comes to the front, is minimized, opens a message, does not
+answer or ends, and with which code. The title of a window is not recorded, only the words of a message.
+Added. A change of the screen, the sound output, a controller, a USB device or a Bluetooth device is recorded, with its name.
+Added. The log of 3DMark is read, with the reason when a test fails. Of Shadow and Rise of the Tomb Raider, Far Cry 6, Steam, GOG
+Galaxy, Ubisoft Connect, the Epic Games Launcher and an installer the last lines are kept when they fail.
+Added. The errors of PowerShell are recorded, without the command that was run.
+Added. The Emulators log is called Games, as more than emulators is in it. The lines from before stay in it.
+
 Changelog: 30-12-2026 21:01:56
 
 Release 0.2.0.

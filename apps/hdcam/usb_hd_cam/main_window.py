@@ -4,7 +4,8 @@ the controller's buttons at the bottom. A on the Camera card does the camera's n
 driver, once per USB port, with Windows' administrator prompt), Load the firmware, look again. The Picture card shows
 the camera's picture full screen (A starts it, B stops it; LB and RB change the mode before and while it runs), with
 the legend at the bottom: A a screenshot, X a recording, Y black and white, LT and RT zoom, the d-pad (or a finger)
-moves the zoomed picture (record.py saves them). The Firmware card gets
+moves the zoomed picture (record.py saves them). X on the Picture card shows the picture with its settings under it
+(controls.py, panes.SettingsRow): the d-pad chooses and changes them. The Firmware card gets
 the pinned file (A) or takes one of yours (X, in core's browser); the Bandwidth card picks what the firmware asks of
 the USB controller. Nothing runs before A asks for it (owner, 28-10-2026). Slow steps run off the window's thread.
 
@@ -14,6 +15,7 @@ second press then, since the picture goes dark when the app closes."""
 
 from __future__ import annotations
 
+import json
 import threading
 from collections.abc import Callable
 from pathlib import Path
@@ -27,7 +29,7 @@ from bc250_core.gamepad import Gamepad
 from bc250_core.platform import private, show_in_folder
 from bc250_core.portable import VIEW, Card, Legend, PortableHeader, PortableWindow, px, status_clock
 
-from . import APP_ID, APP_NAME, __version__, camera, driver, firmware, loader, modes, picture, preview, record, winusb
+from . import APP_ID, APP_NAME, __version__, camera, controls, driver, firmware, loader, modes, picture, preview, record, winusb
 from .camera import Camera
 from .modes import Mode
 from .panes import FullPicture, InfoPane, ListPane, PicturePane
@@ -39,6 +41,7 @@ KEPT = ("The picture stays right while USB HD Cam is open. Leave it open in the 
 CARDS_WIDTH = 520
 BANDWIDTH_KEY = "bandwidth"     # the setting: loader.BANDWIDTHS
 MODE_KEY = "mode"               # the setting: the Picture card's mode (Mode.key)
+CONTROLS_KEY = "picture_settings"       # the setting: JSON, controls.IDS key to the user's value, or "auto"
 GRAY_KEY = "black_and_white"    # the setting: the full-screen picture in black and white
 BROWSED = "firmware"            # the browser's folder kept for next time (browse.remember)
 BANDWIDTH_NAMES = {
@@ -67,7 +70,8 @@ PICTURE_INFO = (
     "comes back here.\n\n"
     "LB and RB choose the mode before or the next one, here and full screen. First come the modes with one "
     "camera's picture, from the largest. Then come both cameras side by side, as the camera sends them for depth. "
-    "Only the modes that give a picture are listed. Other apps can show the camera meanwhile.")
+    "Only the modes that give a picture are listed. Other apps can show the camera meanwhile.\n\n"
+    "The X button opens the picture with its settings, such as the brightness, the contrast and the white balance.")
 FULL_INFO = (
     "• A saves a screenshot.\n"
     "• X starts a recording and stops it.\n"
@@ -78,6 +82,20 @@ FULL_INFO = (
     "Screenshots and recordings are what the screen shows, zoom and black and white included. Screenshots go to "
     "your Pictures folder. Recordings go to your Videos folder, as MP4 with at most 30 frames a second. Each has a "
     "USB HD Cam folder there. Other apps get the camera's own color picture throughout.")
+SETTINGS_INFO = (
+    "The camera's own picture settings, from left to right:\n"
+    "• Sun: the brightness.\n"
+    "• Half disc: the contrast.\n"
+    "• Bars: the gain, how much the camera strengthens a dark picture. More gain gives more noise.\n"
+    "• Thermometer: the white balance. A lower number makes the picture bluer, a higher number warmer.\n"
+    "• Wave: against the flicker of lamps. Choose 50 Hz in Europe and 60 Hz in North America.\n\n"
+    "Left and right on the d-pad choose a setting. Up and down change it. By touch, tap the − or the +.\n\n"
+    "• A gives the setting its own value back.\n"
+    "• Y does that for all of them.\n"
+    "• LB and RB change the mode, and LT and RT zoom.\n"
+    "• B closes the settings and the picture.\n\n"
+    "The camera forgets the settings when you unplug it. The app keeps yours and sets them again. Every app that shows the "
+    "camera gets the picture with these settings. A dim setting is one that the camera does not have.")
 FIRMWARE_INFO = (
     "The camera's firmware is Sony's, so the suite does not ship it. The A button downloads the file the app "
     f"knows, 21.01-03.20.00.04 from {firmware.PINNED.source}. The app uses it only when its SHA-256 is the expected "
@@ -133,6 +151,7 @@ class MainWindow(PortableWindow):
                  open_device: Callable[[str], object] = winusb.Device,
                  download: Callable[[], Path] = firmware.download,
                  keep: Callable[[str], object] = picture.keep,
+                 adjust: Callable[..., controls.Answer] = controls.apply,
                  live: preview.Preview | None = None,
                  camera_modes: Callable[[], list[Mode]] = preview.camera_modes,
                  home: Path | None = None, settings: QSettings | None = None,
@@ -145,7 +164,9 @@ class MainWindow(PortableWindow):
         self.log_path = log_path
         self.battery = battery
         self.find, self.allow, self.load, self.open_device, self.download = find, allow, load, open_device, download
-        self.keep = keep
+        self.keep, self.adjust = keep, adjust
+        self.controls: dict[str, controls.Control] = {}  # the picture settings the camera has, as they show
+        self.wanted: dict[str, int | str] = {}          # what the camera still has to get
         self.live = live or preview.Preview(parent=self)
         self.camera_modes = camera_modes
         self.modes: list[Mode] = []                     # what the Picture card offers, read when it is chosen
@@ -229,6 +250,11 @@ class MainWindow(PortableWindow):
         self.live.failed.connect(self.picture_failed)
         self.full.view.dragged.connect(lambda dx, dy: self.pan(-dx, -dy))   # the picture follows the finger
         self.full.view.wheeled.connect(self.zoom)
+        self.full.settings.changed.connect(self.change_setting)
+        self.full.settings.chosen.connect(self.show_look)
+        self.controls_worker = _Worker()
+        self.controls_worker.done.connect(self.controls_done)
+        self.controls_worker.failed.connect(self.controls_failed)
         self.shot_worker = _Worker()
         self.shot_worker.done.connect(self.shot_done)
         self.shot_worker.failed.connect(lambda text: self.say(text, "problem"))
@@ -292,6 +318,10 @@ class MainWindow(PortableWindow):
         if self.close_asked:
             self.legend.set_items([(VIEW, "Press again to exit")])
             return
+        if self.tuning:
+            self.legend.set_items([("A", "Default"), ("Y", "All default"), ("LB", "Mode −"), ("RB", "Mode +"), ("LT", "Zoom −"),
+                                   ("RT", "Zoom +"), *self.common_items(back=True)])
+            return
         if self.full_screen:
             # Signs and short words, so ten entries fit the Ally's screen: Gray is black and white, and the
             # recording's time under the picture says what X stops
@@ -308,7 +338,7 @@ class MainWindow(PortableWindow):
         elif pane is self.browse_pane:
             items = [("A", "Open")]
         elif pane is self.picture_pane:
-            items = [("A", "Start"), ("LB", "Mode before"), ("RB", "Next mode")]
+            items = [("A", "Start"), ("X", "Settings"), ("LB", "Mode before"), ("RB", "Next mode")]
         else:
             items = [("A", "Pick")]
         self.legend.set_items([*items, *self.common_items(back=True if pane is self.browse_pane else None)])
@@ -316,6 +346,9 @@ class MainWindow(PortableWindow):
     def a_action(self) -> None:
         """A beside a card (a tap on the legend's A, A in a pane): the pane's action, as A on its card; full screen a
         screenshot."""
+        if self.tuning:
+            self.default_settings([self.full.settings.key])
+            return
         if self.full_screen:
             self.screenshot()
             return
@@ -332,13 +365,19 @@ class MainWindow(PortableWindow):
             self.focus_list(self.browse_pane)
 
     def x_action(self) -> None:
+        if self.tuning:
+            return
         if self.full_screen:
             self.toggle_recording()
+        elif self.panes.currentWidget() is self.picture_pane:
+            self.open_settings()
         elif self.panes.currentWidget() is self.firmware_pane:
             self.show_browser()
 
     def y_action(self) -> None:
-        if self.full_screen:
+        if self.tuning:
+            self.default_settings(list(self.controls))
+        elif self.full_screen:
             self.toggle_gray()
 
     def on_back(self) -> None:
@@ -412,6 +451,8 @@ class MainWindow(PortableWindow):
             self.camera_pane.status.done(" ".join(part for part in (self.carry, KEPT) if part))
             self.carry = ""
             self.log.info("The picture: Auto Exposure set, the webcam kept open.")
+            if own := controls.kept(str(self.settings.value(CONTROLS_KEY, ""))):
+                self.send_settings(own)
         elif step == "load":
             outcome: loader.Outcome = result
             self.camera = outcome.camera or self.camera
@@ -460,6 +501,8 @@ class MainWindow(PortableWindow):
             except OSError:
                 pass
             self.kept = None
+        self.wanted.clear()
+        self.show_settings({})
 
     def state_text(self) -> str:
         found = self.camera
@@ -603,6 +646,11 @@ class MainWindow(PortableWindow):
     def full_screen(self) -> bool:
         return self.pages.currentWidget() is self.full
 
+    @property
+    def tuning(self) -> bool:
+        """The picture settings are open, under the picture."""
+        return self.full_screen and not self.full.settings.isHidden()
+
     def enter_full(self) -> None:
         """The picture in the whole window above the legend, edge to edge; the focus on it, so no card takes it (a
         card with the focus would stop the picture)."""
@@ -620,6 +668,8 @@ class MainWindow(PortableWindow):
         if self.recording.running:
             self.stop_recording()
         status = self.full.status.status
+        self.full.settings.hide()
+        self.full.info.title, self.full.info.info = "Picture", FULL_INFO
         if self.full_screen:
             self.pages.setCurrentWidget(self.main_page)
             self.page.setContentsMargins(*self.margins())
@@ -644,7 +694,8 @@ class MainWindow(PortableWindow):
     def show_look(self) -> None:
         """Under the picture: the recording's time while it records, the mode and the look."""
         chosen = self.mode()
-        self.full.summary.setText("  |  ".join(part for part in (chosen.label if chosen else "", self.look.label)
+        setting = self.controls.get(self.full.settings.key) if self.tuning else None
+        self.full.summary.setText("  |  ".join(part for part in (controls.NAMES[setting.key] if setting else "", chosen.label if chosen else "", self.look.label)
                                               if part))
         seconds = self.recording.seconds()
         self.full.recording.setText(f"● {seconds // 60}:{seconds % 60:02d}")
@@ -654,6 +705,12 @@ class MainWindow(PortableWindow):
         """Full screen, the d-pad and the left stick move the zoomed picture; elsewhere they move the focus."""
         if not self.full_screen or self.popup is not None:
             return super().move_focus(direction)
+        if self.tuning:
+            if direction in ("left", "right"):
+                self.full.settings.step(-1 if direction == "left" else 1)
+            else:
+                self.change_setting(self.full.settings.key, 1 if direction == "up" else -1)
+            return self.focusWidget()
         dx, dy = {"left": (-1, 0), "right": (1, 0), "up": (0, -1), "down": (0, 1)}[direction]
         self.pan(dx * preview.PAN_STEP, dy * preview.PAN_STEP)
         return self.focusWidget()
@@ -676,6 +733,88 @@ class MainWindow(PortableWindow):
         self.say("")
         self.draw_picture()
         self.show_look()
+
+    # The picture settings, under the picture
+
+    def open_settings(self) -> None:
+        """X on the Picture card: the picture, with the camera's settings under it."""
+        if self.camera is not None and self.camera.state == camera.READY_STATE and self.kept is None:
+            self.say("The camera's settings are not there yet. The A button on the Camera card sets its picture first.", "problem")
+            return
+        self.start_picture()
+        if not self.full_screen:
+            return                                      # start_picture() said why
+        self.full.info.title, self.full.info.info = "Picture settings", SETTINGS_INFO
+        self.full.settings.show()
+        self.send_settings({})                          # another app may have changed them
+        self.show_look()
+        self.update_legend()
+
+    def send_settings(self, wanted: dict[str, int | str]) -> None:
+        """The *wanted* values to the camera, off the window's thread, one job at a time. It reads all of them back."""
+        self.wanted.update(wanted)
+        if self.kept is None or self.controls_worker.busy:
+            return                                      # controls_done() sends what came meanwhile
+        kept, sent = self.kept, dict(self.wanted)
+        self.wanted.clear()
+        self.controls_worker.start(lambda: (kept, self.adjust(kept, sent)))
+
+    def controls_done(self, result) -> None:
+        kept, answer = result
+        if kept is not self.kept:                       # the camera left meanwhile, and another may be there now
+            if self.kept is not None:
+                self.send_settings(controls.kept(str(self.settings.value(CONTROLS_KEY, ""))))
+            return
+        if answer.refused:
+            self.keep_settings({key: None for key in answer.refused})
+            names = ", ".join(controls.NAMES[key] for key in answer.refused)
+            self.say(f"The camera did not take this setting: {names}.")
+            self.log.warning(f"The camera did not take: {names}.")
+        if self.wanted:                                 # pressed again meanwhile: the window shows that value already
+            self.send_settings({})
+            return
+        self.show_settings({control.key: control for control in answer.controls})
+        if self.tuning and not answer.controls:
+            self.say("The camera reports no settings of its picture.")
+
+    def controls_failed(self, error: str) -> None:
+        self.say(f"The picture settings could not be changed: {error}")
+        self.log.error(f"The picture settings failed: {error}")
+
+    def show_settings(self, found: dict[str, controls.Control]) -> None:
+        self.controls = found
+        self.full.settings.show_controls(found)
+        self.show_look()
+
+    def keep_settings(self, changed: dict[str, int | str | None]) -> None:
+        """*changed* into the app's settings; None takes one out."""
+        own = {**controls.kept(str(self.settings.value(CONTROLS_KEY, ""))), **changed}
+        self.settings.setValue(CONTROLS_KEY, json.dumps({key: value for key, value in own.items() if value is not None}))
+
+    def change_setting(self, key: str, direction: int) -> None:
+        """One step lower (-1) or higher (1). It shows at once, and the camera gets it."""
+        control = self.controls.get(key)
+        if control is None:
+            return
+        value = control.moved(direction)
+        if value == control.value and not control.automatic:
+            return                                      # at the end of its range
+        self.keep_settings({key: value})
+        self._change({key: value})
+
+    def default_settings(self, keys: list[str]) -> None:
+        """The camera's own values again. They are not kept: the camera has them itself after a replug."""
+        self.keep_settings({key: None for key in keys})
+        self._change({key: self.controls[key].original for key in keys
+                      if key in self.controls and self.controls[key].original is not None})
+
+    def _change(self, wanted: dict[str, int | str]) -> None:
+        if not wanted:
+            return
+        self.say("")
+        self.show_settings({key: control.at(wanted[key]) if key in wanted else control for key, control in self.controls.items()})
+        self.log.info("Picture settings: " + ", ".join(f"{controls.NAMES[key]} {self.controls[key].shown}" for key in wanted) + ".")
+        self.send_settings(wanted)
 
     def toggle_gray(self) -> None:
         """Y: black and white or color, kept for next time."""

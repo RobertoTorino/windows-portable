@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Logwatch: keeps the logs of Windows, the apps and the emulators, and finds what went wrong. bc250-windows' Logwatch
+"""Logwatch: keeps the logs of Windows, the apps and the games, and finds what went wrong. bc250-windows' Logwatch
 made for a handheld: the recorder runs as the user, without an administrator, and reads as little as it can."""
 
 APP_NAME = "Logwatch"

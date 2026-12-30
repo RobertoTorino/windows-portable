@@ -5,7 +5,8 @@ standard library only, without Qt, and step() has no clock of its own, so the te
 The state is written with every new line and once a minute: how far each source was read, and that the recorder was alive.
 A handheld runs on a battery, so nothing is read more often than it has to be.
 
-While Benchmark runs a series, only Windows' events are read: a series measures the handheld, not the recorder."""
+While Benchmark runs a series, only Windows' events, the windows and the programs that fail are looked at: a series
+measures the handheld, not the recorder."""
 
 from __future__ import annotations
 
@@ -20,7 +21,8 @@ from .records import CRITICAL, INFO, RECORDER, SOURCES, WARNING, Record, own
 from .store import Store
 
 # Seconds between two looks at a source
-EVERY = {"system": 5, "apps": 5, "games": 10, "network": 15, "reports": 300, "counters": 5}
+EVERY = {"system": 5, "apps": 5, "games": 10, "network": 15, "reports": 300, "counters": 5, "windows": 5, "logs": 30}
+IN_SERIES = ("system", "reports", "windows", "logs")
 ALIVE = 60                              # s between two times the state is written without a new line
 TIDY = 3600
 SERIES = Path("windows-portable-benchmark", "running")  # Benchmark's file while a series runs
@@ -93,11 +95,13 @@ class Recorder:
         chosen = self.options.sources
         found = [key for key in ("system", "apps", "games") if key in chosen]
         if "system" in chosen:
-            found.append("reports")
+            found += ["reports", "windows"]
+        if "games" in chosen:
+            found.append("logs")
         if self.options.full:
             found += [key for key in ("counters", "network") if key in chosen]
         if self.series:
-            found = [key for key in found if key in ("system", "reports")]
+            found = [key for key in found if key in IN_SERIES]
         return [key for key in found if key in self.makers]
 
     def in_series(self, now: float) -> bool:
@@ -115,7 +119,7 @@ class Recorder:
             self.due["series"] = now + 5
             if self.in_series(now) != self.series:
                 self.series = not self.series
-                lines.append(self.say(now, "A benchmark series runs. Only Windows' events are recorded."
+                lines.append(self.say(now, "A benchmark series runs. Only Windows and what fails are recorded."
                                       if self.series else "The benchmark series is over. Everything is recorded again."))
         wanted = self._wanted()
         for key in list(self.open):
@@ -135,6 +139,8 @@ class Recorder:
                     failed = error
             else:
                 lines += self._read(key, now)
+        if lines and "logs" in self.open:
+            lines += self._read("logs", now, lines)
         self._add(lines, now)
         if failed:
             raise failed
@@ -149,10 +155,11 @@ class Recorder:
                 self._add([self.say(now, f"Deleted {len(gone)} old days, the last one {gone[-1]}.")], now)
         return max(0.05, min([self.due.get(key, now) for key in wanted] + [now + 5]) - now)
 
-    def _read(self, key: str, now: float) -> list[Record]:
-        """A source that fails says so once, and the others go on."""
+    def _read(self, key: str, now: float, told: list[Record] | None = None) -> list[Record]:
+        """A source that fails says so once, and the others go on. *told*: what the others gave, for the source of the
+        programs' own logs (programs.LastLines)."""
         try:
-            found = self.open[key].poll(now)
+            found = self.open[key].poll(now) if told is None else self.open[key].told(told, now)
             self.memory.pop(f"failed {key}", None)
             return found
         except Exception as error:  # noqa: BLE001 (one source must never end the recording)

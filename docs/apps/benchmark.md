@@ -58,6 +58,12 @@ there. The steps are in Benchmark's own window. Any button stops the sound.
 triangle on **Games** then, and **A** goes on with the runs that are left. The same goes for a game that hung, or a handheld
 that restarted.
 
+### When the handheld restarted
+
+The next time you open Benchmark, it asks Windows what happened around the restart. That can be a blue screen, the power
+button, an empty battery or the graphics driver. It can also be a program that restarted the handheld, such as Windows
+Update. The answer is behind **Info** of the Games card. It is also in the box of the series on **Results**, and in a file beside the series.
+
 ## The window
 
 Four cards are on the left: **Games**, **Run**, **Results** and **Compare**. The pane of the focused card is beside them. The
@@ -83,8 +89,15 @@ shows the two newest series of the same game.
 The numbers are the averages of the runs that count. A series of version 0.1.0 has four of them, and stays as it is.
 
 The percentage is how much the second series differs from the first. It shows only when every run of one is faster than every
-run of the other. If not, you see ≈, and the difference can be chance. **X** saves the comparison as a web page on your
-Desktop.
+run of the other. If not, you see ≈, and the difference can be chance.
+
+**X** shares the comparison. **A** chooses how:
+
+- **Picture** saves it as a PNG on your Desktop. Explorer opens with the file selected, and can share it.
+- **Copy** puts that picture on the clipboard, to paste it in a chat.
+- **Web page** saves a page with more numbers on your Desktop.
+
+The picture and the page have the name of the handheld's model, its driver and its BIOS. Your own name is not in them.
 
 Change one thing at a time. A series on Turbo with a new driver says nothing about the driver when the other one was on
 Silent.
@@ -123,6 +136,6 @@ It then gets a Start-menu entry and a Desktop shortcut. Afterward the installer 
 |---|---|
 | `%LOCALAPPDATA%\windows-portable-suite\windows-portable-benchmark\app\` | The program, `Benchmark.exe` |
 | `%LOCALAPPDATA%\windows-portable-suite\windows-portable-benchmark\windows-portable-benchmark.log` | The log |
-| `%LOCALAPPDATA%\windows-portable-suite\windows-portable-benchmark\runs\` | The series, with the frame times and the readings of their runs, and `steps.log` with every key it pressed |
-| `Desktop\Benchmark-<date>.html` | A comparison that you saved. The app never removes it. |
+| `%LOCALAPPDATA%\windows-portable-suite\windows-portable-benchmark\runs\` | The series, with the frame times and the readings of their runs, `steps.log` with every key it pressed, and a `-restart-` file for each restart |
+| `Desktop\Benchmark-<date>.png`, `.html` | A comparison that you saved. The app never removes it. |
 | `%APPDATA%\windows-portable-suite\windows-portable-benchmark.ini` | The settings |

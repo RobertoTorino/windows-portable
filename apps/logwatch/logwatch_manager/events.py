@@ -2,8 +2,9 @@
 """Windows' own events (wevtapi), as they come: a subscription to every log an administrator or an operator reads, asked
 every few seconds, which costs nothing while there is none. At a start it goes on from the last event the recorder had.
 
-Left out: Security, and the logs of PowerShell, since they can hold a whole script with a key in it. A few dozen logs only
-an administrator may read, such as those of Hyper-V: Windows leaves those out by itself (TOLERATE)."""
+Left out: Security, and what PowerShell runs, since that can be a whole script with a key in it. Of PowerShell only the
+errors are read, without the command. A few dozen logs only an administrator may read, such as those of Hyper-V: Windows
+leaves those out by itself (TOLERATE)."""
 
 from __future__ import annotations
 
@@ -19,6 +20,8 @@ from . import findings
 from .records import CRITICAL, ERROR, INFO, LONGEST, WARNING, Record
 
 LEFT_OUT = re.compile(r"^Security$|PowerShell", re.IGNORECASE)
+SHELL, SHELL_ERROR = "Microsoft-Windows-PowerShell/Operational", 4100       # of this log only the errors
+_SCRIPT = re.compile(r"= (\S.*\.ps1)\s*$", re.MULTILINE | re.IGNORECASE)
 CLASSIC = ("System", "Application", "Setup")
 CHANNELS = r"SOFTWARE\Microsoft\Windows\CurrentVersion\WINEVT\Channels"
 AT_ONCE = 200                           # logs in one subscription: Windows takes 256 at most
@@ -54,12 +57,26 @@ def parse(xml: str, message: str = "") -> tuple[Record, tuple[str, int]] | None:
         for place, value in enumerate(part.iter() if part is not None else ()):
             if len(value) == 0 and value is not part:
                 data[value.get("Name") or str(place - 1)] = (value.text or "").strip()
+    if channel == SHELL:
+        if number != SHELL_ERROR:
+            return None
+        level, message = shell_error(data, level)
     found = findings.of_event(provider, number, data)
     text = " ".join((message or ", ".join(v for v in data.values() if v)).split())
     short = provider.removeprefix("Microsoft-Windows-")
     name = found.name if found else short
     return (Record(time, found.level if found else LEVELS.get(level, INFO), "system", name,
                    f"{short} {number}: {text}"[:LONGEST], found.text if found else ""), (channel, row))
+
+
+def shell_error(data: dict[str, str], level: int) -> tuple[int, str]:
+    """An error of PowerShell: the error itself, and the script it was in. The rest of the event has the whole command, which
+    can have a key in it. An error without a second line, its number, is PowerShell's own and harmless."""
+    lines = [line for line in data.get("Payload", "").splitlines() if line.strip()]
+    script = _SCRIPT.search(data.get("ContextInfo", ""))
+    for place in {0, len(lines) - 1} if lines else ():
+        lines[place] = lines[place].partition(" = ")[2] or lines[place]     # without its label, in Windows' language
+    return level if len(lines) > 1 else 0, " ".join([*lines, *([f"In {script[1]}"] if script else [])]) or "An error"
 
 
 def channels() -> list[str]:
@@ -74,7 +91,7 @@ def channels() -> list[str]:
                     on, kind = winreg.QueryValueEx(key, "Enabled")[0], winreg.QueryValueEx(key, "Type")[0]
             except OSError:
                 continue
-            if on and kind in (0, 1) and name not in found and not LEFT_OUT.search(name):
+            if on and kind in (0, 1) and name not in found and (name == SHELL or not LEFT_OUT.search(name)):
                 found.append(name)
     return found
 
@@ -84,8 +101,11 @@ def query(names: list[str], since: float, full: bool) -> str:
     from xml.sax.saxutils import escape, quoteattr
     moment = datetime.fromtimestamp(since, UTC).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
     level = "" if full else " and (Level=1 or Level=2 or Level=3)"
-    what = escape(f"*[System[TimeCreated[@SystemTime>='{moment}']{level}]]")
-    rows = "".join(f"<Select Path={quoteattr(name)}>{what}</Select>" for name in names)
+
+    def what(name: str) -> str:
+        only = f" and EventID={SHELL_ERROR}" if name == SHELL else ""
+        return escape(f"*[System[TimeCreated[@SystemTime>='{moment}']{level}{only}]]")
+    rows = "".join(f"<Select Path={quoteattr(name)}>{what(name)}</Select>" for name in names)
     return f"<QueryList><Query Id=\"0\" Path=\"System\">{rows}</Query></QueryList>"
 
 

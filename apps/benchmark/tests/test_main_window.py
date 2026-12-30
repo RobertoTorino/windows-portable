@@ -9,13 +9,20 @@ import re
 import pytest
 from fake_game import FakeMachine
 
+from PyQt6.QtGui import QImage
+from PyQt6.QtWidgets import QApplication
+
 from bc250_core import portable
 from bc250_core.gamepad import Gamepad
 from bc250_core.portable import EXIT
-from game_benchmark import APP_ID, APP_NAME, EXE_NAME, INFO, LOGO_PATH, ROOT, __version__, games, history, places
+from game_benchmark import APP_ID, APP_NAME, EXE_NAME, INFO, LOGO_PATH, ROOT, __version__, games, history, panes, places
 from game_benchmark.main_window import MainWindow
 from game_benchmark.profiles import SOTTR
 from test_numbers import made
+
+
+RESTART = ('[{"time":1790000000,"provider":'
+           '"Microsoft-Windows-Kernel-Power","id":41,"values":["278","0","0","0","0","0","0","0"]}]')
 
 
 class FakePad:
@@ -66,6 +73,9 @@ def make(qapp, machine=None, there=(SOTTR.title,)):
 
 
 class FakeMachineless:
+    def restart_events(self, since):
+        return RESTART
+
     def boot(self):
         return "boot-0"
 
@@ -191,13 +201,26 @@ def test_compare_takes_the_two_newest_or_the_two_chosen(qapp, two, tmp_path, mon
     assert [series.id for series in window.pair()] == [series.id for series in reversed(two)]
     window.pick(two[0].id)
     assert window.picks == [two[1].id]
-    window.show_pane(window.compare_pane)
+    window.cards[window.compare_pane].setFocus()
     window.panes.grab()                                                 # the bars are painted
     from game_benchmark import main_window
     monkeypatch.setattr(main_window.QStandardPaths, "writableLocation", lambda *_a: str(tmp_path))
     monkeypatch.setattr(main_window, "show_in_folder", lambda _path: True)
-    window.on_action("x")
+    monkeypatch.setattr(window, "isActiveWindow", lambda: True)
+    for key in ("page", "picture", "copy"):
+        window.on_action("x")
+        window.popup.content.chosen.emit(key)
     assert len(list(tmp_path.glob("Benchmark-*.html"))) == 1
+    saved = QImage(str(next(tmp_path.glob("Benchmark-*.png"))))
+    assert saved.width() == portable.px(panes.WIDE) and saved.height() > 200
+    assert QApplication.clipboard().image().size() == saved.size() and "clipboard" in window.compare_pane.status.text()
+    window.close()
+
+
+def test_without_a_pair_there_is_nothing_to_share(qapp):
+    window = make(qapp)
+    window.ask_share()
+    assert window.popup is None
     window.close()
 
 
@@ -217,7 +240,22 @@ def test_a_series_the_app_was_closed_in_is_told(qapp, two):
     two[1].busy, two[1].boot, two[1].runs[-1].counts, two[1].runs[-1].state = True, "boot-9", False, history.RUNNING
     history.save(places.runs(), two[1])
     window = make(qapp)
-    assert "the handheld restarted during a series" in window.games_pane.status.text()
+    told = window.games_pane.status.text()
+    assert "the handheld restarted during a series" in told and "blue screen 0x116" in told
+    file, = places.runs().glob(f"{two[1].id}-restart-*.txt")
+    window.open_result(two[1].id)
+    assert "blue screen 0x116" in window.popup.text.toPlainText()
+    window.popup.dismiss()
+    history.delete(places.runs(), two[1])
+    assert not file.exists()
+    window.close()
+
+
+def test_a_series_the_app_was_closed_in_has_no_restart(qapp, two):
+    two[1].busy, two[1].boot = True, "boot-0"
+    history.save(places.runs(), two[1])
+    window = make(qapp)
+    assert "the app closed during a series" in window.games_pane.status.text() and not list(places.runs().glob("*-restart-*"))
     window.close()
 
 

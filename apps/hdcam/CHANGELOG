@@ -1,3 +1,11 @@
+Changelog: 30-12-2026 21:47:19
+
+Added. X on the Picture card opens the picture settings under the live picture: brightness, contrast, gain, white balance and
+the frequency against flicker. The camera reports the ranges and the defaults itself. The app keeps your values and sets them
+again after a replug. Not tried with a camera on a handheld yet.
+Fixed. A camera that stops sending its picture is told after 4 seconds. The app said so only when a mode never gave a picture,
+and else the last picture stayed.
+
 Changelog: 30-12-2026 21:01:56
 
 Release 1.4.0.

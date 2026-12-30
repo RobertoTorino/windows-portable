@@ -11,7 +11,7 @@ from datetime import datetime
 INFO, WARNING, ERROR, CRITICAL = range(4)
 LEVELS = ("INFO", "WARNING", "ERROR", "CRITICAL")
 # The logs, in the order of the window, and the word it shows for each
-SOURCES = {"system": "Windows", "apps": "Apps", "games": "Emulators", "network": "Network", "counters": "Counters"}
+SOURCES = {"system": "Windows", "apps": "Apps", "games": "Games", "network": "Network", "counters": "Counters"}
 RECORDER = "Logwatch Recorder"
 # What kind of line one of our own apps wrote (core's applog.py): Logwatch | INFO | Game Loader | ACTION | text
 KINDS = ("START", "ACTION", "RESULT", "CHANGE", "END")
@@ -47,7 +47,7 @@ def to_json(record: Record) -> str:
     return json.dumps(found, ensure_ascii=False)
 
 
-_KEYS = {title: key for key, title in SOURCES.items()}
+_KEYS = {title: key for key, title in SOURCES.items()} | {"Emulators": "games"}      # its word before version 0.3.0
 
 
 def from_json(line: str | bytes) -> Record | None:

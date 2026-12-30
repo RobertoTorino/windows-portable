@@ -4,19 +4,19 @@
 
 Every test of the suite, by test folder: the test file, the test, how many cases a parametrized test runs, the time it took when that was 0.1 s or more, and what it checks (its docstring's first sentence, else its name). `tools/all_tests.py` writes this page from the tests, and CI fails when it is not the list of the tests as they are. The cases and the times are of one local pytest run of each folder (`tools/all_tests.py --run`), without the container and package setup each CI job has first; a test added since has none yet.
 
-2259 test functions (2659 cases counting the parametrized ones) in 26 test folders, and 21 installer tests.
+2304 test functions (2704 cases counting the parametrized ones) in 26 test folders, and 21 installer tests.
 
 ## Summary
 
 | Test folder | Files | Tests | Time |
 |---|---|---|---|
-| [apps/benchmark](#appsbenchmark) | 7 | 69 |  |
+| [apps/benchmark](#appsbenchmark) | 8 | 75 |  |
 | [apps/bios](#appsbios) | 7 | 68 | 2.3 s |
 | [apps/datstat](#appsdatstat) | 6 | 48 | 7.0 s |
-| [apps/hdcam](#appshdcam) | 9 | 81 | 4.7 s |
+| [apps/hdcam](#appshdcam) | 10 | 101 | 4.7 s |
 | [apps/hdcontrol](#appshdcontrol) | 13 | 123 | 7.7 s |
 | [apps/loader](#appsloader) | 14 | 149 | 9.8 s |
-| [apps/logwatch](#appslogwatch) | 5 | 60 |  |
+| [apps/logwatch](#appslogwatch) | 7 | 77 |  |
 | [apps/rplay](#appsrplay) | 19 | 206 | 17.5 s |
 | [apps/sftp](#appssftp) | 6 | 39 | 3.5 s |
 | [apps/smart](#appssmart) | 8 | 76 | 4.3 s |
@@ -33,10 +33,10 @@ Every test of the suite, by test folder: the test file, the test, how many cases
 | [dev/shared](#devshared) | 1 | 27 | 0.3 s |
 | [dev/sounds](#devsounds) | 2 | 22 | 0.9 s |
 | [dev/textcheck](#devtextcheck) | 2 | 21 | 2.3 s |
-| [dev/website](#devwebsite) | 2 | 29 | 4.4 s |
+| [dev/website](#devwebsite) | 2 | 31 | 4.4 s |
 | [portal](#portal) | 7 | 101 | 17.1 s |
 | [tools](#tools) | 44 | 291 | 182.7 s |
-| **All** | | **2259** | **842 s** |
+| **All** | | **2304** | **842 s** |
 
 The pytest runs together take the time above. The rest of a local CI run is the setup of each job (a venv on Python 3.12 with the job's own packages, once per test folder) and the jobs that are not pytest: the installer tests, the repository's rules and the portal's zip. A push runs the jobs of what it changed, not all of them.
 
@@ -70,7 +70,7 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 
 ## apps/benchmark
 
-69 tests in 7 files.
+75 tests in 8 files.
 
 | File | Test | Cases | Time | What it checks |
 |---|---|---|---|---|
@@ -106,8 +106,10 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 | `test_main_window.py` | `test_your_hand_and_the_stop` |  |  | Your hand and the stop. |
 | `test_main_window.py` | `test_the_sound_goes_on_until_the_run_starts` |  |  | The sound goes on until the run starts. |
 | `test_main_window.py` | `test_compare_takes_the_two_newest_or_the_two_chosen` |  |  | Compare takes the two newest or the two chosen. |
+| `test_main_window.py` | `test_without_a_pair_there_is_nothing_to_share` |  |  | Without a pair there is nothing to share. |
 | `test_main_window.py` | `test_a_series_is_deleted_after_a_question` |  |  | A series is deleted after a question. |
 | `test_main_window.py` | `test_a_series_the_app_was_closed_in_is_told` |  |  | A series the app was closed in is told. |
+| `test_main_window.py` | `test_a_series_the_app_was_closed_in_has_no_restart` |  |  | A series the app was closed in has no restart. |
 | `test_main_window.py` | `test_version_is_the_single_source` |  |  | Version is the single source. |
 | `test_main_window.py` | `test_icons_are_beside_the_package` |  |  | Icons are beside the package. |
 | `test_numbers.py` | `test_frame_times_and_their_lows` |  |  | Frame times and their lows. |
@@ -118,6 +120,10 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 | `test_numbers.py` | `test_a_series_of_version_0_1_0_stays_whole` |  |  | It has four runs that count, and says only in a note that the first one warmed up. |
 | `test_numbers.py` | `test_the_handhelds_mode_and_what_is_not_right` |  |  | The handhelds mode and what is not right. |
 | `test_numbers.py` | `test_windows_answers_without_an_administrator` |  |  | Windows answers without an administrator. |
+| `test_restarts.py` | `test_an_event_in_our_words` |  |  | An event in our words. |
+| `test_restarts.py` | `test_the_file_beside_the_series` |  |  | The file beside the series. |
+| `test_restarts.py` | `test_without_an_event_the_file_says_so` |  |  | Without an event the file says so. |
+| `test_restarts.py` | `test_the_real_question_is_understood` |  |  | The real question is understood. |
 | `test_run.py` | `test_a_series_runs_six_times_and_five_count` |  |  | A series runs six times and five count. |
 | `test_run.py` | `test_the_agreed_settings_are_written_first` |  |  | The agreed settings are written first. |
 | `test_run.py` | `test_a_run_with_other_settings_stops_the_series` |  |  | A run with other settings stops the series. |
@@ -276,7 +282,7 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 
 ## apps/hdcam
 
-81 tests in 9 files, 4.7 s in a local run.
+101 tests in 10 files, 4.7 s in a local run.
 
 | File | Test | Cases | Time | What it checks |
 |---|---|---|---|---|
@@ -289,6 +295,17 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 | `test_camera.py` | `test_a_ps4_camera_behind_sonys_adapter` |  |  | A ps4 camera behind sonys adapter. |
 | `test_camera.py` | `test_a_slow_port` |  |  | A slow port. |
 | `test_camera.py` | `test_other_devices_are_left_out` |  |  | Other devices are left out. |
+| `test_controls.py` | `test_the_range_and_the_default_are_the_cameras_own` |  |  | The range and the default are the cameras own. |
+| `test_controls.py` | `test_the_answers_of_the_real_camera` |  |  | The answers of the real camera. |
+| `test_controls.py` | `test_an_answer_without_a_range_is_no_setting` |  |  | An answer without a range is no setting. |
+| `test_controls.py` | `test_only_what_the_camera_has_is_read` |  |  | Only what the camera has is read. |
+| `test_controls.py` | `test_a_press_stays_on_a_step_within_the_range` |  |  | A press stays on a step within the range. |
+| `test_controls.py` | `test_the_words_of_a_value` |  |  | The words of a value. |
+| `test_controls.py` | `test_the_values_are_set_and_read_back` |  |  | The values are set and read back. |
+| `test_controls.py` | `test_a_value_the_camera_refuses_is_named` |  |  | A value the camera refuses is named. |
+| `test_controls.py` | `test_without_a_wish_nothing_is_written` |  |  | Without a wish nothing is written. |
+| `test_controls.py` | `test_a_control_with_another_value` |  |  | A control with another value. |
+| `test_controls.py` | `test_only_values_of_ours_come_out_of_the_settings` |  |  | Only values of ours come out of the settings. |
 | `test_driver.py` | `test_only_the_boot_loader_is_bound` |  |  | Only the boot loader is bound. |
 | `test_driver.py` | `test_the_elevated_copy_refuses_another_device` |  |  | The elevated copy refuses another device. |
 | `test_driver.py` | `test_the_elevated_copy_reports_a_failure` |  |  | The elevated copy reports a failure. |
@@ -343,6 +360,12 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 | `test_main_window.py` | `test_a_recording_of_what_shows` |  | 0.1 s | A recording of what shows. |
 | `test_main_window.py` | `test_b_while_recording_keeps_the_video` |  | 0.1 s | B while recording keeps the video. |
 | `test_main_window.py` | `test_view_asks_again_while_recording` |  | 0.1 s | View asks again while recording. |
+| `test_main_window.py` | `test_the_settings_are_under_the_live_picture` |  |  | The settings are under the live picture. |
+| `test_main_window.py` | `test_a_tap_on_the_plus_and_between_them` |  |  | A tap on the plus and between them. |
+| `test_main_window.py` | `test_your_values_come_back_after_a_replug` |  |  | Your values come back after a replug. |
+| `test_main_window.py` | `test_a_value_the_camera_refuses_is_not_kept` |  |  | A value the camera refuses is not kept. |
+| `test_main_window.py` | `test_the_settings_fit_the_handhelds_screen` |  |  | The settings fit the handhelds screen. |
+| `test_main_window.py` | `test_the_settings_need_the_cameras_picture_first` |  |  | The settings need the cameras picture first. |
 | `test_modes.py` | `test_each_size_once_one_camera_first_the_largest_first` |  |  | Each size once one camera first the largest first. |
 | `test_modes.py` | `test_the_modes_without_a_picture_are_left_out` |  |  | The modes without a picture are left out. |
 | `test_modes.py` | `test_labels` |  |  | Labels. |
@@ -351,11 +374,14 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 | `test_picture.py` | `test_a_camera_that_is_waking_is_asked_again` |  |  | It may answer with its old mode while it wakes (the owner's Ally X, 01-11-2026). |
 | `test_picture.py` | `test_a_camera_that_keeps_its_exposure_is_let_go` |  |  | A camera that keeps its exposure is let go. |
 | `test_picture.py` | `test_the_request_is_the_size_the_driver_expects` |  |  | KSPROPERTY_CAMERACONTROL_S is 40 bytes on 64-bit Windows: 36 gave ERROR_INSUFFICIENT_BUFFER. |
+| `test_picture.py` | `test_a_property_is_read_set_and_described` |  |  | A property is read set and described. |
+| `test_picture.py` | `test_a_driver_that_was_closed_says_the_webcam_is_gone` |  |  | A driver that was closed says the webcam is gone. |
 | `test_preview.py` | `test_the_zoom_steps_and_stops_at_its_ends` |  |  | The zoom steps and stops at its ends. |
 | `test_preview.py` | `test_the_zoomed_part_moves_within_the_picture` |  |  | The zoomed part moves within the picture. |
 | `test_preview.py` | `test_the_area_that_shows` |  |  | The area that shows. |
 | `test_preview.py` | `test_shown_cuts_and_grays` |  |  | Shown cuts and grays. |
 | `test_preview.py` | `test_a_drag_is_a_part_of_the_picture_drawn` |  |  | A drag is a part of the picture drawn. |
+| `test_preview.py` | `test_a_camera_that_stops_sending_is_told` |  |  | Never a picture is another mode; a picture that stalls is a camera to start again. |
 | `test_record.py` | `test_a_new_file_is_named_after_the_app_and_the_time` |  |  | A new file is named after the app and the time. |
 | `test_record.py` | `test_the_folders_are_the_users_pictures_and_videos` |  |  | The folders are the users pictures and videos. |
 | `test_record.py` | `test_a_screenshot_is_a_png_in_a_new_folder` |  |  | A screenshot is a png in a new folder. |
@@ -650,7 +676,7 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 
 ## apps/logwatch
 
-60 tests in 5 files.
+77 tests in 7 files.
 
 | File | Test | Cases | Time | What it checks |
 |---|---|---|---|---|
@@ -672,6 +698,11 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 | `test_main_window.py` | `test_the_settings_are_what_the_recorder_reads` |  |  | The settings are what the recorder reads. |
 | `test_main_window.py` | `test_purge_asks_and_works_without_a_recorder` |  |  | Purge asks and works without a recorder. |
 | `test_main_window.py` | `test_the_name_the_version_and_the_icons` |  |  | The name the version and the icons. |
+| `test_programs.py` | `test_3dmark_gets_its_day_and_its_reason` |  |  | 3dmark gets its day and its reason. |
+| `test_programs.py` | `test_the_last_lines_of_a_game_that_failed` |  |  | The last lines of a game that failed. |
+| `test_programs.py` | `test_what_did_not_fail_is_not_read` |  |  | What did not fail is not read. |
+| `test_programs.py` | `test_an_installer_that_failed` |  |  | An installer that failed. |
+| `test_programs.py` | `test_the_folders_are_there_without_the_stores` |  |  | The folders are there without the stores. |
 | `test_recorder.py` | `test_each_source_has_its_turn` |  |  | Each source has its turn. |
 | `test_recorder.py` | `test_the_first_lines_say_what_changed_and_what_was_cut_off` |  |  | The first lines say what changed and what was cut off. |
 | `test_recorder.py` | `test_without_full_only_what_went_wrong_is_kept` |  |  | Without full only what went wrong is kept. |
@@ -687,6 +718,8 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 | `test_recorder.py` | `test_a_broken_state_is_no_reason_to_stop` |  |  | A broken state is no reason to stop. |
 | `test_recorder.py` | `test_the_options_take_only_what_they_know` |  |  | The options take only what they know. |
 | `test_recorder.py` | `test_the_recorder_needs_no_qt` |  |  | The recorder runs all the time: Qt would cost memory for nothing. |
+| `test_recorder.py` | `test_what_fails_is_told_to_the_programs_logs` |  |  | What fails is told to the programs logs. |
+| `test_recorder.py` | `test_a_line_from_before_version_0_3_0_is_still_read` |  |  | A line from before version 0 3 0 is still read. |
 | `test_sources.py` | `test_an_apps_lines_get_the_tags_and_its_own_name` |  |  | An apps lines get the tags and its own name. |
 | `test_sources.py` | `test_the_form_with_the_tags_and_the_older_one_in_one_file` |  |  | The form with the tags and the older one in one file. |
 | `test_sources.py` | `test_a_log_that_turned_over_loses_nothing` |  |  | A log that turned over loses nothing. |
@@ -703,6 +736,8 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 | `test_sources.py` | `test_a_connection_is_a_line_when_it_opens_and_when_it_is_gone` |  |  | A connection is a line when it opens and when it is gone. |
 | `test_sources.py` | `test_a_line_of_the_counters_has_every_column` |  |  | A line of the counters has every column. |
 | `test_sources.py` | `test_windows_answers` |  |  | Windows answers. |
+| `test_sources.py` | `test_an_error_of_powershell_without_its_command` |  |  | The labels are in Windows' language, so none of them is read. |
+| `test_sources.py` | `test_of_powershell_only_the_errors_are_asked` |  |  | Of powershell only the errors are asked. |
 | `test_store.py` | `test_a_line_comes_back_as_it_went` |  |  | A line comes back as it went. |
 | `test_store.py` | `test_a_search_finds_a_part_of_a_word_the_newest_first` |  |  | A search finds a part of a word the newest first. |
 | `test_store.py` | `test_short_words_signs_and_quotes_are_looked_for_too` |  |  | Short words signs and quotes are looked for too. |
@@ -714,6 +749,14 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 | `test_store.py` | `test_the_index_catches_up_and_a_broken_one_is_made_again` |  |  | The index catches up and a broken one is made again. |
 | `test_store.py` | `test_a_reader_changes_nothing` |  |  | A reader changes nothing. |
 | `test_store.py` | `test_old_days_go_and_today_stays` |  |  | Old days go and today stays. |
+| `test_windows.py` | `test_which_window_is_in_front_is_told_once` |  |  | Which window is in front is told once. |
+| `test_windows.py` | `test_only_a_message_has_its_words` |  |  | Only a message has its words. |
+| `test_windows.py` | `test_a_program_that_hangs` |  |  | A program that hangs. |
+| `test_windows.py` | `test_how_a_program_ended` |  |  | How a program ended. |
+| `test_windows.py` | `test_the_devices_of_one_look_are_one_line_and_no_finding` |  |  | The devices of one look are one line and no finding. |
+| `test_windows.py` | `test_the_screen_and_the_sound` |  |  | The screen and the sound. |
+| `test_windows.py` | `test_two_windows_that_fight_do_not_fill_the_log` |  |  | Two windows that fight do not fill the log. |
+| `test_windows.py` | `test_the_real_windows_can_be_asked_twice` |  |  | The source is opened again after each change of the settings. |
 
 ## apps/rplay
 
@@ -2069,7 +2112,7 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 
 ## dev/website
 
-29 tests in 2 files, 4.4 s in a local run.
+31 tests in 2 files, 4.4 s in a local run.
 
 | File | Test | Cases | Time | What it checks |
 |---|---|---|---|---|
@@ -2084,6 +2127,7 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 | `test_article.py` | `test_the_license_and_the_disclaimer_are_the_readmes` |  |  | The license and the disclaimer are the readmes. |
 | `test_article.py` | `test_a_readme_link_points_at_the_repository` |  |  | A readme link points at the repository. |
 | `test_article.py` | `test_the_preview_is_one_file` |  | 0.1 s | The preview is one file. |
+| `test_article.py` | `test_a_new_style_has_a_new_address` |  |  | A browser that has the old one must not keep it for the new page. |
 | `test_article.py` | `test_publish_touches_only_the_articles_files` |  | 0.2 s | Publish touches only the articles files. |
 | `test_article.py` | `test_text_goes_out_with_lf` |  |  | Text goes out with lf. |
 | `test_article.py` | `test_the_publish_commands_end_with_the_push` | 2 |  | The publish commands end with the push. |
@@ -2093,6 +2137,7 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 | `test_main_window.py` | `test_current_stills_cannot_be_taken_again` |  | 0.2 s | Current stills cannot be taken again. |
 | `test_main_window.py` | `test_export_never_takes_a_folder_that_is_there` |  |  | Export never takes a folder that is there. |
 | `test_main_window.py` | `test_export_writes_into_a_git_checkout_itself` |  |  | A git checkout, as the website's: the article goes straight in, no dated folder. |
+| `test_main_window.py` | `test_export_writes_the_article` |  |  | Export writes the article. |
 | `test_main_window.py` | `test_publish_says_when_the_website_is_behind` |  | 0.7 s | Publish says when the website is behind. |
 | `test_main_window.py` | `test_website_url_from_the_remote_or_the_cname` |  |  | Website url from the remote or the cname. |
 | `test_main_window.py` | `test_the_globe_is_on_with_a_website` |  | 0.3 s | The globe is on with a website. |

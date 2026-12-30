@@ -290,6 +290,45 @@ def look(p: QPainter, color: QColor) -> None:
         p.drawPoint(QPointF(x, y))
 
 
+def brightness(p: QPainter, _color: QColor) -> None:
+    """A sun."""
+    p.drawEllipse(QRectF(22, 22, 20, 20))
+    for turn in range(8):
+        x, y = math.cos(turn * math.pi / 4), math.sin(turn * math.pi / 4)
+        _line(p, (32 + 19 * x, 32 + 19 * y), (32 + 25 * x, 32 + 25 * y))
+
+
+def contrast(p: QPainter, color: QColor) -> None:
+    """A disc, half dark and half light."""
+    p.drawEllipse(QRectF(9, 9, 46, 46))
+    p.setBrush(color)
+    p.drawChord(QRectF(12, 12, 40, 40), -90 * 16, 180 * 16)
+
+
+def gain(p: QPainter, _color: QColor) -> None:
+    """Bars that go up: a signal made stronger."""
+    for x, top in ((12, 44), (25, 34), (38, 23), (51, 12)):
+        _line(p, (x, 53), (x, top))
+
+
+def temperature(p: QPainter, color: QColor) -> None:
+    """A thermometer: the white balance, a color as a temperature."""
+    p.drawLine(QPointF(32, 12), QPointF(32, 38))
+    _pen(p, color, 16)
+    p.drawPoint(QPointF(32, 47))
+    _pen(p, color, 5)
+    for y in (13, 23, 33):
+        _line(p, (44, y), (51, y))
+
+
+def wave(p: QPainter, _color: QColor) -> None:
+    """The wave of the mains, which makes a lamp flicker."""
+    path = QPainterPath(QPointF(7, 32))
+    path.cubicTo(15, 4, 24, 4, 32, 32)
+    path.cubicTo(40, 60, 49, 60, 57, 32)
+    p.drawPath(path)
+
+
 def weather(p: QPainter, _color: QColor) -> None:
     """A cloud."""
     path = QPainterPath(QPointF(19, 50))

@@ -21,7 +21,7 @@ from .modes import Mode
 
 DEVICE_ID = "vid_05a9&pid_058c"             # in the webcam's Windows device path
 FRAME_GAP_S = 1 / 30                        # the most pictures a second the window draws
-SILENT_MS = 4000                            # no frame by then: the camera sends nothing in this mode
+SILENT_MS = 4000                            # no frame for this long: the camera sends nothing in this mode, or no more
 ZOOMS = (1.0, 1.5, 2.0, 3.0, 4.0)           # LT and RT go through these
 PAN_STEP = 0.1                              # a d-pad press moves the picture this much of what shows
 
@@ -150,14 +150,18 @@ class Preview(QObject):
         if now - self.last < FRAME_GAP_S:
             return
         self.last = now
+        self.silence.start()                    # from this frame on: a camera that stops sending is told too
         image = frame.toImage()
         if not image.isNull():
             self.picture.emit(image)
 
     def _silent(self) -> None:
-        if self.running and self.frames == 0:
+        if self.running:
+            seen = self.frames
             self.stop()
-            self.failed.emit("The camera sends nothing in this mode. Choose another with LB or RB.")
+            self.failed.emit("The camera stopped sending its picture. Start it again with LB or RB. If that does not help, "
+                             "unplug the camera, plug it in and load it again." if seen else
+                             "The camera sends nothing in this mode. Choose another with LB or RB.")
 
     def _error(self, _error, text: str) -> None:
         self.stop()

@@ -73,7 +73,7 @@ buttons and changes its settings.
 [SSD Check](apps/ssd.md) shows the health, power cycles and power-on hours of the handheld's SSD and the drives on
 it.
 
-[Logwatch](apps/logwatch.md) keeps the logs of Windows, the apps and the emulators, and finds what went wrong.
+[Logwatch](apps/logwatch.md) keeps the logs of Windows, the apps and the games, and finds what went wrong.
 </div>
 </div>
 

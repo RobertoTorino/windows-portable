@@ -252,3 +252,28 @@ def test_windows_answers():
     assert all(len(row) == 3 for row in sources.tcp())
     found = sources.versions(sources.Path("none"))
     assert found["Windows"].count(".") == 1
+
+
+# --- PowerShell -----------------------------------------------------------------------------------------------------
+
+SHELL = ("<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-PowerShell'/>"
+         "<EventID>{number}</EventID><Level>3</Level><TimeCreated SystemTime='2026-12-30T19:38:45.7757573Z'/><EventRecordID>7"
+         "</EventRecordID><Channel>Microsoft-Windows-PowerShell/Operational</Channel></System><EventData><Data Name='ContextInfo'>"
+         "        Hosttoepassing = powershell -Command $key = 'secret'\n        Scriptnaam = C:\\x\\do it.ps1\n        Opdrachtpad = \n"
+         "</Data><Data Name='UserData'></Data><Data Name='Payload'>{payload}</Data></EventData></Event>")
+
+
+def test_an_error_of_powershell_without_its_command():
+    """The labels are in Windows' language, so none of them is read."""
+    whole = SHELL.format(number=4100, payload="Foutbericht = Pad niet gevonden.\nVolledige id = PathNotFound,X\n")
+    record, _place = events.parse(whole, "Hosttoepassing = powershell -Command $key = 'secret'")
+    assert record.text == "PowerShell 4100: Pad niet gevonden. PathNotFound,X In C:\\x\\do it.ps1"
+    assert record.level == WARNING and "secret" not in record.text
+    harmless, _place = events.parse(SHELL.format(number=4100, payload="Foutbericht = Systeemfout.\n"))
+    assert harmless.level == INFO
+    assert events.parse(SHELL.format(number=4104, payload="a whole script")) is None
+
+
+def test_of_powershell_only_the_errors_are_asked():
+    asked = events.query(["System", events.SHELL], NOW, True)
+    assert asked.count("EventID=4100") == 1 and asked.index("EventID=4100") > asked.index("PowerShell")

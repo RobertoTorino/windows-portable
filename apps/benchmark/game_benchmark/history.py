@@ -20,6 +20,7 @@ from .handheld import MODE, NONE, POWER
 RUNS, WARM_UP = 6, 1                    # one warm-up and five that count, on every game (owner, 29-12-2026)
 COUNTED = RUNS - WARM_UP
 OLDER = 4                               # runs that count in a series of version 0.1.0
+RESTARTED = "The handheld restarted" # the outcome of a series that a restart broke off
 ALL_DONE = "All runs done"              # the outcome of a whole series
 WAITING, RUNNING, DONE, REFUSED, CLOSED, HUNG = "Waiting", "Running", "Done", "Refused", "Closed", "Hung"
 NUMBERS = {"avg": "Average", "low1": "1% low", "low01": "0.1% low", "per_watt": "FPS per watt"}
@@ -144,6 +145,14 @@ def delete(folder: Path, series: Series) -> None:
         file.unlink(missing_ok=True)
 
 
+def saved_at(folder: Path, series: Series) -> float:
+    """When its last step was."""
+    try:
+        return path(folder, series).stat().st_mtime
+    except OSError:
+        return series.started
+
+
 def to_go_on(found: list[Series], game: str) -> Series | None:
     """The newest series of *game*, when it stopped before its end."""
     newest = next((series for series in found if series.game == game), None)
@@ -156,7 +165,7 @@ def stopped(folder: Path, found: list[Series], boot: str) -> Series | None:
     for series in found:
         if not series.busy:
             continue
-        why = "The handheld restarted" if series.boot != boot else "The app closed"
+        why = RESTARTED if series.boot != boot else "The app closed"
         for run in series.runs:
             if run.state in (RUNNING, WAITING):
                 run.state, run.note = HUNG, why

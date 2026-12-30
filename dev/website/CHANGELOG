@@ -1,3 +1,9 @@
+Changelog: 30-12-2026 21:47:19
+
+Added. The disclaimer names Rise of the Tomb Raider, 3DMark and the Epic Games Launcher. It comes from the suite's README.
+Fixed. Export works. It stopped with an error after you chose the folder.
+Fixed. After a publish a browser could show the new page with the old style. The address of the style sheet now changes with it.
+
 Changelog: 30-12-2026 20:26:48
 
 Added. The license and the disclaimer have the owner's new texts, and the page has a license for the website itself.

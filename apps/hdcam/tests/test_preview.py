@@ -5,6 +5,8 @@ black and white; PictureView passes a drag on as a part of the picture drawn."""
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 from PyQt6.QtCore import QPoint, QPointF, Qt
 from PyQt6.QtGui import QImage, QMouseEvent
 
@@ -75,3 +77,24 @@ def test_a_drag_is_a_part_of_the_picture_drawn(qapp):
     view.mouseReleaseEvent(mouse(QMouseEvent.Type.MouseButtonRelease, 600, 250))
     view.mouseMoveEvent(mouse(QMouseEvent.Type.MouseMove, 700, 250))      # released: nothing
     assert dragged == [(0.25, 0.25)]
+
+
+class Frame:
+    def toImage(self):  # noqa: N802 (as Qt's)
+        return QImage(4, 4, QImage.Format.Format_RGB32)
+
+
+def test_a_camera_that_stops_sending_is_told(qapp):
+    """Never a picture is another mode; a picture that stalls is a camera to start again. The last picture does not stay."""
+    for frames, told in ((0, "sends nothing in this mode"), (2, "stopped sending its picture")):
+        now = iter(range(1, 9))
+        live, said = preview.Preview(clock=lambda now=now: next(now)), []
+        live.failed.connect(said.append)
+        live.camera = SimpleNamespace(stop=lambda: None)
+        live.sink = SimpleNamespace(videoFrameChanged=SimpleNamespace(disconnect=lambda _slot: None))
+        live.silence.stop()
+        for _ in range(frames):
+            live._frame(Frame())
+        assert live.silence.isActive() is bool(frames)              # each picture starts the wait anew
+        live._silent()
+        assert not live.running and len(said) == 1 and told in said[0]

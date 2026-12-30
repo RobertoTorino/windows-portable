@@ -12,7 +12,7 @@ from types import SimpleNamespace
 import pytest
 
 from logwatch_manager import ROOT, ignored, options, store
-from logwatch_manager.records import CRITICAL, ERROR, INFO, Record
+from logwatch_manager.records import CRITICAL, ERROR, INFO, Record, from_json
 from logwatch_manager.recorder import EVERY, Recorder
 
 NOW = datetime(2026, 12, 27, 12).timestamp()
@@ -33,15 +33,19 @@ class Fake:
     def close(self):
         self.place.closed.append(self.key)
 
+    def told(self, lines, _now):
+        self.place.failed += [r.finding for r in lines if r.finding]
+        return [Record(NOW, INFO, "games", "RPCS3", "The last lines")] if self.place.failed else []
+
 
 @pytest.fixture
 def place(tmp_path):
     made = SimpleNamespace(home=tmp_path / "home", ini=tmp_path / "app.ini", days=tmp_path / "days", state=tmp_path / "state.json",
-                           lines={}, opened=[], polled=[], closed=[], told=[], versions={"Windows": "26300.1", "BIOS": "P5.00"})
+                           lines={}, opened=[], polled=[], closed=[], told=[], failed=[], versions={"Windows": "26300.1", "BIOS": "P5.00"})
     made.home.mkdir()
 
     def recorder():
-        makers = {key: (lambda _m, _o, key=key: Fake(key, made)) for key in ("system", "apps", "games", "reports", "network")}
+        makers = {key: (lambda _m, _o, key=key: Fake(key, made)) for key in ("system", "apps", "games", "reports", "network", "windows", "logs")}
         return Recorder(made.days, made.state, made.home, made.ini, makers, lambda _home: dict(made.versions),
                         lambda: made.told.append(1))
     made.recorder = recorder
@@ -57,10 +61,10 @@ def test_each_source_has_its_turn(place):
     recorder = place.recorder()
     recorder.start(NOW)
     assert 0 < recorder.step(NOW) <= EVERY["system"]
-    assert sorted(place.polled) == ["apps", "games", "network", "reports", "system"]
+    assert sorted(place.polled) == ["apps", "games", "logs", "network", "reports", "system", "windows"]
     place.polled.clear()
     recorder.step(NOW + 5)
-    assert sorted(place.polled) == ["apps", "system"]
+    assert sorted(place.polled) == ["apps", "system", "windows"]
     recorder.step(NOW + 15)
     assert "reports" not in place.polled and {"games", "network"} <= set(place.polled)
 
@@ -121,7 +125,7 @@ def test_a_benchmark_series_gets_the_lightest_state(place):
     place.polled.clear()
     for second in range(15, 60, 5):
         recorder.step(NOW + second)
-    assert set(place.polled) == {"system"} and {"apps", "network"} <= set(place.closed)
+    assert set(place.polled) == {"system", "windows", "logs"} and {"apps", "network"} <= set(place.closed)
     mark.unlink()
     recorder.step(NOW + 80)
     assert "network" in place.polled
@@ -237,3 +241,19 @@ def test_the_recorder_needs_no_qt():
     paths = [str(ROOT), str(ROOT.parents[1] / "core")]
     done = subprocess.run([sys.executable, "-c", f"import sys; sys.path[:0] = {paths!r}; {code}"], capture_output=True, text=True)
     assert done.stdout.strip() == "fine", done.stderr
+
+
+def test_what_fails_is_told_to_the_programs_logs(place):
+    recorder = place.recorder()
+    recorder.start(NOW)
+    recorder.step(NOW)
+    assert place.failed == []
+    place.lines["windows"] = [line(ERROR, "system", NOW + 5, "Ended with error 0xC0000005")]
+    recorder.step(NOW + 5)
+    assert place.failed == ["Ended with error 0xC0000005"]
+    assert {(r.finding, r.text) for r in store.last(place.days, 2)} == {("Ended with error 0xC0000005", "a line"), ("", "The last lines")}
+
+
+def test_a_line_from_before_version_0_3_0_is_still_read():
+    assert from_json('{"time": "2026-12-27T12:00:00.000+01:00", "level": "INFO", "source": "Emulators", "name": "RPCS3", '
+                     '"text": "a"}').source == "games"
