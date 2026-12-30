@@ -37,7 +37,7 @@ So a new version of an app reaches the devices with the next portal release.
 ## Make the release
 
 Open **Release Tool** in [Nexus Dashboard](dashboard.md). The **Nexus release** tab has the steps as numbered pills.
-The pill with the orange edge is the one to press now.
+The pill with the orange edge is the one to press now. A pill that is blue all over runs now, here or on GitHub.
 
 | Pill | What it does |
 |---|---|
@@ -60,6 +60,7 @@ The other pills are for when something goes wrong. **Run CI again** starts the f
 **GitHub build** pill at the top opens the run on GitHub.
 
 An orange banner asks for a new Portal Tour when the portal's look changed, or for the website when it is behind.
+Windows shows a notification when such a banner appears. A click on it brings the window to the front.
 
 ## What GitHub does
 

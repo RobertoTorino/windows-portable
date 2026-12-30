@@ -455,3 +455,54 @@ def test_the_website_banner_holds_no_release(window, monkeypatch):
     monkeypatch.setattr(flow, "website_reason", lambda root, python=None: "")
     page.fill()
     assert page.website_banner.isHidden()
+
+
+def test_a_banner_that_appears_gives_a_notification(window, monkeypatch):
+    """The website and the portal video that are behind are told by Windows too (owner, 30-12-2026), once and not at each
+    refresh, and in one notification when both are."""
+    from nexus_release_tool import flow
+    w, _app = window
+    page, shown, behind = w.release_page, [], {"video": "", "website": ""}
+    monkeypatch.setattr(flow, "video_reason", lambda root, python=None: behind["video"])
+    monkeypatch.setattr(flow, "website_reason", lambda root, python=None: behind["website"])
+    monkeypatch.setattr(w.build, "notify", lambda title, text: shown.append((title, text)))
+    page.fill()
+    assert shown == []
+    behind["website"] = "3 files to publish."
+    page.fill()
+    behind["website"] = "4 files to publish."               # the same banner: no second one
+    page.fill()
+    assert shown == [("Release the website", "3 files to publish.")]
+    behind["video"] = flow.VIDEO_STALE
+    page.fill()
+    assert shown[1:] == [("Record new video", flow.VIDEO_STALE)]
+    behind.update(video="", website="")
+    page.fill()
+    behind.update(video=flow.VIDEO_STALE, website="1 file to publish.")
+    page.fill()
+    assert shown[2:] == [("Record new video and release the website", flow.VIDEO_STALE + "\n1 file to publish.")]
+
+
+def test_a_long_transcript_is_read_a_line_at_a_time(tmp_path):
+    """A session's transcript of over a gigabyte filled the machine's memory (30-12-2026)."""
+    import json
+    import tracemalloc
+
+    from nexus_release_tool import plan as rp
+    folder = tmp_path / "projects" / "x"
+    folder.mkdir(parents=True)
+    answer = json.dumps({"type": "assistant", "timestamp": "2026-12-30T12:00:00Z", "requestId": "r",
+                         "message": {"id": "m", "model": "claude", "usage": {"input_tokens": 5}}})
+    with (folder / "long.jsonl").open("w", encoding="utf-8", newline="\n") as out:
+        for _ in range(200):
+            out.write("x" * 100_000 + "\n")            # 20 MB of other lines
+        out.write(answer + "\n")
+        out.write('{"usage": \n')                       # cut off: still being written
+    tracemalloc.start()
+    try:
+        answers = rp.read_claude_answers(tmp_path, 0)
+        peak = tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+    assert [(model, usage) for _at, model, usage in answers] == [("claude", {"input_tokens": 5})]
+    assert peak < 2_000_000

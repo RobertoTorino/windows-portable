@@ -1,3 +1,15 @@
+Changelog: 30-12-2026 23:34:25
+
+Added. Windows shows a notification when the website or the portal video is behind, when the window opens or later. It comes
+once for each banner, and a click on it brings the window to the front.
+
+Changelog: 30-12-2026 23:21:28
+
+Added. The whole pill of the step that runs now is blue, one at a time, here or on GitHub. While GitHub makes the release,
+Start release is blue and says The release is running.
+Fixed. Claude today reads the transcripts of Claude Code a line at a time. It read each file whole, which took 2.6 GB of
+memory at each look on the owner's PC. It takes 15 MB now.
+
 Changelog: 30-12-2026 20:26:48
 
 Added. 14. Finished turns green when the release is out and nothing runs on GitHub anymore. It stays gray for a minute after
