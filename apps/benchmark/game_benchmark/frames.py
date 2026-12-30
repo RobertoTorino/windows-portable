@@ -58,8 +58,8 @@ def stats(times: list[float]) -> Stats | None:
 
 
 def difference(first: list[float], second: list[float]) -> tuple[float, bool] | None:
-    """How much the median of *second* differs from the one of *first* in %, and whether the runs of the two do not
+    """How much the average of *second* differs from the one of *first* in %, and whether the runs of the two do not
     overlap: only then the difference is more than chance. None when one has no runs."""
-    if not first or not second or not (before := statistics.median(first)):
+    if not first or not second or not (before := statistics.fmean(first)):
         return None
-    return 100 * (statistics.median(second) - before) / before, min(first) > max(second) or min(second) > max(first)
+    return 100 * (statistics.fmean(second) - before) / before, min(first) > max(second) or min(second) > max(first)

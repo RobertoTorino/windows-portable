@@ -171,7 +171,7 @@ launch = [["Open", "%LOCALAPPDATA%\\windows-portable-suite\\windows-portable-log
 
 [apps.benchmark]
 name = "Benchmark"
-summary = "Runs a game's own benchmark five times and compares power modes, drivers and settings."
+summary = "Runs a game's own benchmark six times and compares power modes, drivers and settings."
 tag = "wp-benchmark-v0.1.0"
 sha256 = "ec70277e74b2efd2406919a46564efcb9e797f89c7a71b2a2cc2feb2ad9e6063"
 category = "gaming"

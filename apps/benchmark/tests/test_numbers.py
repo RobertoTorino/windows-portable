@@ -59,7 +59,7 @@ def test_the_readings_of_a_run(tmp_path):
 
 def made(name: str, mode: str, averages: list[float], watts: float = 25.0) -> history.Series:
     series = history.Series(name, "Shadow of the Tomb Raider", 1_790_000_000.0, handheld={**HANDHELD, "Mode": mode})
-    series.runs = [history.Run(history.DONE, n > 0, "", {"avg": average, "low1": average - 15}, {"Chip power": watts, "GPU temp": 70.0})
+    series.runs = [history.Run(history.DONE, n > 0, "", {"avg": average, "low1": average - 15}, {"Chip power": watts, "GPU temp": 70.0}, n == 0)
                    for n, average in enumerate([averages[0], *averages])]
     return series
 
@@ -83,11 +83,25 @@ def test_series_on_the_disk(tmp_path):
     (tmp_path / "other.json").write_text('{"runs": []}', encoding="utf-8")
     (tmp_path / f"{first.id}-2-frames.csv").write_text("x")
     assert history.load(tmp_path) == [second, first]
-    assert history.to_go_on([second, first], first.game) is second and second.left == 2
+    assert history.to_go_on([second, first], first.game) is second and second.left == 3
     second.open = False
     assert history.to_go_on([second, first], first.game) is None
     history.delete(tmp_path, first)
     assert history.load(tmp_path) and not list(tmp_path.glob(f"{first.id}*"))
+
+
+def test_a_series_of_version_0_1_0_stays_whole(tmp_path):
+    """It has four runs that count, and says only in a note that the first one warmed up."""
+    series = made("1", "Silent", [50, 51, 52, 55])
+    series.outcome = history.ALL_DONE
+    for run in series.runs:
+        run.warm = False
+    assert history.save(tmp_path, series)
+    [found] = history.load(tmp_path)
+    assert (found.whole, found.left, found.average("avg")) == (4, 0, 52) and history.to_go_on([found], found.game) is None
+    assert found.places() == [None, 1, 2, 3, 4]
+    found.outcome = "Stopped after a run"
+    assert (found.whole, found.left) == (5, 1)
 
 
 def test_the_handhelds_mode_and_what_is_not_right():

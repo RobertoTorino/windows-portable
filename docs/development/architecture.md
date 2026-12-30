@@ -111,7 +111,7 @@ Look at a window at 1280 x 720, the size of the handheld's screen at 150 %. Its 
 | `gamepad` | The controller, read with pygame-ce |
 | `settings`, `applog`, `platform` | The settings, the log, and the folders and programs of Windows |
 | `updates` | The newest release on GitHub, and slow work beside the window |
-| `lists`, `sharing` | A list with its rows and choices, and a file to share without names and addresses |
+| `lists`, `sharing` | A list with its rows and choices, and a line of a log without names, addresses and keys |
 | `browse`, `keep` | Choosing a file with the controller, and what to keep before something is deleted |
 | `chip`, `power`, `heat` | The temperatures and the load, the battery, and the warning for heat |
 | `play` | A game that runs, and the way out of it |

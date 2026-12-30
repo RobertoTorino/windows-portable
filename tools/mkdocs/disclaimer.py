@@ -7,16 +7,23 @@ Disclaimer section)."""
 
 from __future__ import annotations
 
-DISCLAIMER = (
-    "The Windows Portable Suite is an independent community project, not affiliated with or endorsed by ASUS, "
-    "AMD, Sony, Microsoft, NVIDIA, Valve, or the makers of the emulators and the other programs the apps work "
-    "with. ROG, ROG Ally and Armoury Crate are ASUS's; PlayStation, PS4, PS5, PS3, PS2, PSP, PS Vita, PSN, "
-    "DualSense and Remote Play are Sony's; XBOX, XBOX 360, XBOX Cloud Gaming, Game Pass and Windows are "
-    "Microsoft's; NVIDIA and DLSS are NVIDIA's; Steam, Steam Deck and Big Picture are Valve's; the names of the "
-    "emulators (shadPS4, RPCS3, PPSSPP, PCSX2, Vita3K, Xenia), of the games (Shadow of the Tomb Raider, "
-    "Cyberpunk 2077, Far Cry 6) and of HelixSR, GOG and Ubisoft Connect belong to their owners. The suite "
-    "uses them only to say what its apps work with. All other product and company names belong to their owners."
-)
+# The words are the owner's, 29-12-2026
+DISCLAIMER = "\n\n".join((
+    "The Windows Portable Suite is an independent community project and is not affiliated with, endorsed by, or "
+    "sponsored by ASUS, AMD, Sony, Microsoft, NVIDIA, Valve, or the developers of the emulators and other "
+    "software supported by its applications.",
+    "ROG, ROG Ally and Armoury Crate are trademarks or product names of ASUS. PlayStation, PS4, PS5, PS3, PS2, "
+    "PSP, PS Vita, PSN, DualSense and Remote Play are trademarks or product names of Sony. XBOX, XBOX 360, XBOX "
+    "Cloud Gaming, Game Pass and Windows are trademarks or product names of Microsoft. NVIDIA and DLSS are "
+    "trademarks or product names of NVIDIA. Steam, Steam Deck and Big Picture are trademarks or product names of "
+    "Valve.",
+    "The names of the emulators (shadPS4, RPCS3, PPSSPP, PCSX2, Vita3K and Xenia) and of the games (Shadow of the "
+    "Tomb Raider, Cyberpunk 2077 and Far Cry 6), as well as HelixSR, GOG and Ubisoft Connect, belong to their "
+    "respective owners.",
+    "These names are used solely to identify the products, platforms and software with which the suite's "
+    "applications are compatible. All other product names, trademarks and company names remain the property of "
+    "their respective owners.",
+))
 MARKER = "<!-- disclaimer -->"
 
 

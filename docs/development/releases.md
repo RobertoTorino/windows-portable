@@ -49,14 +49,15 @@ The pill with the orange edge is the one to press now.
 | 9. Device test | Installs the draft of the portal on this device, and starts it |
 | 10. Publish | Publishes the portal, after a good test |
 | 11. Not OK | Leaves the portal a draft, after a bad one |
-| 14. Finished | Lights up when GitHub is done |
+| 14. Finished | Turns green when the release is out and nothing runs on GitHub anymore |
 | 15. Pull | Brings in the commit with the pins |
 
 **Contents** shows what the release holds, with the version of each part. The versions follow from the CHANGELOG
 entries, and you can type another. When CI passes while the window is open, the release starts by itself.
 
 The other pills are for when something goes wrong. **Run CI again** starts the failed jobs again. **Stop run** and
-**Resume run** stop the release on GitHub and take it up again. What is out already is skipped.
+**Resume run** stop the release on GitHub and take it up again. What is out already is skipped. The
+**GitHub build** pill at the top opens the run on GitHub.
 
 An orange banner asks for a new Portal Tour when the portal's look changed, or for the website when it is behind.
 

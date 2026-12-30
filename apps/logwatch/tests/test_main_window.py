@@ -6,10 +6,8 @@ from __future__ import annotations
 
 import re
 import time
-import zipfile
 
 import pytest
-from PyQt6.QtCore import QStandardPaths
 
 from bc250_core import portable
 from bc250_core.gamepad import Gamepad
@@ -163,25 +161,13 @@ def test_a_line_is_left_out_and_recorded_again(window, qapp):
 def test_the_recorder_goes_on_and_off(window, qapp):
     pane = pane_of(window, "recorder", qapp)
     assert pane.values["Recorder"].text() == "Off" and pane.values["CRITICAL"].text() == "1"
-    assert ("A", "Turn on") in window.legend.items
+    assert ("A", "Turn on") in window.legend.items and "X" not in dict(window.legend.items)
     window.act("accept")
     assert pane.values["Recorder"].text() == "On" and ("A", "Turn off") in window.legend.items
     window.act("accept")
     window.recorder.problem = "It did not start."
     window.act("accept")
     assert window.popup is not None and "did not start" in pane.status.text() and pane.values["Recorder"].text() == "Off"
-
-
-def test_the_zip_is_on_the_desktop(window, qapp, tmp_path, monkeypatch):
-    shown = []
-    monkeypatch.setattr(QStandardPaths, "writableLocation", lambda _place: str(tmp_path))
-    monkeypatch.setattr(main_window, "show_in_folder", shown.append)
-    pane = pane_of(window, "recorder", qapp)
-    window.act("x")
-    [made] = tmp_path.glob("Logwatch-*.zip")
-    assert shown == [made] and pane.status.short.text() == made.name
-    with zipfile.ZipFile(made) as archive:
-        assert "findings.txt" in archive.namelist() and any(name.endswith(".jsonl") for name in archive.namelist())
 
 
 def test_the_settings_are_what_the_recorder_reads(window, qapp):

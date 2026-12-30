@@ -1,3 +1,10 @@
+Changelog: 30-12-2026 20:26:48
+
+Added. The license and the disclaimer have the owner's new texts, the same in the README, the wiki and the website. XBOX is
+written in capitals everywhere, and a test checks that.
+Fixed. A checkout that stands still on GitHub is tried again after 30 seconds, in every workflow. It could hold a release for
+an hour.
+
 Changelog: 28-12-2026 18:14:00
 
 Added. The wiki, the README and the home page have Logwatch and Benchmark. The disclaimer names the three games of Benchmark,

@@ -17,8 +17,10 @@ from bc250_core import applog
 from . import frames
 from .handheld import MODE, NONE, POWER
 
-RUNS, WARM_UP = 5, 1                    # one warm-up and four that count, on every game
+RUNS, WARM_UP = 6, 1                    # one warm-up and five that count, on every game (owner, 29-12-2026)
 COUNTED = RUNS - WARM_UP
+OLDER = 4                               # runs that count in a series of version 0.1.0
+ALL_DONE = "All runs done"              # the outcome of a whole series
 WAITING, RUNNING, DONE, REFUSED, CLOSED, HUNG = "Waiting", "Running", "Done", "Refused", "Closed", "Hung"
 NUMBERS = {"avg": "Average", "low1": "1% low", "low01": "0.1% low", "per_watt": "FPS per watt"}
 
@@ -36,6 +38,7 @@ class Run:
             watts = self.values.get("Chip power")
             return self.stats["avg"] / watts if watts and "avg" in self.stats else None
         return self.stats.get(name)
+    warm: bool = False                  # it warms the game and the handheld up, so it has no number and does not count
 
 
 @dataclass
@@ -56,21 +59,35 @@ class Series:
         return [run for run in self.runs if run.counts]
 
     @property
+    def whole(self) -> int:
+        """The runs that count in it when it is whole: four in an older one that has them."""
+        return OLDER if self.outcome == ALL_DONE and len(self.counted) == OLDER else COUNTED
+
+    @property
     def left(self) -> int:
         """The runs that count and are still to do."""
-        return max(0, COUNTED - len(self.counted))
+        return max(0, self.whole - len(self.counted))
+
+    def places(self) -> list[int | None]:
+        """The number of each run, from 1; None for a warm-up. A run that failed gives its number to the one after it."""
+        found: list[int | None] = []
+        counted = 0
+        for run in self.runs:
+            found.append(None if run.warm else counted + 1)
+            counted += run.counts
+        return found
 
     def numbers(self, name: str) -> list[float]:
         return [value for run in self.counted if (value := run.number(name)) is not None]
 
-    def median(self, name: str) -> float | None:
+    def average(self, name: str) -> float | None:
         found = self.numbers(name)
-        return statistics.median(found) if found else None
+        return statistics.fmean(found) if found else None
 
     def value(self, name: str) -> float | None:
-        """The median over the runs that count of what the handheld did, such as its power."""
+        """The average over the runs that count of what the handheld did, such as its power."""
         found = [run.values[name] for run in self.counted if name in run.values]
-        return statistics.median(found) if found else None
+        return statistics.fmean(found) if found else None
 
     @property
     def label(self) -> str:
@@ -104,6 +121,8 @@ def _read(file: Path) -> Series | None:
     try:
         found = json.loads(file.read_text(encoding="utf-8"))
         runs = [Run(**run) for run in found.pop("runs")]
+        for place, run in enumerate(runs):              # version 0.1.0 said it in the note only
+            run.warm = run.warm or not run.counts and (place == 0 or run.note.startswith("Warm-up"))
         series = Series(**found, runs=runs)
         return series if series.id == file.stem and isinstance(series.handheld, dict) else None
     except (OSError, ValueError, TypeError, KeyError, AttributeError):

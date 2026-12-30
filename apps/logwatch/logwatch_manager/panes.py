@@ -22,7 +22,7 @@ MARKS = {CRITICAL: (glyphs.close, DOT), ERROR: (glyphs.warn, DOT), WARNING: (gly
 FINDINGS_INFO = (
     "What went wrong, out of everything that was recorded. That is a program that crashed, a blue screen, a GPU timeout "
     "or a stop without a normal shutdown. It is also an error of the drive or of the suite's own apps, and an update "
-    "that was not installed. The same finding is here once, with its newest time and how many times it came.\n\n"
+    "that was not installed. A network that was gone, a service that stopped and memory that is almost full are here too. The same finding is here once, with its newest time and how many times it came.\n\n"
     "• The red cross is CRITICAL: Windows or an app stopped by itself.\n"
     "• The red triangle is ERROR.\n"
     "• The amber triangle is WARNING.\n\n"
@@ -33,7 +33,7 @@ SEARCH_INFO = (
     "LB and RB choose the log. X chooses the period, the level and whether the same lines are shown once. A line that came "
     "more than once has the number of times behind it.\n\n"
     "A on a line shows all of it, and what you can do with it: see the lines around it, or leave it out from now on.\n\n"
-    "Your name, the name of this handheld, addresses and serial numbers are masked on the screen.")
+    "Your name, the name of this handheld, addresses, serial numbers, passwords and keys are masked on the screen.")
 RECORDER_INFO = (
     "The recorder runs in the background and writes every new line to the disk. A turns it on or off. When it is on, "
     "Windows starts it at sign-in, and it goes on when you close Logwatch. It has your own rights only and needs no "
@@ -45,9 +45,7 @@ RECORDER_INFO = (
     "• Network: which program connected to which address.\n"
     "• Counters: the load, the temperatures, the power, the memory and the battery, every 5 seconds.\n\n"
     "The first time it also reads the last 7 days of Windows' own logs, which takes a few minutes. While Benchmark runs a "
-    "series, it only reads Windows' logs.\n\n"
-    "X makes a .zip file of the last 7 days on your Desktop, to share. Names, addresses and serial numbers are masked in "
-    "it. Look through it before you share it.")
+    "series, it only reads Windows' logs.")
 IGNORED_INFO = (
     "Lines you chose to leave out, such as a known issue or a false alarm. The number is how many times the line came and was "
     "left out. A records it again.")

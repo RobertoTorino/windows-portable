@@ -1,3 +1,7 @@
+Changelog: 30-12-2026 20:26:48
+
+Added. issues.json has the next steps for Logwatch, Benchmark, USB HD Cam and the website, and what bc250-windows can use.
+
 Changelog: 28-12-2026 07:44:00
 
 Added. Nexus Improvements, taken over from bc250-windows. It keeps the issues of every app of the suite in issues.json:

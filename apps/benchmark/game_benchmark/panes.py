@@ -14,35 +14,35 @@ from bc250_core.portable import AMBER, BODY, DIM, DOT, TEXT, InfoPill, Pane, Pan
 
 from . import measures
 from .handheld import NONE, SCREEN, UPDATE
-from .history import CLOSED, COUNTED, DONE, HUNG, NUMBERS, REFUSED, RUNNING, WAITING, Run, Series, differences
+from .history import CLOSED, DONE, HUNG, NUMBERS, REFUSED, RUNNING, WAITING, Run, Series, differences
 from .report import verdict, when
 
 GAMES_INFO = (
-    "The games that Benchmark can run by itself. A starts a series, which is the game's own benchmark, five times in a row. The first "
-    "run warms the game and the handheld up and does not count. The other four count.\n\n"
+    "The games that Benchmark can run by itself. A starts a series, which is the game's own benchmark, six times in a row. The first "
+    "run warms the game and the handheld up and does not count. The result is the average of the other five.\n\n"
     "• A check: the game is installed. Behind it is where it comes from.\n"
     "• An arrow into a tray: the game is not installed. Install it, and start it once yourself.\n"
     "• A triangle: a series that stopped, with its runs that count. A goes on with it.\n\n"
     "Benchmark writes the same settings into the game each time: 1920 x 1080, High, no VSync and no upscaling. Your own "
     "graphics settings of that game are not put back.\n\n"
-    "Choose the mode in Armoury Crate or in the portal first, and do not touch the handheld during the series. It takes 15 to 30 "
+    "Choose the mode in Armoury Crate or in the portal first, and do not touch the handheld during the series. It takes 20 to 35 "
     "minutes.")
 RUN_INFO = (
-    "The series that runs, or the last one. Each row is a run:\n"
+    "The series that runs, or the last one. Each row is a run that counts:\n"
     "• FPS: the average frame rate.\n"
     "• 1%: the frame rate of the slowest 1% of the frames. It says how smooth the game is. Far Cry 6 does not give it.\n"
     "• W: the power that the whole chip draws. Only with AMD's driver.\n"
     "• °C: the temperature of the GPU.\n\n"
-    "The first run is gray, as it does not count. An amber triangle is a run that goes on, and a red cross one that failed.\n\n"
+    "The first run warms up and does not count, so it has no row. An amber triangle is a run that goes on, and a red cross one that failed.\n\n"
     "During a series, A stops it after the run that goes on, or ends the game at once. When you hear a warning sound every 10 "
     "seconds, a run did not start by itself, and this page says what to press in the game. The sound stops when you press a button.")
 RESULTS_INFO = (
-    "Every series, the newest first, with the median of its runs that count, the mode and the power.\n\n"
+    "Every series, the newest first, with the average of its runs that count, the mode and the power.\n\n"
     "X chooses a series for Compare, and lets it go again. A shows all of it, and can delete it.")
 COMPARE_INFO = (
     "Two series beside each other. Choose them on Results with X. Without a choice, these are the two newest ones of the same "
     "game.\n\n"
-    "• The bars are the medians of the runs that count.\n"
+    "• The bars are the averages of the runs that count.\n"
     "• The percentage is how much the second one differs from the first. ≈ means that the runs of the two overlap, so the "
     "difference can be chance.\n"
     "• FPS per watt says how much you get out of the battery. A mode with fewer frames can still be the better one.\n\n"
@@ -50,7 +50,7 @@ COMPARE_INFO = (
 
 STATES = {WAITING: (glyphs.warn, DOT), RUNNING: (glyphs.play, AMBER), DONE: (glyphs.check, AMBER), REFUSED: (glyphs.close, DOT),
           CLOSED: (glyphs.close, DOT), HUNG: (glyphs.close, DOT)}
-ROWS = 8                                # runs on the Run pane: a series that went on twice has more than five
+ROWS = 8                                # runs on the Run pane: a series that went on twice has more than its five
 
 
 def number(value: float | None, digits: int = 1) -> str:
@@ -103,7 +103,7 @@ class RunPane(Pane):
         self.game.setText(series.game if series else "")
         self.handheld.setText("\n".join(f"{name}: {value}" for name, value in series.handheld.items()) if series else "",
                               series.label if series and series.handheld else "")
-        runs = list(enumerate(series.runs, 1))[-ROWS:] if series else []
+        runs = [(place, run) for place, run in zip(series.places(), series.runs) if place][-ROWS:] if series else []
         for (symbol, labels), found in zip(self.rows, [*runs, *[None] * ROWS]):
             if found:
                 self._fill(symbol, labels, *found)
@@ -137,7 +137,7 @@ class Bars(QWidget):
         self.pair = pair
         self.names = [name for name in NUMBERS if pair and all(series.numbers(name) for series in pair)]
         self.setAccessibleDescription("; ".join(
-            f"{NUMBERS[name]}: {number(self.pair[0].median(name))} and {number(self.pair[1].median(name))}" for name in self.names))
+            f"{NUMBERS[name]}: {number(self.pair[0].average(name))} and {number(self.pair[1].average(name))}" for name in self.names))
         self.update()
 
     def paintEvent(self, _event) -> None:  # noqa: N802 (Qt override)
@@ -147,16 +147,16 @@ class Bars(QWidget):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         apart = differences(*self.pair)
         room = self.width() - px(self.LEFT + self.RIGHT)
-        frames = max((series.median(name) or 0 for series in self.pair for name in self.names if name != "per_watt"), default=1)
+        frames = max((series.average(name) or 0 for series in self.pair for name in self.names if name != "per_watt"), default=1)
         middle, left = Qt.AlignmentFlag.AlignVCenter, Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
         for row, name in enumerate(self.names):
             y = px(self.ROW * row)
-            most = frames if name != "per_watt" else max(series.median(name) for series in self.pair)
+            most = frames if name != "per_watt" else max(series.average(name) for series in self.pair)
             painter.setFont(font(BODY + 1))
             painter.setPen(QColor(DIM))
             painter.drawText(QRectF(0, y, px(self.LEFT), px(self.BAR * 2 + 4)), middle, NUMBERS[name])
             for n, (series, color) in enumerate(zip(self.pair, (DIM, AMBER))):
-                value, top = series.median(name), y + n * px(self.BAR + 4)
+                value, top = series.average(name), y + n * px(self.BAR + 4)
                 wide = max(px(4), room * value / most)
                 painter.setPen(Qt.PenStyle.NoPen)
                 painter.setBrush(QColor(color))
@@ -207,11 +207,11 @@ def detail(series: Series) -> str:
     """All of a series, for its box: the frame rates, what the handheld did, and what it ran with."""
     def values(*names: str) -> str:
         return ", ".join(measures.text({name: value}, name) for name in names if (value := series.value(name)) is not None)
-    lines = [f"{NUMBERS[name]}: {number(series.median(name), 2 if name == 'per_watt' else 1)}" for name in NUMBERS
-             if series.median(name) is not None]
+    lines = [f"{NUMBERS[name]}: {number(series.average(name), 2 if name == 'per_watt' else 1)}" for name in NUMBERS
+             if series.average(name) is not None]
     lines += [f"{name}: {found}" for name, found in (("GPU", values("GPU load", "GPU temp")), ("CPU", values("CPU load", "CPU temp")),
                                                      ("Chip power", values("Chip power")), ("RAM", values("RAM"))) if found]
-    return "\n".join([f"{when(series)}   {len(series.counted)} of {COUNTED} runs count. {series.outcome}".rstrip(), "", *lines, "",
+    return "\n".join([f"{when(series)}   {len(series.counted)} of {series.whole} runs count. {series.outcome}".rstrip(), "", *lines, "",
                       *(f"{name}: {value}" for name, value in series.handheld.items() if name not in (SCREEN, UPDATE))])
 
 

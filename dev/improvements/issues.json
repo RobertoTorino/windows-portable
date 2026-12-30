@@ -1,5 +1,5 @@
 {
- "next": 18,
+ "next": 28,
  "apps": [
   {
    "number": 0,
@@ -29,7 +29,13 @@
    "number": 3,
    "name": "USB HD Cam",
    "description": "Makes the PS5 HD Camera a webcam. It gives the camera its driver once, and its firmware with the A button.",
-   "issues": []
+   "issues": [
+    {
+     "id": 26,
+     "text": "Settings for the picture: brightness, contrast, gain, white balance and flicker.",
+     "note": "Taken from bc250-windows, read on 30-12-2026. It also tells when the picture stands still."
+    }
+   ]
   },
   {
    "number": 4,
@@ -100,13 +106,42 @@
      "id": 13,
      "text": "Try Logwatch on the Ally for a few days, with the recorder on.",
      "note": "Look at what Findings shows, and whether it is right. Measured on a PC: a minute of recording takes 0.12 seconds of the processor, and a week took 125 MB."
+    },
+    {
+     "id": 18,
+     "text": "Record which window is in front, the screens and the devices.",
+     "note": "Taken from bc250-windows, read on 30-12-2026. It says what happened just before something went wrong. The recorder runs as the user already, so it needs no helper as in bc250-windows.\n\n**Copy from:** `apps/logwatch/logwatch_manager` of bc250-windows"
+    },
+    {
+     "id": 19,
+     "text": "Record the last lines of the log of a game, a store or an installer that failed.",
+     "note": "Taken from bc250-windows, read on 30-12-2026. Also the log of 3DMark, and the errors of PowerShell: event 4100 only, as the others can hold a whole script."
+    },
+    {
+     "id": 20,
+     "text": "A finding for heat and for a clock that is held back.",
+     "note": "Taken from bc250-windows, read on 30-12-2026. Its limit of 90 °C is too low for a handheld. Read the temperatures of a week on the Ally first."
+    },
+    {
+     "id": 21,
+     "text": "The findings do not read Windows' English text.",
+     "copy": true,
+     "tag": "bc250-windows",
+     "note": "**For:** bc250-windows. It reads the sense code of a drive, the name of a service and the word Identifying from the text, which is in the language of Windows. The event has them as data: `SenseKey`, the service's own name in the last value, and a network whose name and description are the same.\n\n**Copy from:** `apps/logwatch/logwatch_manager/findings.py`"
+    },
+    {
+     "id": 22,
+     "text": "Sleep is no network that was gone.",
+     "copy": true,
+     "tag": "bc250-windows",
+     "note": "**For:** bc250-windows. The network falls away 0.08 seconds after Windows goes to sleep, measured on 29-12-2026. Each time it is a finding there.\n\n**Copy from:** `apps/logwatch/logwatch_manager/events.py` (`_pauses`)"
     }
    ]
   },
   {
    "number": 25,
    "name": "Benchmark",
-   "description": "Runs a game's own benchmark five times and compares power modes, drivers and settings.",
+   "description": "Runs a game's own benchmark six times and compares power modes, drivers and settings.",
    "issues": [
     {
      "id": 14,
@@ -133,6 +168,21 @@
      "copy": true,
      "tag": "bc250-windows",
      "note": "**For:** bc250-windows. Its disclaimer of 28-12-2026 names none of them.\n\n**Copy from:** `README.md`, `tools/mkdocs/disclaimer.py`"
+    },
+    {
+     "id": 23,
+     "text": "Keep what Windows says about a restart during a series.",
+     "note": "Taken from bc250-windows, read on 30-12-2026. A file beside the series, `restart-<date>.txt`, with Windows' events around it."
+    },
+    {
+     "id": 24,
+     "text": "Save Compare as a picture too, to copy or to share.",
+     "note": "Taken from bc250-windows, read on 30-12-2026. Now it is saved as a web page only."
+    },
+    {
+     "id": 25,
+     "text": "Add 3DMark Steel Nomad and Geekbench 7.",
+     "note": "Taken from bc250-windows, read on 30-12-2026. After the three games were tried on the Ally."
     }
    ]
   },
@@ -214,7 +264,13 @@
    "number": 21,
    "name": "Nexus Website",
    "description": "Writes the suite's website and publishes it.",
-   "issues": []
+   "issues": [
+    {
+     "id": 27,
+     "text": "Give article.css a version in its address.",
+     "note": "Taken from bc250-windows, read on 30-12-2026. After an update a browser can keep the old style. `article.css?v=<hash>` prevents that."
+    }
+   ]
   },
   {
    "number": 22,

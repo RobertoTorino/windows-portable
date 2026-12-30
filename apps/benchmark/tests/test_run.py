@@ -34,18 +34,19 @@ def steps(tmp_path):
     return (tmp_path / "runs" / runner.STEPS).read_text(encoding="utf-8")
 
 
-def test_a_series_runs_five_times_and_four_count(machine, tmp_path, qapp):
+def test_a_series_runs_six_times_and_five_count(machine, tmp_path, qapp):
     made = ran(machine, tmp_path)
-    assert made.told == [(True, "4 runs count.")]
-    assert [run.stats["avg"] for run in made.saved.runs] == [71.5, 72.5, 73.5, 74.5, 75.5]
-    assert [run.counts for run in made.saved.runs] == [False, True, True, True, True]
+    assert made.told == [(True, "5 runs count.")]
+    assert [run.stats["avg"] for run in made.saved.runs] == [71.5, 72.5, 73.5, 74.5, 75.5, 76.5]
+    assert [run.counts for run in made.saved.runs] == [False, True, True, True, True, True]
+    assert made.saved.places() == [None, 1, 2, 3, 4, 5]
     assert made.saved.runs[1].stats["low1"] > 0 and made.saved.runs[1].values["Chip power"] == 25
     # The launcher, up until Options is the chosen row, and three down in its list to Display and Graphics
     assert machine.pressed[:10] == ["enter", "up", "up", "up", "enter", "down", "down", "down", "enter", "r"]
-    assert machine.pressed.count("r") == 5 and not machine.on and machine.awake_now == [True, False]
-    assert len(list((tmp_path / "runs").glob("*-frames.csv"))) == len(list((tmp_path / "runs").glob("*-readings.csv"))) == 4
+    assert machine.pressed.count("r") == 6 and not machine.on and machine.awake_now == [True, False]
+    assert len(list((tmp_path / "runs").glob("*-frames.csv"))) == len(list((tmp_path / "runs").glob("*-readings.csv"))) == 5
     [kept] = history.load(tmp_path / "runs")
-    assert kept == made.saved and kept.median("avg") == 74 and round(kept.median("per_watt"), 2) == 2.96
+    assert kept == made.saved and kept.average("avg") == 74.5 and round(kept.average("per_watt"), 2) == 2.98
     assert history.to_go_on([kept], SOTTR.title) is None
 
 
@@ -83,7 +84,7 @@ def test_a_run_the_keys_do_not_start_is_started_by_hand(machine, tmp_path, qapp)
     machine.by_hand_after = 10**9
     made.hand.connect(lambda text: (asked.append(text), setattr(machine, "by_hand_after", machine.waits + 3000)))
     made.start(threaded=False)
-    assert asked == [hand.todo(1, 5, SOTTR.by_hand)] and made.told[0][0] is True        # it waits as long as it takes
+    assert asked == [hand.todo(runner.WARMING, SOTTR.by_hand)] and made.told[0][0] is True        # it waits as long as it takes
     assert any(history.WAITING in states for states in made.states)
 
 
@@ -92,7 +93,7 @@ def test_a_later_run_has_steps_of_its_own(machine, tmp_path, qapp):
     made.ran.connect(lambda: setattr(machine, "by_hand_after", 10**9) if len(made.saved.counted) == 1 and not asked else None)
     made.hand.connect(lambda text: (asked.append(text), setattr(machine, "by_hand_after", machine.waits + 5)))
     made.start(threaded=False)
-    assert asked == [hand.todo(3, 5, SOTTR.by_hand_again)] and made.told[0][0] is True
+    assert asked == [hand.todo("Run 2 of 5", SOTTR.by_hand_again)] and made.told[0][0] is True
 
 
 def test_stop_after_the_run_and_go_on(machine, tmp_path, qapp):
@@ -101,9 +102,10 @@ def test_stop_after_the_run_and_go_on(machine, tmp_path, qapp):
     made.start(threaded=False)
     assert made.told == [(True, "1 run counts.")] and not machine.on
     halfway = history.to_go_on(history.load(tmp_path / "runs"), SOTTR.title)
-    assert halfway.left == 3 and not halfway.busy
+    assert halfway.left == 4 and not halfway.busy
     again = ran(machine, tmp_path, saved=halfway)
-    assert again.told == [(True, "3 runs count.")] and [run.counts for run in again.saved.runs] == [False, True, False, True, True, True]
+    assert again.told == [(True, "4 runs count.")] and [run.counts for run in again.saved.runs] == [False, True, False, True, True, True, True]
+    assert again.saved.places() == [None, 1, None, 2, 3, 4, 5]
     assert len(history.load(tmp_path / "runs")) == 1
 
 
@@ -118,10 +120,10 @@ def test_stop_now_ends_the_game(machine, tmp_path, qapp):
 def test_a_run_that_hangs_ends_the_game_and_the_series_goes_on(machine, tmp_path, qapp):
     machine.frozen_run = 3
     made = ran(machine, tmp_path)
-    assert made.told == [(False, "Run 3 hung: the game stood still for 60 s. The game was ended.")] and not machine.on
+    assert made.told == [(False, "Run 2 hung: the game stood still for 60 s. The game was ended.")] and not machine.on
     assert [run.state for run in made.saved.runs] == ["Done", "Done", "Hung"]
     machine.frozen_run = None
-    assert ran(machine, tmp_path, saved=history.load(tmp_path / "runs")[0]).told == [(True, "3 runs count.")]
+    assert ran(machine, tmp_path, saved=history.load(tmp_path / "runs")[0]).told == [(True, "4 runs count.")]
 
 
 def test_what_stops_a_series_before_the_game_starts(machine, tmp_path, qapp):
@@ -148,19 +150,19 @@ def test_keys_lost_while_the_game_stands_still_do_no_harm(machine, tmp_path, qap
     made.starting.connect(lambda: setattr(machine, "lost_until", machine.clock + 45))
     machine.launch = lambda profile: (launch(profile), setattr(machine, "page", "menu"))[0]
     made.start(threaded=False)
-    assert made.told[0][0] is True and machine.pressed.count("up") > 3 and machine.runs == 5
+    assert made.told[0][0] is True and machine.pressed.count("up") > 3 and machine.runs == 6
 
 
 @pytest.mark.parametrize("row", range(5))
 def test_the_menu_is_seen_whichever_row_is_chosen(machine, tmp_path, qapp, row):
     machine.first_row, machine.thanks = row, row == 0                   # and the thanks of a first start are closed
-    assert ran(machine, tmp_path).told[0][0] is True and machine.runs == 5
+    assert ran(machine, tmp_path).told[0][0] is True and machine.runs == 6
 
 
 def test_a_handheld_without_amds_driver_has_no_watts(machine, tmp_path, qapp):
     machine.gpu = False
     made = ran(machine, tmp_path)
-    assert made.told[0][0] is True and made.saved.median("per_watt") is None and "GPU load" not in made.saved.runs[1].values
+    assert made.told[0][0] is True and made.saved.average("per_watt") is None and "GPU load" not in made.saved.runs[1].values
 
 
 # --- Cyberpunk 2077 ---------------------------------------------------------------------------------------------------
@@ -168,10 +170,10 @@ def test_a_handheld_without_amds_driver_has_no_watts(machine, tmp_path, qapp):
 def test_cyberpunk_writes_a_folder_per_run(tmp_path, qapp):
     machine = FakeCyberpunk(tmp_path / "handheld")
     made = ran(machine, tmp_path, CYBERPUNK)
-    assert made.told == [(True, "4 runs count.")] and made.saved.runs[1].stats["avg"] == 60.5
+    assert made.told == [(True, "5 runs count.")] and made.saved.runs[1].stats["avg"] == 60.5
     first = ["space", "space", "down", "up", "enter", "3", "3", "3", "b", "enter"]
-    assert machine.pressed[:len(first)] == first and machine.pressed.count("b") == 5 and not machine.on
-    assert "Key space: sent, on cyberpunk-intro, 1.00" in steps(tmp_path) and "Done: 4 runs count" in steps(tmp_path)
+    assert machine.pressed[:len(first)] == first and machine.pressed.count("b") == 6 and not machine.on
+    assert "Key space: sent, on cyberpunk-intro, 1.00" in steps(tmp_path) and "Done: 5 runs count" in steps(tmp_path)
     assert "Screen cyberpunk-menu: seen after" in steps(tmp_path)
 
 
@@ -198,7 +200,7 @@ def test_a_screen_that_does_not_come_asks_for_a_hand(tmp_path, qapp):
     made, asked = series(machine, tmp_path, CYBERPUNK), []
     made.hand.connect(lambda text: (asked.append(text), setattr(machine, "hidden", False)))
     made.start(threaded=False)
-    assert asked == [hand.todo(1, 5, CYBERPUNK.by_hand)] and machine.runs == 5
+    assert asked == [hand.todo(runner.WARMING, CYBERPUNK.by_hand)] and machine.runs == 6
     assert "Screen cyberpunk-title: NOT seen in 180 s, 0.30 at most" in steps(tmp_path)
     assert machine.nudges > 100                                         # each look asks the game for the keyboard's symbols
 
@@ -208,9 +210,9 @@ def test_a_screen_that_does_not_come_asks_for_a_hand(tmp_path, qapp):
 def test_far_cry_has_its_average_only(tmp_path, qapp):
     machine = FakeFarCry6(tmp_path / "handheld")
     made = ran(machine, tmp_path, FARCRY6)
-    assert made.told == [(True, "4 runs count.")] and machine.runs == 5 and not machine.on and not machine.popup
-    assert made.saved.runs[1].stats == {"avg": 45.0} and made.saved.median("low1") is None
-    assert machine.pointer_in_run == 5                                  # it is away while a run is on screen
+    assert made.told == [(True, "5 runs count.")] and machine.runs == 6 and not machine.on and not machine.popup
+    assert made.saved.runs[1].stats == {"avg": 45.0} and made.saved.average("low1") is None
+    assert machine.pointer_in_run == 6                                  # it is away while a run is on screen
 
 
 def test_a_start_that_ubisoft_connect_loses_is_done_once_more(tmp_path, qapp):
@@ -232,7 +234,7 @@ def test_a_series_that_was_busy_can_go_on(tmp_path, boot, why):
     assert history.save(tmp_path, saved)
     broken = history.stopped(tmp_path, history.load(tmp_path), boot)
     assert broken.outcome == why and [run.state for run in broken.runs] == ["Done", "Hung"]
-    assert history.stopped(tmp_path, history.load(tmp_path), boot) is None and history.to_go_on([broken], SOTTR.title).left == 3
+    assert history.stopped(tmp_path, history.load(tmp_path), boot) is None and history.to_go_on([broken], SOTTR.title).left == 4
 
 
 def test_a_settings_key_the_game_has_not_written_yet():

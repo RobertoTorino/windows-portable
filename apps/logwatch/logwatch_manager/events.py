@@ -12,6 +12,7 @@ import re
 import sys
 import time as clock
 import xml.etree.ElementTree as ElementTree
+from dataclasses import replace
 from datetime import UTC, datetime
 
 from . import findings
@@ -28,6 +29,11 @@ LEVELS = {1: CRITICAL, 2: ERROR, 3: WARNING}
 SPACE = "{http://schemas.microsoft.com/win/2004/08/events/event}"
 SUBSCRIBE_OLDEST, TOLERATE = 2, 0x1000
 RENDER_XML, MESSAGE_EVENT = 1, 1
+# To sleep, awake, off and on: the network and the Bluetooth devices go with it, and that is no fault
+PAUSES = ("Kernel-Power 42:", "Kernel-Power 506:", "Kernel-Power 507:", "Kernel-Power 107:", "Kernel-Power 109:",
+          "Kernel-General 12:", "Kernel-General 13:", "Power-Troubleshooter 1:")
+AROUND = 60                             # s before and after such a pause
+GONE = 3600                             # s: a network that was away for longer was not wanted
 
 
 def parse(xml: str, message: str = "") -> tuple[Record, tuple[str, int]] | None:
@@ -167,7 +173,28 @@ class Events:
             whole = whole and left > 0
         if whole:                       # else a start in the middle of a long read would miss what is left
             self.memory["events"] = self.newest
-        return found
+        return self._pauses(found)
+
+    def _pauses(self, found: list[Record]) -> list[Record]:
+        """The findings that need more than one event: a network that was gone while the handheld was awake, with how long,
+        and no Bluetooth device that dropped out because of sleep."""
+        made = []
+        for record in sorted(found, key=lambda record: record.time):
+            paused = self.memory.get("pause", 0.0)
+            if record.text.startswith(PAUSES):
+                self.memory["pause"] = record.time
+            elif record.text.startswith("HidBth 2:") and record.time - paused < AROUND:
+                record = replace(record, level=INFO, finding="")
+            made.append(record)
+            if record.name != findings.NETWORK:
+                continue
+            if record.text.startswith("NetworkProfile 10001:"):
+                self.memory["network gone"] = record.time
+            elif (since := self.memory.pop("network gone", 0.0)) and record.time - since < GONE and paused < since - AROUND:
+                made.append(Record(record.time, WARNING, "system", findings.NETWORK,
+                                   f"The network is back after {max(1, round(record.time - since))} seconds.",
+                                   "The network was gone"))
+        return made
 
     def _new(self, record: Record, place: tuple[str, int]) -> bool:
         """Whether the recorder does not have it yet: after a start the last ones come again."""

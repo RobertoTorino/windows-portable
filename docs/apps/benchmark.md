@@ -4,7 +4,7 @@
 
 # Benchmark
 
-Benchmark measures how fast a game runs on your handheld. It starts the game's own benchmark five times by itself, and keeps
+Benchmark measures how fast a game runs on your handheld. It starts the game's own benchmark six times by itself, and keeps
 the frame rates with the power and the temperatures. Then it compares two series: Silent with Turbo, the battery with the
 charger, or an old graphics driver with a new one.
 
@@ -33,7 +33,7 @@ wants to know. Set the game to English: Benchmark knows its screens by their Eng
    [Performance Mode page](../portal.md#the-performance-mode-page).
 2. Go to the **Games** card and choose the game with **A**.
 3. Read what is not right yet, if there is anything, and press **A** on **Start**.
-4. Put the handheld down until the window is back. That takes 15 to 30 minutes.
+4. Put the handheld down until the window is back. That takes 20 to 35 minutes.
 
 Before the start, Benchmark says when something makes the numbers unfair. You can start anyway. It looks at these:
 
@@ -42,7 +42,7 @@ Before the start, Benchmark says when something makes the numbers unfair. You ca
 - The battery saver is on
 - Game Bar records in the background
 
-The first run warms the game and the handheld up, and does not count. The other four do. The mode, the power and the driver
+The first run warms the game and the handheld up, and does not count. The result is the average of the other five. The mode, the power and the driver
 have to stay as they were at the start. When one of them changes, the series stops. It also stops when the battery is under
 20 %, or when a Windows update waits for a restart.
 
@@ -79,6 +79,8 @@ FPS per watt.
 
 **X** on a row of **Results** chooses a series, and a second one of the same game goes beside it. Without a choice, Compare
 shows the two newest series of the same game.
+
+The numbers are the averages of the runs that count. A series of version 0.1.0 has four of them, and stays as it is.
 
 The percentage is how much the second series differs from the first. It shows only when every run of one is faster than every
 run of the other. If not, you see ≈, and the difference can be chance. **X** saves the comparison as a web page on your

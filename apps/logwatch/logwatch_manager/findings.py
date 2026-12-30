@@ -7,9 +7,9 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from .records import CRITICAL, ERROR, WARNING
+from .records import CRITICAL, ERROR, INFO, WARNING
 
-GPU, HANDHELD, DRIVE, UPDATE = "GPU driver", "Windows", "Drive", "Windows Update"
+GPU, HANDHELD, DRIVE, UPDATE, NETWORK = "GPU driver", "Windows", "Drive", "Windows Update", "Network"
 # Windows' own codes: a blue screen, or a report of the kernel that Windows survived
 CODES = {0x116: "the GPU did not recover from a timeout", 0x117: "GPU timeout", 0x141: "GPU timeout",
          0x9F: "a driver did not follow Windows into or out of sleep", 0x124: "the hardware reported an error",
@@ -17,6 +17,11 @@ CODES = {0x116: "the GPU did not recover from a timeout", 0x117: "GPU timeout", 
 GPU_CODES = {0x116, 0x117, 0x141, 0x1A8, 0x1B0, 0x1B8}
 _DLL = re.compile(r"([\w.+-]+\.dll)\b", re.IGNORECASE)
 _CODE = re.compile(r"^\s*0x([0-9a-f]+)", re.IGNORECASE)
+
+DRIVE_FAILED = {3, 4, 0xB}              # the sense keys of a real fault: the medium, the hardware, or it gave up
+# The services that sound, Bluetooth and the network need, by the names that are the same in every language. Others stop at
+# every shutdown, so those say nothing
+SERVICES = {"audiosrv", "audioendpointbuilder", "bthserv", "btagservice", "dhcp", "dnscache", "wlansvc"}
 
 
 @dataclass(frozen=True)
@@ -43,9 +48,32 @@ def _number(text: str) -> int:
         return 0
 
 
+def _service(value: str) -> str:
+    """A service's own name: the last value of its event, as the bytes of UTF-16."""
+    try:
+        return bytes.fromhex(value).decode("utf-16-le").rstrip("\0").lower()
+    except ValueError:
+        return ""
+
+
 def of_event(provider: str, number: int, data: dict[str, str]) -> Finding | None:
-    """*data*: the event's values by their names, or by "0", "1" and so on for an event without names."""
+    """*data*: the event's values by their names, or by "0", "1" and so on for an event without names. Windows' text says
+    nothing here: it is in the language of Windows."""
     values = list(data.values())
+    if provider == "Microsoft-Windows-StorPort" and number == 549:
+        # The drive's answer. 5: it does not know the question, 0 and 6: nothing is wrong. Windows calls them all an error
+        if _number(data.get("SenseKey", "")) in DRIVE_FAILED:
+            return Finding(ERROR, DRIVE, "The drive reported an error")
+        return Finding(INFO, DRIVE, "")
+    if provider == "Service Control Manager" and number in (7023, 7024, 7031, 7034) and values:
+        return Finding(ERROR, values[0], "The service stopped by itself") if _service(values[-1]) in SERVICES else None
+    if provider == "Microsoft-Windows-NetworkProfile" and number in (10000, 10001):
+        # Of a network that Windows still looks at, the name and the description are the same. events.py makes the finding
+        return Finding(INFO, NETWORK, "") if data.get("Name") != data.get("Description") else None
+    if provider == "HidBth" and number == 2:
+        return Finding(WARNING, "Devices", "A Bluetooth device dropped out")
+    if provider == "Microsoft-Windows-Resource-Exhaustion-Detector" and number == 2004:
+        return Finding(WARNING, HANDHELD, "The memory is almost full")
     if provider == "Microsoft-Windows-Kernel-Power" and number == 41:
         if _number(data.get("BugcheckCode", "")):
             why = " after a blue screen"

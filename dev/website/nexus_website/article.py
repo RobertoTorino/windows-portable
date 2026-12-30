@@ -275,6 +275,8 @@ def build(root: Path = CHECKOUT, shot_folder: Path = SHOTS, copy: Path = COPY) -
 {"".join(f"<p>{inline(p)}</p>" for p in readme_section("License", root))}
 <h4>Disclaimer</h4>
 {"".join(f"<p>{inline(p)}</p>" for p in readme_section("Disclaimer", root))}
+<h4>This website and its design</h4>
+{"".join(f"<p>{inline(item)}</p>" for item in items(words.get("Website license", [])))}
 </div></footer>""")
 
     html = f"""<!DOCTYPE html>

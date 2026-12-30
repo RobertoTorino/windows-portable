@@ -47,7 +47,7 @@ in each game and set it there.
 [Game Loader](apps/loader.md) plays your PS2, PSP, PS3, PS4, PS Vita and XBOX 360 games from one place. It installs the
 emulator for you.
 
-[Benchmark](apps/benchmark.md) runs a game's own benchmark five times and compares two series, such as Silent and Turbo.
+[Benchmark](apps/benchmark.md) runs a game's own benchmark six times and compares two series, such as Silent and Turbo.
 </div>
 <div class="home-card" markdown>
 #### :material-toolbox: Utilities
@@ -189,14 +189,18 @@ Open an issue on [GitHub](https://github.com/RobertoTorino/windows-portable/issu
 
 ## License
 
-The suite is under GPL-3.0-or-later. [Remote Play](apps/rplay.md) is under AGPL-3.0 instead. Its protocol code comes
-from chiaki-ng. Each app has its own `LICENSE`.
+The suite is licensed under GPL-3.0-or-later. Each application retains its own individual license. [Remote
+Play](apps/rplay.md) is licensed under AGPL-3.0, as its protocol code comes from chiaki-ng.
 
-The icons and pictures were made with generative AI tools and edited by hand. The music of the video tours was made with
-generative AI tools.
+The icons and pictures were generated using AI tools and subsequently refined by hand in Photoshop. The music used in
+the video tours was also generated using AI tools.
 
-The sounds were made without AI. Code made the portal's intro sound, from arithmetic alone. The portal's sound on a
-controller action and DatStation's quiz music were made by hand in Audacity. All are under the license of the app or tool they come with, like its code.
+All sounds were created without AI assistance. The portal's intro sound is generated entirely through arithmetic
+operations in its own code. The portal's controller-action sound and the quiz music of DatStation were manually
+created in Audacity.
+
+All assets are distributed under the license applicable to their respective folders, in the same manner as the
+accompanying code.
 
 Each release also carries `THIRD-PARTY-NOTICES.txt`, with the licenses of what its program bundles, such as Python, Qt
 and the fonts. In USB HD Cam that includes FFmpeg, because Qt shows and records its picture with FFmpeg's libraries.

@@ -1,3 +1,9 @@
+Changelog: 30-12-2026 20:26:48
+
+Added. Every benchmark runs six times. The first run warms up and does not count, and the result is the average of the other
+five. It was the median of four. A series from before it stays whole with its four runs.
+Added. Run 1 is the first run that counts. The warm-up has no row on the Run card.
+
 Changelog: 28-12-2026 19:41:21
 
 Release 0.1.0.

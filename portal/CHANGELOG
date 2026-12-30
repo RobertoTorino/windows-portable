@@ -1,3 +1,11 @@
+Changelog: 30-12-2026 20:53:28
+
+Release 11.11.0.
+
+Changelog: 30-12-2026 20:26:48
+
+Fixed. The line of Benchmark says that it runs a game's benchmark six times.
+
 Changelog: 28-12-2026 19:41:23
 
 Release 11.10.0. Pins wp-test-v5.3.0, wp-rplay-v1.4.0, wp-hdcam-v1.3.0, wp-bios-v1.3.0, wp-sftp-v1.3.0, wp-smart-v1.3.0, wp-support-v1.3.0, wp-datstat-v1.3.0, wp-upscale-v1.3.0, wp-hdcontrol-v1.3.0, wp-ssd-v1.3.0, wp-loader-v0.15.0, wp-logwatch-v0.1.0, wp-benchmark-v0.1.0.

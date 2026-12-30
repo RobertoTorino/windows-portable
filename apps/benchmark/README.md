@@ -6,7 +6,7 @@
 
 # Benchmark
 
-Runs a game's own benchmark five times and compares power modes, drivers and settings.
+Runs a game's own benchmark six times and compares power modes, drivers and settings.
 
 It is made for a handheld. It runs full screen, and everything also works by touch. The controller moves the amber
 focus, **B** goes back and **⧉** (View) exits the app.

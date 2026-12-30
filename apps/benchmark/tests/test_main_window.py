@@ -107,9 +107,9 @@ def test_a_whole_series_from_the_games_to_the_results(qapp, machine):
     window.open_game(SOTTR.title)
     assert "• The screen is 1280 x 720." in window.popup.text.toPlainText()
     window.popup.content.chosen.emit("new")
-    assert window.worker is None and window.run_pane.status.text() == "4 runs count." and machine.runs == 5
+    assert window.worker is None and window.run_pane.status.text() == "5 runs count." and machine.runs == 6
     assert window.panes.currentWidget() is window.run_pane and not window.isMinimized()
-    assert "74.0 FPS   Turbo, charger" in next(iter(window.results_pane.list.pills.values())).text()
+    assert "74.5 FPS   Turbo, charger" in next(iter(window.results_pane.list.pills.values())).text()
     assert not window.run_pane.rows[4][0].isHidden() and window.run_pane.rows[5][0].isHidden()
     window.close()
 
@@ -120,10 +120,10 @@ def test_a_series_that_stopped_goes_on(qapp, machine):
     window.open_game(SOTTR.title)
     assert list(window.popup.content.rows) == ["new"]
     window.popup.content.chosen.emit("new")
-    assert "Run 3 hung" in window.run_pane.status.text()
+    assert "Run 2 hung" in window.run_pane.status.text()
     machine.frozen_run = None
     window.open_game(SOTTR.title)
-    assert list(window.popup.content.rows) == ["on", "new"] and window.games_pane.list.pills[SOTTR.title].text().endswith("1 of 4")
+    assert list(window.popup.content.rows) == ["on", "new"] and window.games_pane.list.pills[SOTTR.title].text().endswith("1 of 5")
     window.popup.content.chosen.emit("on")
     assert len(window.series) == 1 and window.series[0].left == 0
     window.close()
@@ -178,7 +178,7 @@ def test_the_sound_goes_on_until_the_run_starts(qapp, machine):
     window.open_game(SOTTR.title)
     window.popup.content.chosen.emit("new")
     assert len(seen) == 3 and seen[0].startswith("1. ") and window.popup is None and not window.alert.on
-    assert window.run_pane.status.text() == "4 runs count."
+    assert window.run_pane.status.text() == "5 runs count."
     window.close()
 
 

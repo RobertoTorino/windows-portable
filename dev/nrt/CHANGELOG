@@ -1,3 +1,9 @@
+Changelog: 30-12-2026 20:26:48
+
+Added. 14. Finished turns green when the release is out and nothing runs on GitHub anymore. It stays gray for a minute after
+Publish, and while GitHub does not answer.
+Breaking. The pill 16. Open run is gone. The GitHub build pill opens the run.
+
 Changelog: 28-12-2026 07:44:00
 
 Fixed. The words of Push say that CI runs on GitHub, and those of Record no longer name a voice. The tour has none.

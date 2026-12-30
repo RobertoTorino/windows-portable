@@ -4,13 +4,13 @@
 
 Every test of the suite, by test folder: the test file, the test, how many cases a parametrized test runs, the time it took when that was 0.1 s or more, and what it checks (its docstring's first sentence, else its name). `tools/all_tests.py` writes this page from the tests, and CI fails when it is not the list of the tests as they are. The cases and the times are of one local pytest run of each folder (`tools/all_tests.py --run`), without the container and package setup each CI job has first; a test added since has none yet.
 
-2254 test functions (2654 cases counting the parametrized ones) in 26 test folders, and 21 installer tests.
+2259 test functions (2659 cases counting the parametrized ones) in 26 test folders, and 21 installer tests.
 
 ## Summary
 
 | Test folder | Files | Tests | Time |
 |---|---|---|---|
-| [apps/benchmark](#appsbenchmark) | 7 | 68 |  |
+| [apps/benchmark](#appsbenchmark) | 7 | 69 |  |
 | [apps/bios](#appsbios) | 7 | 68 | 2.3 s |
 | [apps/datstat](#appsdatstat) | 6 | 48 | 7.0 s |
 | [apps/hdcam](#appshdcam) | 9 | 81 | 4.7 s |
@@ -29,14 +29,14 @@ Every test of the suite, by test folder: the test file, the test, how many cases
 | [dev/deps](#devdeps) | 7 | 94 | 4.0 s |
 | [dev/improvements](#devimprovements) | 3 | 41 |  |
 | [dev/itests](#devitests) | 1 | 15 | 0.3 s |
-| [dev/nrt](#devnrt) | 5 | 149 | 530.5 s |
+| [dev/nrt](#devnrt) | 5 | 150 | 530.5 s |
 | [dev/shared](#devshared) | 1 | 27 | 0.3 s |
 | [dev/sounds](#devsounds) | 2 | 22 | 0.9 s |
 | [dev/textcheck](#devtextcheck) | 2 | 21 | 2.3 s |
 | [dev/website](#devwebsite) | 2 | 29 | 4.4 s |
 | [portal](#portal) | 7 | 101 | 17.1 s |
-| [tools](#tools) | 43 | 288 | 182.7 s |
-| **All** | | **2254** | **842 s** |
+| [tools](#tools) | 44 | 291 | 182.7 s |
+| **All** | | **2259** | **842 s** |
 
 The pytest runs together take the time above. The rest of a local CI run is the setup of each job (a venv on Python 3.12 with the job's own packages, once per test folder) and the jobs that are not pytest: the installer tests, the repository's rules and the portal's zip. A push runs the jobs of what it changed, not all of them.
 
@@ -70,7 +70,7 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 
 ## apps/benchmark
 
-68 tests in 7 files.
+69 tests in 7 files.
 
 | File | Test | Cases | Time | What it checks |
 |---|---|---|---|---|
@@ -115,9 +115,10 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 | `test_numbers.py` | `test_the_readings_of_a_run` |  |  | The readings of a run. |
 | `test_numbers.py` | `test_two_series_beside_each_other` |  |  | Two series beside each other. |
 | `test_numbers.py` | `test_series_on_the_disk` |  |  | Series on the disk. |
+| `test_numbers.py` | `test_a_series_of_version_0_1_0_stays_whole` |  |  | It has four runs that count, and says only in a note that the first one warmed up. |
 | `test_numbers.py` | `test_the_handhelds_mode_and_what_is_not_right` |  |  | The handhelds mode and what is not right. |
 | `test_numbers.py` | `test_windows_answers_without_an_administrator` |  |  | Windows answers without an administrator. |
-| `test_run.py` | `test_a_series_runs_five_times_and_four_count` |  |  | A series runs five times and four count. |
+| `test_run.py` | `test_a_series_runs_six_times_and_five_count` |  |  | A series runs six times and five count. |
 | `test_run.py` | `test_the_agreed_settings_are_written_first` |  |  | The agreed settings are written first. |
 | `test_run.py` | `test_a_run_with_other_settings_stops_the_series` |  |  | A run with other settings stops the series. |
 | `test_run.py` | `test_a_handheld_that_changes_stops_the_series` |  |  | A handheld that changes stops the series. |
@@ -668,7 +669,6 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 | `test_main_window.py` | `test_nothing_that_was_searched_is_in_the_log` |  |  | Nothing that was searched is in the log. |
 | `test_main_window.py` | `test_a_line_is_left_out_and_recorded_again` |  |  | A line is left out and recorded again. |
 | `test_main_window.py` | `test_the_recorder_goes_on_and_off` |  |  | The recorder goes on and off. |
-| `test_main_window.py` | `test_the_zip_is_on_the_desktop` |  |  | The zip is on the desktop. |
 | `test_main_window.py` | `test_the_settings_are_what_the_recorder_reads` |  |  | The settings are what the recorder reads. |
 | `test_main_window.py` | `test_purge_asks_and_works_without_a_recorder` |  |  | Purge asks and works without a recorder. |
 | `test_main_window.py` | `test_the_name_the_version_and_the_icons` |  |  | The name the version and the icons. |
@@ -695,6 +695,7 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 | `test_sources.py` | `test_an_emulator_that_repeats_itself_does_not_flood` |  |  | An emulator that repeats itself does not flood. |
 | `test_sources.py` | `test_a_crash_of_a_program_names_the_file` |  |  | A crash of a program names the file. |
 | `test_sources.py` | `test_the_events_with_a_finding` |  |  | The events with a finding. |
+| `test_sources.py` | `test_a_network_that_was_gone_counts_only_while_awake` |  |  | A network that was gone counts only while awake. |
 | `test_sources.py` | `test_what_is_no_event_is_left_out` |  |  | What is no event is left out. |
 | `test_sources.py` | `test_the_question_for_windows_is_whole` |  |  | The question for windows is whole. |
 | `test_sources.py` | `test_the_same_event_does_not_come_twice_after_a_restart` |  |  | The same event does not come twice after a restart. |
@@ -1475,9 +1476,9 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 | `test_settings_page.py` | `test_a_value_the_app_does_not_offer_is_shown_as_it_is` |  |  | A value the app does not offer is shown as it is. |
 | `test_settings_page.py` | `test_nothing_is_written_while_the_emulator_runs_or_the_file_refuses` |  |  | Nothing is written while the emulator runs or the file refuses. |
 | `test_settings_page.py` | `test_the_window_holds_the_page` |  |  | The window holds the page. |
-| `test_sharing.py` | `test_what_says_who_or_which_pc_gets_a_word` |  |  | What says who or which pc gets a word. |
-| `test_sharing.py` | `test_a_version_is_no_address` |  |  | A version is no address. |
-| `test_sharing.py` | `test_the_zip_has_masked_copies` |  |  | The zip has masked copies. |
+| `test_sharing.py` | `test_private_things_get_a_word` |  |  | Private things get a word. |
+| `test_sharing.py` | `test_what_a_developer_needs_stays` |  |  | What a developer needs stays. |
+| `test_sharing.py` | `test_a_name_that_tells_nothing_stays` |  |  | A name that tells nothing stays. |
 | `test_sound.py` | `test_the_volume_bazzite_remembers` |  |  | A line per stream, the volume and mute as JSON; a space in an application's name is a backslash and an s. |
 | `test_sound.py` | `test_the_state_home` |  |  | The state home. |
 | `test_sound.py` | `test_the_words` |  |  | The words. |
@@ -1820,7 +1821,7 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 
 ## dev/nrt
 
-149 tests in 5 files, 530.5 s in a local run.
+150 tests in 5 files, 530.5 s in a local run.
 
 | File | Test | Cases | Time | What it checks |
 |---|---|---|---|---|
@@ -1903,6 +1904,7 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 | `test_flow.py` | `test_the_tickers_text_is_copied_and_a_click_opens_nothing` |  | 6.6 s | Owner, 15-12-2026: a click opened GitHub, so the text of the box could not be copied. |
 | `test_flow.py` | `test_start_follows_by_itself_when_this_window_saw_ci_pass` |  | 11.1 s | Owner, 20-11-2026: "If CI passes in NRT we autostart". |
 | `test_flow.py` | `test_start_does_not_follow_by_itself_when_the_settings_say_so_or_another_commit_waited` |  | 7.7 s | Start does not follow by itself when the settings say so or another commit waited. |
+| `test_flow.py` | `test_finished_is_green_only_while_nothing_runs_on_github` |  |  | Owner, 28-12-2026: the last pill, Open run, was lit during a release, which looked finished. |
 | `test_flow.py` | `test_the_last_step_waits_until_github_runs_nothing_more` |  | 9.4 s | Owner, 20-11-2026: step 9 had its check while the wiki still ran on GitHub, git pull could be pressed while jobs still ran, and the tool said finished while git pull was still to press. |
 | `test_main.py` | `test_an_uncaught_error_is_shown_without_the_user_name` |  |  | An uncaught error is shown without the user name. |
 | `test_main.py` | `test_an_error_while_the_box_shows_opens_no_second_box` |  |  | An error while the box shows opens no second box. |
@@ -2211,7 +2213,7 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 
 ## tools
 
-288 tests in 43 files, 182.7 s in a local run.
+291 tests in 44 files, 182.7 s in a local run.
 
 | File | Test | Cases | Time | What it checks |
 |---|---|---|---|---|
@@ -2337,6 +2339,7 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 | `test_dev_versions.py` | `test_the_real_dev_apps_are_listed` |  |  | The real dev apps are listed. |
 | `test_disclaimer.py` | `test_sets_the_text_and_fills_the_marker` |  |  | Sets the text and fills the marker. |
 | `test_disclaimer.py` | `test_every_disclaimer_has_the_same_text` |  | 0.1 s | Every Disclaimer section in the repository's Markdown is the hook's text (owner, 28-10-2026: all disclaimers look the same): the marker on a wiki's home page, written out word for word everywhere else. |
+| `test_disclaimer.py` | `test_xbox_is_in_capitals` |  |  | XBOX is the official name (owner, 29-12-2026). |
 | `test_disclaimer.py` | `test_every_wiki_uses_it` |  |  | Every wiki uses it. |
 | `test_installer_tests.py` | `test_every_app_and_portal_entry_has_an_installer_test` |  |  | Every app and portal entry has an installer test. |
 | `test_installer_tests.py` | `test_every_installer_test_is_for_something_that_exists` |  |  | Every installer test is for something that exists. |
@@ -2503,3 +2506,5 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 | `test_wiki_designs.py` | `test_the_header_has_variables_of_its_own` |  |  | The header's background and text are what the panel changes for the header, in each wiki: the text is the name beside the icon (the wiki) or the links alone (the Nexus page, whose icon carries the name). |
 | `test_wiki_names.py` | `test_everything_the_wiki_names_is_there` |  | 4.4 s | Everything the wiki names is there. |
 | `test_wiki_names.py` | `test_a_gone_name_is_found` |  |  | A gone name is found. |
+| `test_workflows.py` | `test_a_workflow_tries_a_stalled_checkout_again` |  |  | git gives up on a connection that stands still, so actions/checkout can try again: three times, up to 20 seconds apart. |
+| `test_workflows.py` | `test_there_are_workflows` |  |  | There are workflows. |

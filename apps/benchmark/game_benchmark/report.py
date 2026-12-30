@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import statistics
 from datetime import datetime
 from html import escape
 
@@ -26,10 +27,9 @@ def when(series: Series) -> str:
 def spread(values: list[float]) -> str:
     if not values:
         return NONE
-    middle = sorted(values)
-    median = (middle[(len(middle) - 1) // 2] + middle[len(middle) // 2]) / 2
-    digits = 2 if median < 10 else 1
-    return f"{median:.{digits}f} ({middle[0]:.{digits}f} to {middle[-1]:.{digits}f})"
+    average = statistics.fmean(values)
+    digits = 2 if average < 10 else 1
+    return f"{average:.{digits}f} ({min(values):.{digits}f} to {max(values):.{digits}f})"
 
 
 def verdict(found: tuple[float, bool] | None) -> str:
@@ -55,6 +55,6 @@ def page(first: Series, second: Series) -> str:
     heads = "".join(f"<th>{when(series)}<br>{escape(series.label)}</th>" for series in pair)
     return (f'<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><title>{escape(first.game)}</title>'
             f"<style>{STYLE}</style></head><body><h1>{escape(first.game)}</h1><p>1920 x 1080, High. Each number is the "
-            f"median of the runs, with the worst and the best run after it. ≈ means that the runs overlap, so the difference "
+            f"average of the runs that count, with the worst and the best run after it. ≈ means that the runs overlap, so the difference "
             f"can be chance.</p><table><tr><th></th>{heads}<th>Difference</th></tr>{numbers}{values}{ran_on}</table>"
             f"<p>Made with {escape(APP_NAME)} of the Windows Portable Suite.</p></body></html>\n")

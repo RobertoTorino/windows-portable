@@ -23,7 +23,7 @@ def test_the_sound_repeats_until_somebody_is_there(qapp):
 
 
 def test_the_steps_are_numbered():
-    assert hand.todo(2, 5, ("Press B.", "Choose Options.")).splitlines()[1:] == ["1. Press B.", "2. Choose Options."]
+    assert hand.todo("Run 2 of 5", ("Press B.", "Choose Options.")).splitlines()[1:] == ["1. Press B.", "2. Choose Options."]
     assert isinstance(hand.pressed(), bool)
 
 

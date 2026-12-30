@@ -79,7 +79,9 @@ def test_the_license_and_the_disclaimer_are_the_readmes():
     for heading in ("License", "Disclaimer"):
         paragraphs = article.readme_section(heading)
         assert paragraphs and all(article.inline(p) in page for p in paragraphs)
-    assert "not affiliated with or endorsed by ASUS" in page
+    assert "not affiliated with, endorsed by, or sponsored by ASUS" in page
+    words = article.items(article.read_copy()["Website license"])
+    assert len(words) == 3 and "This website and its design</h4>" in page and all(article.inline(word) in page for word in words)
 
 
 def test_a_readme_link_points_at_the_repository():

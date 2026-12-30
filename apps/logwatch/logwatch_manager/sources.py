@@ -258,7 +258,7 @@ def used_memory() -> int | None:
 
 class Counters:
     """The load, the temperatures, the chip's power, the memory and the battery, a line every few seconds beside the day's
-    lines. They are for the zip, and not searched."""
+    lines. Search does not show them."""
 
     HEADER = "time,cpu_load,cpu_temp,gpu_load,gpu_temp,chip_watts,ram_mib,battery,charger"
 

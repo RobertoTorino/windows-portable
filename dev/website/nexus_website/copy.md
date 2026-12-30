@@ -128,3 +128,12 @@ Ready to play? It takes four steps on your handheld.
 ## Closing
 
 Open source and free. Made for the handheld you play on.
+
+## Website license
+
+<!-- In the footer, under the suite's own license and disclaimer, which come from the README. The owner's words, 29-12-2026:
+each line is a paragraph. -->
+
+- This website and its design are part of the Windows Portable Suite and are distributed under the same license: GPL-3.0-or-later.
+- This license also applies to the website's pages and visual design. These components may be reused in accordance with the terms of the license, provided that the Windows Portable Suite is credited as the source.
+- The Inter font remains subject to its own license.

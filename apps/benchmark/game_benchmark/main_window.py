@@ -27,7 +27,7 @@ STATUS_MS = 30_000                      # the header's battery and time
 CARDS_WIDTH, CARD_HEIGHT = 330, 100
 HAND = "Your hand is needed"
 MOST = 100                              # series on Results
-HOW = ("The game starts, and Benchmark presses its keys. Do not touch the handheld until this window is back, after 15 to 30 "
+HOW = ("The game starts, and Benchmark presses its keys. Do not touch the handheld until this window is back, after 20 to 35 "
        "minutes. Choose the mode first.")
 
 
@@ -140,7 +140,7 @@ class MainWindow(PortableWindow):
         if self.worker:
             self.cards[self.run_pane].set_status(glyphs.play, f"{len(now.counted)} of {COUNTED}", "The runs that count", AMBER)
         elif now:
-            self.cards[self.run_pane].set_status(glyphs.warn if now.left else glyphs.check, f"{number(now.median('avg'))} FPS",
+            self.cards[self.run_pane].set_status(glyphs.warn if now.left else glyphs.check, f"{number(now.average('avg'))} FPS",
                                                  "The last series", DOT if now.left else AMBER)
         else:
             self.cards[self.run_pane].set_status(glyphs.clock, "", "No series yet", DIM)
@@ -149,7 +149,7 @@ class MainWindow(PortableWindow):
         shown = [series for series in self.series if series.runs][:MOST]
         self.results_pane.list.set_items([
             (series.id, f"{datetime.fromtimestamp(series.started):%d-%m %H:%M}   {series.game}   "
-                        f"{number(series.median('avg'))} FPS   {series.label}") for series in shown],
+                        f"{number(series.average('avg'))} FPS   {series.label}") for series in shown],
             {series.id: (glyphs.check, AMBER) if series.id in self.picks else (glyphs.warn, DOT) if series.left
              else (glyphs.gauge, DIM) for series in shown})
         self.cards[self.results_pane].set_status(glyphs.log, str(len(shown)), "series")
@@ -218,7 +218,7 @@ class MainWindow(PortableWindow):
 
     def said(self, text: str) -> None:
         self.hand_done()
-        self.run_pane.status.busy(text, text if text.startswith("Run ") else "")
+        self.run_pane.status.busy(text, text if text.startswith("Run ") or text == runner.WARMING else "")
 
     def ask_hand(self, text: str) -> None:
         """The steps are in a box, for who comes back to this window: it does not come over the game."""

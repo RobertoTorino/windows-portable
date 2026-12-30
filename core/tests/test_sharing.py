@@ -1,32 +1,48 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Copies of logs without what is private (sharing.py)."""
+"""sharing: what is private goes out of a log's line, and what a developer needs stays."""
 
 from __future__ import annotations
 
-import zipfile
+import pytest
 
 from bc250_core import sharing
 
-
-def test_what_says_who_or_which_pc_gets_a_word():
-    known = {"Someone": "<user>", "ALLY-1": "<pc>"}
-    text = (r"Someone on ALLY-1 at 192.168.1.20, card 0a:1b:2c:3d:4e:5f, mail a.b@example.com, "
-            r"S-1-5-21-1-2-3-1001, serial: AB12345, D:\Users\Other\x.txt")
-    masked = sharing.mask(text, known)
-    for private in ("Someone", "ALLY-1", "192.168.1.20", "0a:1b", "example.com", "S-1-5-21", "AB12345", "Other"):
-        assert private not in masked
-    assert "<address>" in masked and "<serial>" in masked
+KNOWN = {"Jane": "<user>", "JANES-PC": "<pc>"}
 
 
-def test_a_version_is_no_address():
-    text = "AMD Radeon driver 32.0.21025.1024 and driver version 32.0.12.24, at 127.0.0.1"
-    assert sharing.mask(text, {}) == text
+@pytest.mark.parametrize(("line", "masked"), [
+    (r"open C:\Users\Jane\Games\a.exe", r"open C:\Users\<user>\Games\a.exe"),
+    (r"open D:\Users\Some One\x", r"open D:\Users\<user>\x"),
+    ("host janes-pc, user JANE", "host <pc>, user <user>"),
+    ("Task-S-1-5-21-111-222-333-1000 ran", "Task-<account> ran"),
+    ("from 192.168.1.20 to 8.8.8.8:53", "from <address> to <address>:53"),
+    ("fe80::1c2b:3d4e%12 up", "<address> up"),
+    ("mac 00:1A:2b:3C:4d:5E, 00-1A-2B-3C-4D-5E", "mac <network card>, <network card>"),
+    ("mail jane.doe@example.org now", "mail <e-mail> now"),
+    ("SSD serial=S4EVNX0M", "SSD serial=<serial>"),
+    ("password=hunter22 next", "password=<key> next"),
+    ('{"api_key": "abcd1234", "a": 1}', '{"api_key": "<key>", "a": 1}'),
+    ("Authorization: Bearer abc.def.ghi", "Authorization: Bearer <key>"),
+    ("open https://browser.geekbench.com/v7/gpu/1/claim?key=123456", "open https://browser.geekbench.com/v7/gpu/1/claim?key=<key>"),
+    ("used ghp_" + "a1B2" * 9, "used <key>"),
+    ("Moved license key 3DM-AB12****-****-*Z9 to the store", "Moved license key <key> to the store"),
+    ("ABCDE-12345-FGHIJ-67890-KLMNO", "<key>"),
+])
+def test_private_things_get_a_word(line, masked):
+    assert sharing.mask(line, KNOWN) == masked
 
 
-def test_the_zip_has_masked_copies(tmp_path):
-    log = tmp_path / "Someone.txt"
-    log.write_bytes(b"Someone was here\n")
-    count = sharing.pack([log], tmp_path / "out.zip", {"Someone": "<user>"})
-    with zipfile.ZipFile(tmp_path / "out.zip") as archive:
-        assert archive.namelist() == ["user.txt"] and archive.read("user.txt") == b"<user> was here\n"
-    assert count["<user>"] == 1 and log.read_text(encoding="utf-8").startswith("Someone")
+@pytest.mark.parametrize("line", [
+    "driver version 40.7.216.120", "driver 0.7.216.120-beta.1", "Driver: 40.7.216.120", "listens on 127.0.0.1",
+    "04:15:14.191 dpm 1800 MHz 824 mV 46.4 C", "id 5f3a:00:1c 0x000700D8", r"C:\Users\Public\a", "Janet and JANES-PC2",
+    "04:15:14:191", "gpu 1002:13fe", "PublicKeyToken=31bf3856ad364e35", "the key W was pressed", "token ring",
+    "Driver Version:  10/22/2026,32.0.21.5", "powershell -ExecutionPolicy Bypass -File a.ps1",
+    "Exit code=0xC0000005", "3DMark-SteelNomad-1773", "shader key 0x12345678"])
+def test_what_a_developer_needs_stays(line):
+    assert sharing.mask(line, KNOWN) == line
+
+
+def test_a_name_that_tells_nothing_stays(monkeypatch):
+    monkeypatch.setenv("USERNAME", "Jane")
+    monkeypatch.setenv("COMPUTERNAME", "PC")
+    assert sharing.names() == {"Jane": "<user>"}

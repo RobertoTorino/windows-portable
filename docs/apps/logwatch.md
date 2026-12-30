@@ -8,7 +8,7 @@ Logwatch keeps the logs of Windows, the suite's apps and the emulators in one pl
 game that closed by itself, a handheld that switched off or a black screen leaves a line somewhere. Logwatch shows that
 line, and what happened in the minute around it.
 
-Everything stays on the handheld. Logwatch sends nothing, and makes a file to share only when you ask for one.
+Everything stays on the handheld, and Logwatch sends nothing.
 
 Logwatch is on the [portal](../portal.md)'s **Utilities** tab. **A** on its tile installs it, and then
 opens it. It is also in the Start menu, in the **Windows Portable Suite** folder. It opens full screen. **B** goes back, and **⧉**
@@ -53,6 +53,10 @@ came.
 | The hardware reported an error | The processor saw an error in the hardware (WHEA). |
 | Missing DLL, or a runtime it needs is missing | A program did not start because a file is not there. [Upscale & Runtimes](upscale.md) has most of them. |
 | The drive reported an error, or the file system is damaged | Look at the drive with [SSD Check](ssd.md), and make a copy of your saves. |
+| The service stopped by itself | Windows ended a part of itself that sound, Bluetooth or the network needs. Restart the handheld when one of them does not work. |
+| The network was gone | The connection fell away while the handheld was awake, and came back. The line says after how many seconds. |
+| A Bluetooth device dropped out | A controller or a headset lost its connection. Its battery can be empty. |
+| The memory is almost full | Windows ran out of memory. Close other programs, or let Windows choose the size of its page file. |
 | An update was not installed | Windows Update failed on an update. It tries again by itself. |
 | The emulator stopped by itself | An emulator of [Game Loader](loader.md) wrote that it gave up. |
 
@@ -68,6 +72,9 @@ is there.
 - **X** opens the filter. It has the period, the level, and whether the same lines are there once.
 - **A** on a line shows all of it. From there you can see the lines around it, or leave it out from now on.
 
+Your name, the name of the handheld, network addresses, serial numbers, passwords and keys are masked on the screen. The
+files on the disk have the lines as they came.
+
 | Level | Meaning |
 |---|---|
 | CRITICAL | Windows or a program stopped by itself |
@@ -82,9 +89,6 @@ Windows writes many errors that do no harm. An ERROR that is not among the findi
 The pane shows how many lines there are, how many of them are CRITICAL, ERROR and WARNING, and how much they take on the disk.
 
 - **A** turns the recorder on or off. What was recorded stays.
-- **X** makes a .zip file of the last 7 days on your Desktop, to share when you ask for help. Your name, the name of the
-  handheld, network addresses and serial numbers are masked in it. Look through it yourself before you share it. A log can
-  hold more, such as the name of a game or a file.
 
 | Log | What is in it | How often |
 |---|---|---|
@@ -92,7 +96,7 @@ The pane shows how many lines there are, how many of them are CRITICAL, ERROR an
 | Apps | The logs of the suite's own apps and the portal | 5 seconds |
 | Emulators | What PCSX2, RPCS3, shadPS4, Vita3K and Xenia say went wrong. PPSSPP writes no log. | 10 seconds |
 | Network | Which program connected to which address, and never what it sent | 15 seconds |
-| Counters | The load, the temperatures, the power, the memory and the battery. They are in the .zip file, and Search does not show them. | 5 seconds |
+| Counters | The load, the temperatures, the power, the memory and the battery. Search does not show them. | 5 seconds |
 
 ## Ignored
 
@@ -141,4 +145,3 @@ update stops the recorder for a moment, and starts it again.
 | `%LOCALAPPDATA%\windows-portable-suite\windows-portable-logwatch\windows-portable-logwatch.log`, `recorder.log` | The logs of the window and of the recorder |
 | `%APPDATA%\windows-portable-suite\windows-portable-logwatch.ini`, `windows-portable-logwatch-ignored.json` | The settings, and the ignored lines |
 | `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\Logwatch Recorder.lnk` | Starts the recorder at sign-in, while it is on |
-| `Desktop\Logwatch-<date>.zip` | A file to share that you made. The app never removes it. |

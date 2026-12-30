@@ -1,3 +1,11 @@
+Changelog: 30-12-2026 20:26:48
+
+Added. Findings also has a network that was gone, a service for sound, Bluetooth or the network that stopped, a Bluetooth
+device that dropped out, and memory that is almost full. Sleep does not count as a network or a device that was gone.
+Added. A drive that reports an error through Windows' storage log is a finding, when the drive says it is a real fault.
+Added. Passwords, tokens and license keys are masked on the screen.
+Breaking. The .zip file to share is gone, with its X on the Recorder card.
+
 Changelog: 28-12-2026 19:41:21
 
 Release 0.1.0.

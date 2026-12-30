@@ -11,7 +11,7 @@ from types import SimpleNamespace
 import pytest
 
 from logwatch_manager import events, findings, sources
-from logwatch_manager.records import CRITICAL, ERROR, INFO, WARNING
+from logwatch_manager.records import CRITICAL, ERROR, INFO, WARNING, Record
 
 NOW = datetime(2026, 12, 27, 14, 46).timestamp()
 
@@ -150,10 +150,38 @@ def test_a_crash_of_a_program_names_the_file(tmp_path):
      "game.exe", "Missing DLL: D3DCOMPILER_43.dll", ERROR),
     ("Application Popup", 26, [("Caption", "Windows - Virtual Memory Minimum Too Low"), ("Message", "Your system is low")],
      "Application Popup", "", INFO),
+    ("Microsoft-Windows-StorPort", 549, [("SerialNumber", "S1"), ("SenseKey", "3")], "Drive", "The drive reported an error", ERROR),
+    ("Microsoft-Windows-StorPort", 549, [("SerialNumber", "S1"), ("SenseKey", "5")], "Drive", "", INFO),
+    ("Service Control Manager", 7031, [("param1", "Windows-Audio"), ("0", "Audiosrv\0".encode("utf-16-le").hex())], "Windows-Audio",
+     "The service stopped by itself", ERROR),
+    ("Service Control Manager", 7023, [("param1", "Maps"), ("0", "MapsBroker\0".encode("utf-16-le").hex())],
+     "Service Control Manager", "", INFO),
+    ("HidBth", 2, [("0", "x")], "Devices", "A Bluetooth device dropped out", WARNING),
+    ("Microsoft-Windows-Resource-Exhaustion-Detector", 2004, [("SystemCommitLimit", "9")], "Windows", "The memory is almost full", WARNING),
+    ("Microsoft-Windows-NetworkProfile", 10001, [("Name", "Home"), ("Description", "Network")], "Network", "", INFO),
+    ("Microsoft-Windows-NetworkProfile", 10000, [("Name", "Busy..."), ("Description", "Busy...")], "NetworkProfile", "", INFO),
     ("User32", 1074, [("param1", "shutdown.exe")], "User32", "", INFO)])
 def test_the_events_with_a_finding(provider, number, data, name, finding, level):
     record, _place = events.parse(event(provider, number, 4, data))
     assert (record.name, record.finding, record.level) == (name, finding, level)
+
+
+def test_a_network_that_was_gone_counts_only_while_awake(monkeypatch):
+    monkeypatch.setattr(events.Events, "_open", lambda _self: None)
+
+    def told(*lines):
+        """What each (second, provider and number) gives as a finding, in a recorder of its own."""
+        found = [Record(1000.0 + at, WARNING if what.startswith("HidBth") else INFO, "system",
+                        "Network" if "Profile" in what else "x", f"{what}: text", "dropped" if what.startswith("HidBth") else "")
+                 for at, what in lines]
+        return [r.text for r in events.Events({}, True, 4)._pauses(found) if r.finding]
+    gone, back, asleep, awake = "NetworkProfile 10001", "NetworkProfile 10000", "Kernel-Power 42", "Kernel-Power 107"
+    assert told((0, gone), (12, back)) == ["The network is back after 12 seconds."]
+    assert told((0, asleep), (0.1, gone), (900, awake), (905, back)) == []
+    assert told((0, gone), (0.5, asleep), (900, awake), (905, back)) == []          # the network can be first
+    assert told((0, gone), (9000, back)) == [] and told((0, back)) == []
+    assert told((0, asleep), (300, awake), (500, gone), (503, back)) == ["The network is back after 3 seconds."]
+    assert told((500, "HidBth 2")) == ["HidBth 2: text"] and told((500, asleep), (501, "HidBth 2")) == []
 
 
 def test_what_is_no_event_is_left_out():

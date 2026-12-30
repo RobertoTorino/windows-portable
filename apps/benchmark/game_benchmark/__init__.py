@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Benchmark: Runs a game's own benchmark five times and compares power modes, drivers and settings."""
+"""Benchmark: Runs a game's own benchmark six times and compares power modes, drivers and settings."""
 
 APP_NAME = "Benchmark"
 APP_ID = "windows-portable-benchmark"

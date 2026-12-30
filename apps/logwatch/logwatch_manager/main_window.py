@@ -12,18 +12,18 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
-from PyQt6.QtCore import QObject, QStandardPaths, QTimer, pyqtSignal
+from PyQt6.QtCore import QObject, QTimer, pyqtSignal
 from PyQt6.QtWidgets import QHBoxLayout, QStackedWidget, QVBoxLayout, QWidget
 
 from bc250_core import applog, glyphs, power, sharing
 from bc250_core.gamepad import Gamepad
 from bc250_core.keep import human
 from bc250_core.lists import Choices
-from bc250_core.platform import private, show_in_folder
+from bc250_core.platform import private
 from bc250_core.portable import (AMBER, DIM, DOT, TEXT, Card, Legend, Pane, PortableHeader, PortableWindow, px, status_clock)
 from bc250_core.settings import open_settings
 
-from . import APP_ID, APP_NAME, INFO, __version__, background, ignored, options, places, share, store
+from . import APP_ID, APP_NAME, INFO, __version__, background, ignored, options, places, store
 from .panes import (FINDINGS_INFO, IGNORED_INFO, MARKS, SETTINGS_INFO, RecorderPane, SearchPane, list_pane, short, spaced,
                     stamp)
 from .records import CRITICAL, ERROR, LEVELS, SOURCES, WARNING, Record
@@ -35,7 +35,6 @@ PERIODS = ((HOUR, "Last hour"), (DAY, "24 hours"), (7 * DAY, "7 days"), (28 * DA
 FROM = ((0, "Every level"), (WARNING, "From WARNING up"), (ERROR, "From ERROR up"))
 AROUND = 60                             # s before and after a line
 MOST = 200                              # rows in a list
-SHARED = 7 * DAY                        # the zip's period
 ON, OFF, PURGE = "on", "off", "purge"
 
 
@@ -408,25 +407,6 @@ class MainWindow(PortableWindow):
                 self.recorder_pane.status.done(f"The recorder is {ON if on else OFF}.")
         self.do(self.recorder.turn_on if on else self.recorder.turn_off, after, f"Turning the recorder {ON if on else OFF}")
 
-    def make_zip(self) -> None:
-        desktop = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DesktopLocation))
-        target = desktop / f"Logwatch-{datetime.now():%Y%m%d-%H%M%S}.zip"
-        since = time.time() - SHARED
-
-        def job() -> str:
-            share.make(places.days(), target, since)
-            return ""
-
-        def after(problem: object) -> None:
-            if problem:
-                self.log.error(f"The zip was not made: {problem}")
-                self.recorder_pane.status.problem(f"The zip was not made: {problem}")
-                return
-            applog.result("The zip is on the Desktop.")
-            self.recorder_pane.status.done(f"{target.name} is on the Desktop. Look through it before you share it.", target.name)
-            show_in_folder(target)
-        self.do(job, after, "Making the zip")
-
     # --- The settings -------------------------------------------------------------------------------------------
 
     @staticmethod
@@ -514,8 +494,6 @@ class MainWindow(PortableWindow):
     def on_x(self) -> None:
         if self.panes.currentWidget() is self.search_pane:
             self.filters()
-        elif self.panes.currentWidget() is self.recorder_pane and self.seen.totals.lines:
-            self.make_zip()
 
     def on_y(self) -> None:
         if self.panes.currentWidget() is self.search_pane:
@@ -530,8 +508,7 @@ class MainWindow(PortableWindow):
         pane, items = self.panes.currentWidget(), []
         inside = self.can_go_back()
         if pane is self.recorder_pane:
-            items = [("A", "Turn off" if self.seen.runs else "Turn on"),
-                     *([("X", "Share")] if self.seen.totals.lines else [])]
+            items = [("A", "Turn off" if self.seen.runs else "Turn on")]
         elif pane is self.search_pane:
             items = [("A", "Open"), ("X", "Filter")]
         elif pane is self.findings_pane and inside:
