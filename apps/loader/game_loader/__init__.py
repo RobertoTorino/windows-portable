@@ -5,7 +5,7 @@ APP_NAME = "Game Loader"
 APP_ID = "windows-portable-loader"
 EXE_NAME = "Game-Loader"   # the program's file name in a release
 SUITE = "windows-portable-suite"
-__version__ = "0.16.0"
+__version__ = "0.17.0"
 
 from pathlib import Path
 

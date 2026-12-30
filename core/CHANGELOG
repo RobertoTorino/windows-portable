@@ -1,3 +1,7 @@
+Changelog: 30-12-2026 22:56:40
+
+Version 3.5.0.
+
 Changelog: 30-12-2026 21:47:19
 
 Added. bc250_core/glyphs.py has five symbols more: brightness, contrast, gain, temperature and wave. USB HD Cam uses them.
