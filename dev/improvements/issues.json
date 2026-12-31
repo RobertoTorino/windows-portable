@@ -33,8 +33,8 @@
     {
      "id": 26,
      "text": "Settings for the picture: brightness, contrast, gain, white balance and flicker.",
-     "note": "Taken from bc250-windows, read on 30-12-2026. It also tells when the picture stands still.",
-     "done": "30-12-2026"
+     "done": "30-12-2026",
+     "note": "Taken from bc250-windows, read on 30-12-2026. It also tells when the picture stands still."
     },
     {
      "id": 29,
@@ -116,14 +116,14 @@
     {
      "id": 18,
      "text": "Record which window is in front, the screens and the devices.",
-     "note": "Taken from bc250-windows, read on 30-12-2026. It says what happened just before something went wrong. The recorder runs as the user already, so it needs no helper as in bc250-windows.\n\n**Copy from:** `apps/logwatch/logwatch_manager` of bc250-windows",
-     "done": "30-12-2026"
+     "done": "30-12-2026",
+     "note": "Taken from bc250-windows, read on 30-12-2026. It says what happened just before something went wrong. The recorder runs as the user already, so it needs no helper as in bc250-windows.\n\n**Copy from:** `apps/logwatch/logwatch_manager` of bc250-windows"
     },
     {
      "id": 19,
      "text": "Record the last lines of the log of a game, a store or an installer that failed.",
-     "note": "Taken from bc250-windows, read on 30-12-2026. Also the log of 3DMark, and the errors of PowerShell: event 4100 only, as the others can hold a whole script.",
-     "done": "30-12-2026"
+     "done": "30-12-2026",
+     "note": "Taken from bc250-windows, read on 30-12-2026. Also the log of 3DMark, and the errors of PowerShell: event 4100 only, as the others can hold a whole script."
     },
     {
      "id": 20,
@@ -187,20 +187,20 @@
     {
      "id": 23,
      "text": "Keep what Windows says about a restart during a series.",
-     "note": "Taken from bc250-windows, read on 30-12-2026. A file beside the series, `restart-<date>.txt`, with Windows' events around it.",
-     "done": "30-12-2026"
+     "done": "30-12-2026",
+     "note": "Taken from bc250-windows, read on 30-12-2026. A file beside the series, `restart-<date>.txt`, with Windows' events around it."
     },
     {
      "id": 24,
      "text": "Save Compare as a picture too, to copy or to share.",
-     "note": "Taken from bc250-windows, read on 30-12-2026. Now it is saved as a web page only.",
-     "done": "30-12-2026"
+     "done": "30-12-2026",
+     "note": "Taken from bc250-windows, read on 30-12-2026. Now it is saved as a web page only."
     },
     {
      "id": 25,
      "text": "Add 3DMark Steel Nomad and Geekbench 7.",
-     "note": "Taken from bc250-windows, read on 30-12-2026. Built with made-up scores, as the Ally was not there.",
-     "done": "31-12-2026"
+     "done": "31-12-2026",
+     "note": "Taken from bc250-windows, read on 30-12-2026. Built with made-up scores, as the Ally was not there."
     },
     {
      "id": 31,
@@ -305,8 +305,8 @@
     {
      "id": 27,
      "text": "Give article.css a version in its address.",
-     "note": "Taken from bc250-windows, read on 30-12-2026. After an update a browser can keep the old style. `article.css?v=<hash>` prevents that.",
-     "done": "30-12-2026"
+     "done": "30-12-2026",
+     "note": "Taken from bc250-windows, read on 30-12-2026. After an update a browser can keep the old style. `article.css?v=<hash>` prevents that."
     }
    ]
   },
@@ -352,8 +352,9 @@
      "id": 11,
      "text": "CodeQL with the stricter rules, and with the C code compiled.",
      "copy": true,
+     "done": "31-12-2026",
      "tag": "bc250-windows",
-     "note": "**For:** bc250-windows, which has CodeQL since 27-12-2026 with the standard rules.\n\nMeasured here on 28-12-2026 with ten mistakes put in on purpose: the standard rules found none, the `security-extended` rules with a list of what comes from outside found seven. Without a build, CodeQL could open no header of FFmpeg, and read next to nothing of the C decoder. It said nothing about that.\n\nHere it also reads Rust and the workflows themselves.\n\n**Copy from:** `.github/workflows/codeql.yml`, `.github/codeql/codeql-config.yml`, `.github/codeql/extensions/wps-python/`"
+     "note": "**For:** bc250-windows, which has CodeQL since 27-12-2026 with the standard rules.\n\nMeasured here on 28-12-2026 with ten mistakes put in on purpose: the standard rules found none, the `security-extended` rules with a list of what comes from outside found seven. Without a build, CodeQL could open no header of FFmpeg, and read next to nothing of the C decoder. It said nothing about that.\n\nHere it also reads Rust and the workflows themselves.\n\n**Copy from:** `.github/workflows/codeql.yml`, `.github/codeql/codeql-config.yml`, `.github/codeql/extensions/wps-python/`\n\nDone there, read on 31-12-2026: the stricter rules, the list of inputs and the compiled C code."
     }
    ]
   }

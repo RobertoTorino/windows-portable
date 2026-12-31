@@ -1,3 +1,7 @@
+Changelog: 31-12-2026 05:30:32
+
+Fixed. issues.json has the CodeQL item for bc250-windows as done, which that suite has by now.
+
 Changelog: 31-12-2026 01:40:30
 
 Added. issues.json has Steel Nomad and Geekbench 7 as done, a trial on the Ally, and one thing to copy.
