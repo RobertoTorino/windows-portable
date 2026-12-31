@@ -16,22 +16,25 @@ from bc250_core.portable import AMBER, BODY, DIM, DOT, TEXT, InfoPill, Pane, Pan
 
 from . import APP_NAME, measures
 from .handheld import MODE, NONE, POWER, SCREEN, UPDATE
-from .history import CLOSED, DONE, HUNG, NUMBERS, REFUSED, RUNNING, WAITING, Run, Series, differences
-from .report import ran_on, verdict, when
+from .history import CLOSED, DONE, HUNG, NUMBERS, PER_WATT, REFUSED, RUNNING, WAITING, Run, Series, differences, number
+from .report import drawn, ran_on, verdict, when
 
 GAMES_INFO = (
     "The games that Benchmark can run by itself. A starts a series, which is the game's own benchmark, six times in a row. The first "
     "run warms the game and the handheld up and does not count. The result is the average of the other five.\n\n"
+    "3DMark Steel Nomad and Geekbench 7 are tests of the graphics. They run in the same way, and give a score and no frame "
+    "rate. Geekbench puts every score on geekbench.com, where everyone can see it.\n\n"
     "• A check: the game is installed. Behind it is where it comes from.\n"
     "• An arrow into a tray: the game is not installed. Install it, and start it once yourself.\n"
     "• A triangle: a series that stopped, with its runs that count. A goes on with it.\n\n"
-    "Benchmark writes the same settings into the game each time: 1920 x 1080, High, no VSync and no upscaling. Your own "
+    "Benchmark writes the same settings into a game each time: 1920 x 1080, High, no VSync and no upscaling. Your own "
     "graphics settings of that game are not put back.\n\n"
-    "Choose the mode in Armoury Crate or in the portal first, and do not touch the handheld during the series. It takes 20 to 35 "
-    "minutes.")
+    "Choose the mode in Armoury Crate or in the portal first, and do not touch the handheld during the series. A game takes 20 "
+    "to 35 minutes, and a test 10 to 20.")
 RUN_INFO = (
     "The series that runs, or the last one. Each row is a run that counts:\n"
     "• FPS: the average frame rate.\n"
+    "• Score: what a test gives, in points. More is faster.\n"
     "• 1%: the frame rate of the slowest 1% of the frames. It says how smooth the game is. Far Cry 6 does not give it.\n"
     "• W: the power that the whole chip draws. Only with AMD's driver.\n"
     "• °C: the temperature of the GPU.\n\n"
@@ -49,6 +52,7 @@ COMPARE_INFO = (
     "• The percentage is how much the second one differs from the first. ≈ means that the runs of the two overlap, so the "
     "difference can be chance.\n"
     "• FPS per watt says how much you get out of the battery. A mode with fewer frames can still be the better one.\n\n"
+    "Two versions of a test do not always give the same score. The page says so when the two series have another version.\n\n"
     "X keeps or shares the comparison:\n"
     "• Picture: on your Desktop. Explorer opens with it, and can share it.\n"
     "• Copy: the picture on the clipboard, to paste it in a chat.\n"
@@ -59,8 +63,8 @@ STATES = {WAITING: (glyphs.warn, DOT), RUNNING: (glyphs.play, AMBER), DONE: (gly
 ROWS = 8                                # runs on the Run pane: a series that went on twice has more than its five
 
 
-def number(value: float | None, digits: int = 1) -> str:
-    return NONE if value is None else f"{value:.{digits}f}"
+def whole(value: float | None) -> str:
+    return NONE if value is None else f"{value:.0f}"
 
 
 def titled(pane: Pane, title: str, info: str) -> InfoPill:
@@ -87,8 +91,11 @@ class RunPane(Pane):
         grid = QGridLayout()
         grid.setHorizontalSpacing(px(18))
         grid.setVerticalSpacing(px(7))
+        self.heads: list[QLabel] = []
         for column, head in enumerate(self.HEADS, 2):
-            grid.addWidget(text_label(head, BODY, color=DIM), 0, column, Qt.AlignmentFlag.AlignRight)
+            label = text_label(head, BODY, color=DIM)
+            self.heads.append(label)
+            grid.addWidget(label, 0, column, Qt.AlignmentFlag.AlignRight)
             grid.setColumnStretch(column, 1)
         self.rows: list[tuple[Symbol, list[QLabel]]] = []
         for row in range(1, ROWS + 1):
@@ -107,6 +114,9 @@ class RunPane(Pane):
 
     def show_series(self, series: Series | None) -> None:
         self.game.setText(series.game if series else "")
+        scored = bool(series and series.scored)
+        self.heads[0].setText("Score" if scored else self.HEADS[0])
+        self.heads[1].setText("" if scored else self.HEADS[1])
         self.handheld.setText("\n".join(f"{name}: {value}" for name, value in series.handheld.items()) if series else "",
                               series.label if series and series.handheld else "")
         runs = [(place, run) for place, run in zip(series.places(), series.runs) if place][-ROWS:] if series else []
@@ -121,8 +131,9 @@ class RunPane(Pane):
         glyph, color = STATES.get(run.state, (glyphs.clock, DIM))
         counts = run.counts or run.state != DONE
         symbol.set(glyph, color if counts else DIM)
-        values = (str(place), number(run.stats.get("avg")), number(run.stats.get("low1")),
-                  number(run.values.get("Chip power"), 0), number(run.values.get("GPU temp"), 0))
+        scored = "score" in run.stats
+        values = (str(place), number(run.stats.get("score"), "score") if scored else number(run.stats.get("avg")),
+                  "" if scored else number(run.stats.get("low1")), whole(run.values.get("Chip power")), whole(run.values.get("GPU temp")))
         for label, value in zip(labels, values):
             label.setText(value)
             label.setStyleSheet(f"color: {TEXT if counts else DIM}; background: transparent;")
@@ -131,7 +142,7 @@ class RunPane(Pane):
 class Bars(QWidget):
     """Two bars for each number, with the numbers beside them and the difference at the end."""
 
-    LEFT, RIGHT, ROW, BAR = 130, 190, 84, 26
+    LEFT, RIGHT, ROW, BAR = 150, 190, 84, 26
 
     def __init__(self) -> None:
         super().__init__()
@@ -143,7 +154,7 @@ class Bars(QWidget):
         self.pair = pair
         self.names = [name for name in NUMBERS if pair and all(series.numbers(name) for series in pair)]
         self.setAccessibleDescription("; ".join(
-            f"{NUMBERS[name]}: {number(self.pair[0].average(name))} and {number(self.pair[1].average(name))}" for name in self.names))
+            f"{NUMBERS[name]}: {number(self.pair[0].average(name), name)} and {number(self.pair[1].average(name), name)}" for name in self.names))
         self.update()
 
     def paintEvent(self, _event) -> None:  # noqa: N802 (Qt override)
@@ -153,11 +164,11 @@ class Bars(QWidget):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         apart = differences(*self.pair)
         room = self.width() - px(self.LEFT + self.RIGHT)
-        frames = max((series.average(name) or 0 for series in self.pair for name in self.names if name != "per_watt"), default=1)
+        frames = max((series.average(name) or 0 for series in self.pair for name in self.names if name not in PER_WATT), default=1)
         middle, left = Qt.AlignmentFlag.AlignVCenter, Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
         for row, name in enumerate(self.names):
             y = px(self.ROW * row)
-            most = frames if name != "per_watt" else max(series.average(name) for series in self.pair)
+            most = frames if name not in PER_WATT else max(series.average(name) for series in self.pair)
             painter.setFont(font(BODY + 1))
             painter.setPen(QColor(DIM))
             painter.drawText(QRectF(0, y, px(self.LEFT), px(self.BAR * 2 + 4)), middle, NUMBERS[name])
@@ -170,7 +181,7 @@ class Bars(QWidget):
                 painter.setPen(QColor(TEXT))
                 painter.setFont(font(BODY + 1, QFont.Weight.DemiBold))
                 painter.drawText(QRectF(px(self.LEFT) + wide + px(8), top, px(80), px(self.BAR)), left,
-                                 number(value, 2 if name == "per_watt" else 1))
+                                 number(value, name))
             text = verdict(apart.get(name))
             painter.setPen(QColor(DIM if text == "≈" else AMBER))
             painter.setFont(font(BODY + 5, QFont.Weight.ExtraBold))
@@ -223,7 +234,7 @@ def picture(pair: tuple[Series, Series]) -> QPixmap:
     pane.bars.setFixedHeight(px(Bars.ROW * len(pane.bars.names)))
     facts = [f"{name} {first}" if first == second else f"{name} {first} and {second}" for name, first, second in ran_on(*pair)
              if name not in (MODE, POWER)]
-    for text in ("   ".join(facts), f"1920 x 1080, High. {APP_NAME} of the Windows Portable Suite"):
+    for text in ("   ".join(facts), f"{drawn(pair[0])}{APP_NAME} of the Windows Portable Suite"):
         pane.column.addWidget(text_label(text, BODY, color=DIM, wrap=True))
     pane.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen)
     pane.show()                                         # laid out as a window, and never seen
@@ -239,7 +250,7 @@ def detail(series: Series, restarts: Sequence[str] = ()) -> str:
     logged when the handheld restarted during it."""
     def values(*names: str) -> str:
         return ", ".join(measures.text({name: value}, name) for name in names if (value := series.value(name)) is not None)
-    lines = [f"{NUMBERS[name]}: {number(series.average(name), 2 if name == 'per_watt' else 1)}" for name in NUMBERS
+    lines = [f"{NUMBERS[name]}: {number(series.average(name), name)}" for name in NUMBERS
              if series.average(name) is not None]
     lines += [f"{name}: {found}" for name, found in (("GPU", values("GPU load", "GPU temp")), ("CPU", values("CPU load", "CPU temp")),
                                                      ("Chip power", values("Chip power")), ("RAM", values("RAM"))) if found]

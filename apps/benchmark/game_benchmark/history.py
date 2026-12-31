@@ -23,7 +23,22 @@ OLDER = 4                               # runs that count in a series of version
 RESTARTED = "The handheld restarted" # the outcome of a series that a restart broke off
 ALL_DONE = "All runs done"              # the outcome of a whole series
 WAITING, RUNNING, DONE, REFUSED, CLOSED, HUNG = "Waiting", "Running", "Done", "Refused", "Closed", "Hung"
-NUMBERS = {"avg": "Average", "low1": "1% low", "low01": "0.1% low", "per_watt": "FPS per watt"}
+FRAMES = {"avg": "Average", "low1": "1% low", "low01": "0.1% low", "per_watt": "FPS per watt"}
+POINTS = {"score": "Score", "score_per_watt": "Score per watt"}
+NUMBERS = FRAMES | POINTS
+PER_WATT = {"per_watt": "avg", "score_per_watt": "score"}   # what each is divided from
+STEEL, GEEKBENCH = "3DMark Steel Nomad", "Geekbench 7"      # they give a score and no frame rate
+SCORED = (STEEL, GEEKBENCH)
+
+
+def number(value: float | None, name: str = "avg") -> str:
+    """A number as it is shown: a score is whole, and what a watt gives has two digits."""
+    return NONE if value is None else f"{value:.{0 if name == 'score' else 2 if name in PER_WATT else 1}f}"
+
+
+def told(stats: dict[str, float]) -> str:
+    """What a run gave, for a log: 74.5 FPS, 1234 points, or nothing."""
+    return f"{stats['avg']:.1f} FPS" if "avg" in stats else f"{stats['score']:.0f} points" if "score" in stats else ""
 
 
 @dataclass
@@ -35,9 +50,9 @@ class Run:
     values: dict[str, float] = field(default_factory=dict)      # measures.means()
 
     def number(self, name: str) -> float | None:
-        if name == "per_watt":
+        if of := PER_WATT.get(name):
             watts = self.values.get("Chip power")
-            return self.stats["avg"] / watts if watts and "avg" in self.stats else None
+            return self.stats[of] / watts if watts and of in self.stats else None
         return self.stats.get(name)
     warm: bool = False                  # it warms the game and the handheld up, so it has no number and does not count
 
@@ -89,6 +104,21 @@ class Series:
         """The average over the runs that count of what the handheld did, such as its power."""
         found = [run.values[name] for run in self.counted if name in run.values]
         return statistics.fmean(found) if found else None
+
+    @property
+    def scored(self) -> bool:
+        return self.game in SCORED
+
+    @property
+    def names(self) -> dict[str, str]:
+        """The numbers it can have, and their words."""
+        return POINTS if self.scored else FRAMES
+
+    @property
+    def headline(self) -> str:
+        """Its average in short: 74.5 FPS, or 1234 points."""
+        name = "score" if self.scored else "avg"
+        return f"{number(self.average(name), name)} {'points' if self.scored else 'FPS'}"
 
     @property
     def label(self) -> str:

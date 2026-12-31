@@ -79,7 +79,7 @@ class FakeMachineless:
     def boot(self):
         return "boot-0"
 
-    def check(self):
+    def check(self, sized=True):
         return []
 
 

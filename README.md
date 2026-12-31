@@ -104,8 +104,8 @@ Pass and Windows are trademarks or product names of Microsoft. NVIDIA and DLSS a
 NVIDIA. Steam, Steam Deck and Big Picture are trademarks or product names of Valve.
 
 The names of the emulators (shadPS4, RPCS3, PPSSPP, PCSX2, Vita3K and Xenia) and of the games (Shadow of the Tomb
-Raider, Rise of the Tomb Raider, Cyberpunk 2077 and Far Cry 6), as well as HelixSR, 3DMark, GOG, Ubisoft Connect and
-the Epic Games Launcher, belong to their respective owners.
+Raider, Rise of the Tomb Raider, Cyberpunk 2077 and Far Cry 6), as well as HelixSR, 3DMark, Geekbench, GOG, Ubisoft
+Connect and the Epic Games Launcher, belong to their respective owners.
 
 These names are used solely to identify the products, platforms and software with which the suite's applications are
 compatible. All other product names, trademarks and company names remain the property of their respective owners.

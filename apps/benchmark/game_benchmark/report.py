@@ -11,7 +11,7 @@ from bc250_core.portable import BACKGROUND, EDGE, TEXT
 
 from . import APP_NAME
 from .handheld import NONE, SCREEN, UPDATE
-from .history import NUMBERS, Series, differences
+from .history import Series, differences, number
 
 # The colors and the font of the window (DESIGN.md)
 STYLE = (f"body{{font-family:Inter,sans-serif;background:{BACKGROUND};color:{TEXT};max-width:900px;margin:2em auto;padding:0 1em}}"
@@ -24,12 +24,10 @@ def when(series: Series) -> str:
     return datetime.fromtimestamp(series.started).strftime("%d-%m-%Y %H:%M")
 
 
-def spread(values: list[float]) -> str:
+def spread(values: list[float], name: str = "avg") -> str:
     if not values:
         return NONE
-    average = statistics.fmean(values)
-    digits = 2 if average < 10 else 1
-    return f"{average:.{digits}f} ({min(values):.{digits}f} to {max(values):.{digits}f})"
+    return f"{number(statistics.fmean(values), name)} ({number(min(values), name)} to {number(max(values), name)})"
 
 
 def verdict(found: tuple[float, bool] | None) -> str:
@@ -45,6 +43,11 @@ def ran_on(first: Series, second: Series) -> list[tuple[str, str, str]]:
             if name not in (SCREEN, UPDATE)]
 
 
+def drawn(series: Series) -> str:
+    """What a game was drawn in. A test with a score has settings of its own."""
+    return "" if series.scored else "1920 x 1080, High. "
+
+
 def page(first: Series, second: Series) -> str:
     from . import measures
     apart = differences(first, second)
@@ -52,14 +55,14 @@ def page(first: Series, second: Series) -> str:
 
     def line(name: str, cells: list[str], more: str = "") -> str:
         return f"<tr><th>{escape(name)}</th>" + "".join(f"<td>{escape(cell)}</td>" for cell in cells) + f"<td>{escape(more)}</td></tr>"
-    numbers = "".join(line(word, [spread(series.numbers(name)) for series in pair], verdict(apart.get(name)))
-                      for name, word in NUMBERS.items())
+    numbers = "".join(line(word, [spread(series.numbers(name), name) for series in pair], verdict(apart.get(name)))
+                      for name, word in first.names.items())
     values = "".join(line(name, [measures.text({name: value} if (value := series.value(name)) is not None else {}, name)
                                  for series in pair]) for name in VALUES)
     handhelds = "".join(line(name, list(both)) for name, *both in ran_on(first, second))
     heads = "".join(f"<th>{when(series)}<br>{escape(series.label)}</th>" for series in pair)
     return (f'<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><title>{escape(first.game)}</title>'
-            f"<style>{STYLE}</style></head><body><h1>{escape(first.game)}</h1><p>1920 x 1080, High. Each number is the "
+            f"<style>{STYLE}</style></head><body><h1>{escape(first.game)}</h1><p>{drawn(first)}Each number is the "
             f"average of the runs that count, with the worst and the best run after it. ≈ means that the runs overlap, so the difference "
             f"can be chance.</p><table><tr><th></th>{heads}<th>Difference</th></tr>{numbers}{values}{handhelds}</table>"
             f"<p>Made with {escape(APP_NAME)} of the Windows Portable Suite.</p></body></html>\n")

@@ -1,3 +1,11 @@
+Changelog: 31-12-2026 01:40:30
+
+Added. 3DMark Steel Nomad and Geekbench 7 are on Games. They run six times as a game does, and give a score in points. Their free
+versions are enough. Geekbench puts every score on geekbench.com, and Benchmark says so before the start.
+Added. Compare has the score and the score per watt. It says so when two series ran different versions of a test.
+Added. When 3DMark shows Steel Nomad Light first, Benchmark does not start that test, and asks for your hand.
+Fixed. The message after a series that was stopped names the program that was ended.
+
 Changelog: 30-12-2026 22:56:38
 
 Release 0.3.0.

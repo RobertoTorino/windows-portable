@@ -98,8 +98,8 @@ class Machine:
     def battery(self) -> tuple[int, bool] | None:
         return power.battery()
 
-    def check(self) -> list[str]:
-        return handheld.check()
+    def check(self, sized: bool = True) -> list[str]:
+        return handheld.check(sized)
 
     def running(self, program: str) -> bool:
         return bool(processes.find(program))
@@ -316,7 +316,7 @@ class Series(QObject):
         run.state, run.note = state, note
         for name, value in more.items():
             setattr(run, name, value)
-        average = f", {run.stats['avg']:.1f} FPS" if "avg" in run.stats else ""
+        average = f", {found}" if (found := history.told(run.stats)) else ""
         self._log(f"{self._called(row)}: {state}{average}. {note}".rstrip())
         if state in STATES:
             applog.result(f"{self.profile.title}, {self._called(row).lower()}: {state}{average}" + (f". {note}." if note else "."), STATES[state])
@@ -328,13 +328,21 @@ class Series(QObject):
         if state and not state[1] and state[0] < least:
             raise Stopped(f"The battery is at {state[0]} %. Charge the handheld first.")
 
-    def _series(self) -> int:
+    def _store(self) -> str:
+        return games.store(self.profile)
+
+    def _handheld(self) -> dict[str, str]:
+        """What has to stay as it is during the series."""
+        return self.machine.handheld()
+
+    def _prepare(self) -> None:
+        """The handheld is ready, and it is the one the series started on."""
         m, profile, saved = self.machine, self.profile, self.saved
         if not m.installed(profile):
-            raise Stopped(f"{profile.title} is not installed. Install it from {games.store(profile)} first.")
+            raise Stopped(f"{profile.title} is not installed. Install it from {self._store()} first.")
         if m.running(profile.program):
             raise Stopped(f"{profile.title} is running. Close it first.")
-        now = m.handheld()
+        now = self._handheld()
         self._log("Handheld: " + ", ".join(f"{name} {value}" for name, value in now.items()))
         if now.get(handheld.UPDATE) == "Yes":
             raise Stopped("A Windows update waits for a restart. Restart the handheld first.")
@@ -346,6 +354,26 @@ class Series(QObject):
         saved.boot, saved.ended, saved.outcome = m.boot(), 0.0, ""
         self._save(busy=True)
         self.ran.emit()
+
+    def _rounds(self, one: Callable[[int, bool, bool], bool]) -> int:
+        """The warm-up and the runs that are left, each by *one*: its row, whether it is a later one, and whether it counts.
+        How many counted."""
+        saved = self.saved
+        counted, first = 0, len(saved.runs)                     # the rows of the series so far
+        plan = [False] * WARM_UP + [True] * saved.left          # every start of the game warms up first
+        for step, counts in enumerate(plan):
+            if step:
+                self._battery(handheld.STOP_AT)
+                if changed := handheld.changed(saved.handheld, now := self._handheld()):
+                    raise Stopped(f"The handheld changed: {_changes(changed, saved.handheld, now)}.")
+            counted += one(first + step, bool(step), counts)
+            if self.stopping:
+                break
+        return counted
+
+    def _series(self) -> int:
+        self._prepare()
+        m, profile = self.machine, self.profile
         try:
             m.write_settings(profile)
         except games.GameError as error:
@@ -362,16 +390,7 @@ class Series(QObject):
         log = folder / profile.log if profile.log else folder / ".no-log"
         if profile.desktop and profile.desktop not in _text(log):
             raise Stopped(f"The game did not see a screen of {handheld.SIZE}. Set that in Windows' settings.")
-        counted, first = 0, len(saved.runs)                     # the rows of the series so far
-        plan = [False] * WARM_UP + [True] * saved.left          # every start of the game warms up first
-        for step, counts in enumerate(plan):
-            if step:
-                self._battery(handheld.STOP_AT)
-                if changed := handheld.changed(saved.handheld, now := m.handheld()):
-                    raise Stopped(f"The handheld changed: {_changes(changed, saved.handheld, now)}.")
-            counted += self._run(first + step, bool(step), counts, folder, log)
-            if self.stopping:
-                break
+        counted = self._rounds(lambda run, later, counts: self._run(run, later, counts, folder, log))
         self._quit()
         return counted
 
@@ -412,15 +431,15 @@ class Series(QObject):
             raise Stopped(f"The run had other settings: {', '.join(wrong)}.")
         self._record(run, DONE, warm, counts=counts, stats=numbers, values=values)
         if counts:
-            self._keep(run, result, samples)
+            self._keep(run, result.frametimes, samples)
         return counts
 
-    def _keep(self, run: int, result: games.Result, samples: list[measures.Sample]) -> None:
+    def _keep(self, run: int, frametimes: Path | None, samples: list[measures.Sample]) -> None:
         """The frame times and the readings of a run that counts, beside the series."""
         name = f"{self.saved.id}-{run + 1}"
         try:
-            if result.frametimes:
-                shutil.copy2(result.frametimes, self.folder / f"{name}-frames.csv")
+            if frametimes:
+                shutil.copy2(frametimes, self.folder / f"{name}-frames.csv")
             measures.write(self.folder / f"{name}-readings.csv", samples)
         except OSError as error:
             applog.once(f"The frame times of a run could not be kept: {error}")
@@ -474,7 +493,7 @@ class Series(QObject):
     def _hung(self, run: int, why: str) -> None:
         self.machine.kill(self.profile)
         self._record(run, HUNG, why[0].upper() + why[1:])
-        raise Stopped(f"{self._called(run)} hung: {why}. The game was ended.")
+        raise Stopped(f"{self._called(run)} hung: {why}. {self.profile.title} was ended.")
 
     def _keys(self, steps) -> bool:
         """Presses the keys of *steps*. False when a screen they wait for did not come: the keys after it would be lost."""
@@ -606,7 +625,7 @@ class Series(QObject):
     def _check(self) -> None:
         if self.abandoned:
             self.machine.kill(self.profile)
-            raise Stopped("Stopped by hand. The game was ended.")
+            raise Stopped(f"Stopped by hand. {self.profile.title} was ended.")
         if self.cancelled:
             raise Stopped("Canceled.")
 

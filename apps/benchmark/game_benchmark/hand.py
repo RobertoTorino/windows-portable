@@ -16,9 +16,9 @@ REPEAT = 10                             # s from one warning sound to the next
 SOUND = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "Media" / "Windows Exclamation.wav"
 
 
-def todo(called: str, steps: tuple[str, ...]) -> str:
+def todo(called: str, steps: tuple[str, ...], place: str = "the game") -> str:
     """What to do for the run that is *called* so, in numbered steps."""
-    return "\n".join([f"{called} did not start by itself. In the game:",
+    return "\n".join([f"{called} did not start by itself. In {place}:",
                       *(f"{number}. {step}" for number, step in enumerate(steps, 1))])
 
 

@@ -91,7 +91,7 @@ class FakeMachine:
     def battery(self) -> tuple[int, bool] | None:
         return self.power
 
-    def check(self) -> list[str]:
+    def check(self, sized: bool = True) -> list[str]:
         return list(self.not_right)
 
     def awake(self, on: bool) -> None:

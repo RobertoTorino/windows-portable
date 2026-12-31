@@ -13,6 +13,7 @@ from bc250_core import power
 
 NONE = "—"
 MODE, POWER, SCREEN, UPDATE = "Mode", "Power", "Screen", "Update waiting"
+VERSION = "Version"                     # of the program that gives a score
 CHARGER, BATTERY = "Charger", "Battery"
 SIZE = "1920 x 1080"
 UNCHANGING = (SCREEN, UPDATE)           # a game can set the screen, and an update changes nothing until a restart
@@ -149,5 +150,7 @@ def advice(found: dict[str, str], battery: tuple[int, bool] | None, saves: bool,
     return wrong
 
 
-def check() -> list[str]:
-    return advice(read(), power.battery(), saver(), value("HKCU", CAPTURE, "HistoricalCaptureEnabled") == 1)
+def check(sized: bool = True) -> list[str]:
+    """*sized*: it draws in the size of the screen."""
+    found = read()
+    return advice(found if sized else {**found, SCREEN: NONE}, power.battery(), saver(), value("HKCU", CAPTURE, "HistoricalCaptureEnabled") == 1)

@@ -112,6 +112,7 @@ journalctl
 steamapps
 Lutris
 rcas
+Geekbench
 HelixSR
 konsole
 ptyxis

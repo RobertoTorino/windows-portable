@@ -15,6 +15,7 @@ from bc250_core import chip, power
 from .handheld import NONE
 
 COLUMNS = {"GPU load": "%", "GPU temp": "°C", "CPU load": "%", "CPU temp": "°C", "Chip power": "W", "RAM": "GB", "Battery": "%"}
+AT_WORK = 50                                        # % of GPU load
 Sample = tuple[float | None, ...]                   # the time, then COLUMNS' values
 
 
@@ -52,6 +53,13 @@ def during(samples: list[Sample], end: float, seconds: float) -> list[Sample]:
     """The readings of the benchmark itself, its last *seconds* up to *end*, without the loading before it; all of them
     when none is in it."""
     return [sample for sample in samples if end - seconds <= sample[0] <= end] or samples
+
+
+def busy(samples: list[Sample]) -> list[Sample]:
+    """The readings from the first to the last one with the GPU at work, without the loading around them; all of them when
+    the GPU never was, or does not say."""
+    at_work = [n for n, sample in enumerate(samples) if (sample[1] or 0) >= AT_WORK]
+    return samples[at_work[0]:at_work[-1] + 1] if at_work else samples
 
 
 def means(samples: list[Sample]) -> dict[str, float]:

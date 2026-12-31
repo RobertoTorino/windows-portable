@@ -16,6 +16,8 @@ EXTENDED = {"down", "up", "left", "right"}
 INPUT_KEYBOARD = 1
 KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP, KEYEVENTF_SCANCODE = 0x0001, 0x0002, 0x0008
 SW_RESTORE = 9
+WM_CLOSE, ALT = 0x0010, 0x12
+FRONT = 0.6                             # s for a window to come to the front
 INPUT_MOUSE = 0
 MOUSEEVENTF_MOVE, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP = 0x0001, 0x0002, 0x0004
 AIM = 0.15                              # s between the pointer's move and the click: a menu follows the pointer first
@@ -151,3 +153,33 @@ def focus(title: str) -> str:
     size = window(title)
     shown = f"{size[0]}x{size[1]}" if size else "no size"
     return f"Game window: minimized, restored to {shown}" if minimized else f"Game window: {shown}, brought to the front"
+
+
+def front(title: str) -> bool:
+    """Brings the window with *title* to the front. Windows lets a program do that after a key, so it gets Alt."""
+    try:
+        found = _windows(title)
+        if not found:
+            return False
+        user32 = _user32()
+        user32.GetForegroundWindow.restype = wintypes.HWND
+        if user32.GetForegroundWindow() == found[0]:
+            return True
+        if user32.IsIconic(wintypes.HWND(found[0])):
+            user32.ShowWindow(wintypes.HWND(found[0]), SW_RESTORE)
+        user32.keybd_event(ALT, 0, 0, 0)
+        user32.SetForegroundWindow(wintypes.HWND(found[0]))
+        user32.keybd_event(ALT, 0, KEYEVENTF_KEYUP, 0)
+        time.sleep(FRONT)
+        return user32.GetForegroundWindow() == found[0]
+    except OSError:
+        return False
+
+
+def close(title: str) -> None:
+    """Asks the windows with *title* to close, as their cross does."""
+    try:
+        for found in _windows(title):
+            _user32().PostMessageW(wintypes.HWND(found), WM_CLOSE, 0, 0)
+    except OSError:
+        pass

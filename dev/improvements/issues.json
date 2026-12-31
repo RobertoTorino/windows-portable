@@ -1,5 +1,5 @@
 {
- "next": 31,
+ "next": 33,
  "apps": [
   {
    "number": 0,
@@ -199,7 +199,20 @@
     {
      "id": 25,
      "text": "Add 3DMark Steel Nomad and Geekbench 7.",
-     "note": "Taken from bc250-windows, read on 30-12-2026. After the three games were tried on the Ally."
+     "note": "Taken from bc250-windows, read on 30-12-2026. Built with made-up scores, as the Ally was not there.",
+     "done": "31-12-2026"
+    },
+    {
+     "id": 31,
+     "text": "Try Steel Nomad and Geekbench 7 on the Ally.",
+     "note": "Look whether 3DMark shows Steel Nomad or Steel Nomad Light first, whether Run is found and pressed, how long a series takes, and whether the power is there. `steps.log` in the runs folder has every step."
+    },
+    {
+     "id": 32,
+     "text": "Steel Nomad Light is not taken for Steel Nomad, and a series keeps the version of its test.",
+     "copy": true,
+     "tag": "bc250-windows",
+     "note": "**For:** bc250-windows. Its search for the Run button takes the one of Steel Nomad Light too, when 3DMark shows that test. Scores of Geekbench 7.0 and 7.1 cannot be compared, so the version belongs with the result.\n\n**Copy from:** `apps/benchmark/game_benchmark/scores.py` (`button`, `_light`, `file_version`)"
     },
     {
      "id": 30,

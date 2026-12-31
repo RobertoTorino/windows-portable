@@ -119,6 +119,27 @@ need = "optional"
 usage = "Starts the trial of Far Cry 6."
 
 [[tool]]
+name = "3DMark"
+description = "UL's graphics benchmark, with the test Steel Nomad. Its free demo is enough."
+locations = ["%ProgramFiles%/UL/3DMark/3DMark.exe", "%ProgramFiles(x86)%/Steam/steamapps/common/3DMark/bin/x64/3DMark.exe", "%ProgramFiles(x86)%/Steam/steamapps/common/3DMark Demo/bin/x64/3DMark.exe"]
+
+[[tool.source]]
+owner = "benchmark"
+need = "optional"
+usage = "Runs Steel Nomad for a score."
+
+[[tool]]
+name = "Geekbench 7"
+description = "Primate Labs' benchmark. The free version puts its scores on geekbench.com."
+locations = ["%ProgramFiles%/Geekbench 7/geekbench7.exe", "%ProgramFiles(x86)%/Geekbench 7/geekbench7.exe"]
+winget = "PrimateLabs.Geekbench.7"
+
+[[tool.source]]
+owner = "benchmark"
+need = "optional"
+usage = "Runs its GPU test for a score."
+
+[[tool]]
 name = "XBOX app"
 description = "Microsoft's XBOX app, the home of the handheld's XBOX mode. It is found by its package folder."
 locations = ["%LOCALAPPDATA%/Packages/Microsoft.GamingApp_8wekyb3d8bbwe"]

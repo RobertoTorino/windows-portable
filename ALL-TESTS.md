@@ -4,13 +4,13 @@
 
 Every test of the suite, by test folder: the test file, the test, how many cases a parametrized test runs, the time it took when that was 0.1 s or more, and what it checks (its docstring's first sentence, else its name). `tools/all_tests.py` writes this page from the tests, and CI fails when it is not the list of the tests as they are. The cases and the times are of one local pytest run of each folder (`tools/all_tests.py --run`), without the container and package setup each CI job has first; a test added since has none yet.
 
-2307 test functions (2707 cases counting the parametrized ones) in 26 test folders, and 21 installer tests.
+2324 test functions (2724 cases counting the parametrized ones) in 26 test folders, and 21 installer tests.
 
 ## Summary
 
 | Test folder | Files | Tests | Time |
 |---|---|---|---|
-| [apps/benchmark](#appsbenchmark) | 8 | 75 |  |
+| [apps/benchmark](#appsbenchmark) | 9 | 92 |  |
 | [apps/bios](#appsbios) | 7 | 68 | 2.3 s |
 | [apps/datstat](#appsdatstat) | 6 | 48 | 7.0 s |
 | [apps/hdcam](#appshdcam) | 10 | 101 | 4.7 s |
@@ -36,7 +36,7 @@ Every test of the suite, by test folder: the test file, the test, how many cases
 | [dev/website](#devwebsite) | 2 | 31 | 4.4 s |
 | [portal](#portal) | 7 | 101 | 17.1 s |
 | [tools](#tools) | 44 | 291 | 182.7 s |
-| **All** | | **2307** | **842 s** |
+| **All** | | **2324** | **842 s** |
 
 The pytest runs together take the time above. The rest of a local CI run is the setup of each job (a venv on Python 3.12 with the job's own packages, once per test folder) and the jobs that are not pytest: the installer tests, the repository's rules and the portal's zip. A push runs the jobs of what it changed, not all of them.
 
@@ -70,7 +70,7 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 
 ## apps/benchmark
 
-75 tests in 8 files.
+92 tests in 9 files.
 
 | File | Test | Cases | Time | What it checks |
 |---|---|---|---|---|
@@ -147,6 +147,23 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 | `test_run.py` | `test_a_start_that_ubisoft_connect_loses_is_done_once_more` |  |  | A start that ubisoft connect loses is done once more. |
 | `test_run.py` | `test_a_series_that_was_busy_can_go_on` |  |  | A series that was busy can go on. |
 | `test_run.py` | `test_a_settings_key_the_game_has_not_written_yet` |  |  | A settings key the game has not written yet. |
+| `test_scores.py` | `test_steel_nomad_runs_six_times_and_five_count` |  |  | Steel nomad runs six times and five count. |
+| `test_scores.py` | `test_geekbench_gives_its_score_and_keeps_its_key_secret` |  |  | Geekbench gives its score and keeps its key secret. |
+| `test_scores.py` | `test_geekbench_without_the_internet` |  |  | Geekbench without the internet. |
+| `test_scores.py` | `test_without_its_button_the_series_waits_for_a_hand` |  |  | 3DMark shows Steel Nomad Light first, or speaks a language of its own. |
+| `test_scores.py` | `test_steel_nomad_light_does_not_count` |  |  | Steel nomad light does not count. |
+| `test_scores.py` | `test_a_test_that_fails_says_why` |  |  | A test that fails says why. |
+| `test_scores.py` | `test_a_test_that_leaves_no_result` |  |  | A test that leaves no result. |
+| `test_scores.py` | `test_a_test_that_stands_still_is_ended` |  |  | A test that stands still is ended. |
+| `test_scores.py` | `test_a_new_version_does_not_go_on_with_an_old_series` |  |  | A new version does not go on with an old series. |
+| `test_scores.py` | `test_the_window_shows_the_scores` |  |  | The window shows the scores. |
+| `test_scores.py` | `test_a_test_that_is_not_there_says_where_to_get_it` |  |  | A test that is not there says where to get it. |
+| `test_scores.py` | `test_the_button_of_steel_nomad_and_not_of_light` |  |  | The button of steel nomad and not of light. |
+| `test_scores.py` | `test_where_the_tests_come_from` |  |  | Where the tests come from. |
+| `test_scores.py` | `test_the_readings_are_those_of_the_gpu_at_work` |  |  | The readings are those of the gpu at work. |
+| `test_scores.py` | `test_windows_gives_a_version_and_a_family` |  |  | Windows gives a version and a family. |
+| `test_scores.py` | `test_windows_reads_the_button` |  |  | The real text recognition, on a picture of our own that looks like 3DMark's first page. |
+| `test_scores.py` | `test_logwatch_and_the_disk_see_a_series_as_a_games` |  |  | Logwatch and the disk see a series as a games. |
 | `test_screen.py` | `test_every_mark_has_its_picture_and_is_only_seen_where_it_is` |  |  | Every mark has its picture and is only seen where it is. |
 | `test_screen.py` | `test_a_menu_that_sways_is_seen_too` |  |  | A menu that sways is seen too. |
 

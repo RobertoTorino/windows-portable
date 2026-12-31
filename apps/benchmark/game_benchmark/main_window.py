@@ -18,10 +18,11 @@ from bc250_core.lists import Choices
 from bc250_core.platform import private, show_in_folder
 from bc250_core.portable import AMBER, DIM, DOT, Card, Legend, Pane, PortableHeader, PortableWindow, px, status_clock
 
-from . import APP_ID, APP_NAME, __version__, games, history, places, profiles, report, restarts, runner
+from . import APP_ID, APP_NAME, __version__, games, history, places, profiles, report, restarts, runner, scores
 from .hand import HandAlert
+from .handheld import NONE, VERSION
 from .history import COUNTED, Series
-from .panes import GAMES_INFO, RESULTS_INFO, ComparePane, RunPane, detail, list_pane, number, picture
+from .panes import GAMES_INFO, RESULTS_INFO, ComparePane, RunPane, detail, list_pane, picture
 
 STATUS_MS = 30_000                      # the header's battery and time
 CARDS_WIDTH, CARD_HEIGHT = 330, 100
@@ -31,16 +32,21 @@ HOW = ("The game starts, and Benchmark presses its keys. Do not touch the handhe
        "minutes. Choose the mode first.")
 
 
+def source(profile: profiles.Profile | scores.Scored) -> str:
+    """Where a game or a test comes from."""
+    return scores.source(profile) if isinstance(profile, scores.Scored) else games.source(profile)
+
+
 class MainWindow(PortableWindow):
     def __init__(self, log_path: Path | None = None, gamepad: Gamepad | None = None,
                  battery: Callable[[], tuple[int, bool] | None] = power.battery, machine=None,
-                 source: Callable[[profiles.Profile], str] = games.source, alert: HandAlert | None = None, threaded: bool = True):
+                 source: Callable[[profiles.Profile | scores.Scored], str] = source, alert: HandAlert | None = None, threaded: bool = True):
         """*machine*: what a series does on the handheld; tests pass their own, and *threaded* False."""
         super().__init__(gamepad)
         self.setWindowTitle(f"{APP_NAME} {__version__}")
         self.log = applog.logger(APP_ID)
         self.log_path, self.battery, self.source, self.threaded = log_path, battery, source, threaded
-        self.machine = machine or runner.Machine(Path.home())
+        self.machine = machine or scores.Machine(Path.home())
         self.alert = alert or HandAlert(self)
         self.series: list[Series] = []
         self.picks: list[str] = []              # the series for Compare, the first one first
@@ -135,7 +141,7 @@ class MainWindow(PortableWindow):
 
     def fill_games(self) -> None:
         rows, marks, found = [], {}, 0
-        for profile in profiles.PROFILES:
+        for profile in (*profiles.PROFILES, *scores.SCORED):
             place, halfway = self.source(profile), history.to_go_on(self.series, profile.title)
             there = place != games.NOT_INSTALLED
             found += there
@@ -144,7 +150,7 @@ class MainWindow(PortableWindow):
             marks[profile.title] = ((glyphs.play, AMBER) if halfway and there else (glyphs.check, AMBER) if there
                                     else (glyphs.save, DIM))
         self.games_pane.list.set_items(rows, marks)
-        self.cards[self.games_pane].set_status(glyphs.check if found else glyphs.save, str(found), f"{found} games are installed",
+        self.cards[self.games_pane].set_status(glyphs.check if found else glyphs.save, str(found), f"{found} games and tests are installed",
                                                AMBER if found else DIM)
 
     def fill_run(self) -> None:
@@ -153,7 +159,7 @@ class MainWindow(PortableWindow):
         if self.worker:
             self.cards[self.run_pane].set_status(glyphs.play, f"{len(now.counted)} of {COUNTED}", "The runs that count", AMBER)
         elif now:
-            self.cards[self.run_pane].set_status(glyphs.warn if now.left else glyphs.check, f"{number(now.average('avg'))} FPS",
+            self.cards[self.run_pane].set_status(glyphs.warn if now.left else glyphs.check, now.headline,
                                                  "The last series", DOT if now.left else AMBER)
         else:
             self.cards[self.run_pane].set_status(glyphs.clock, "", "No series yet", DIM)
@@ -162,7 +168,7 @@ class MainWindow(PortableWindow):
         shown = [series for series in self.series if series.runs][:MOST]
         self.results_pane.list.set_items([
             (series.id, f"{datetime.fromtimestamp(series.started):%d-%m %H:%M}   {series.game}   "
-                        f"{number(series.average('avg'))} FPS   {series.label}") for series in shown],
+                        f"{series.headline}   {series.label}") for series in shown],
             {series.id: (glyphs.check, AMBER) if series.id in self.picks else (glyphs.warn, DOT) if series.left
              else (glyphs.gauge, DIM) for series in shown})
         self.cards[self.results_pane].set_status(glyphs.log, str(len(shown)), "series")
@@ -182,11 +188,14 @@ class MainWindow(PortableWindow):
     def fill_compare(self) -> None:
         found = self.pair()
         self.compare_pane.show_pair(found)
-        apart = history.differences(*found).get("avg") if found else None
+        apart = history.differences(*found).get("score" if found[0].scored else "avg") if found else None
         self.cards[self.compare_pane].set_status(glyphs.transfer, report.verdict(apart), "The difference of the average",
                                                  AMBER if apart and apart[1] else DIM)
         if found is None:
             self.compare_pane.status.warn("There are no two series of the same game yet.")
+        elif len(versions := {series.handheld.get(VERSION, NONE) for series in found}) > 1:
+            self.compare_pane.status.warn(f"These are two versions of {found[0].game}: {' and '.join(sorted(versions))}. They do not "
+                                          "always give the same score.", "Two versions")
         else:
             self.compare_pane.status.clear()
 
@@ -194,14 +203,15 @@ class MainWindow(PortableWindow):
 
     def open_game(self, title: str) -> None:
         """What is not right first, then Start, or the series that stopped."""
-        profile = profiles.for_title(title)
+        profile = profiles.for_title(title) or scores.for_title(title)
+        scored = isinstance(profile, scores.Scored)
         if self.worker:
             self.games_pane.status.problem("A series runs already.")
             return
         if self.source(profile) == games.NOT_INSTALLED:
-            self.games_pane.status.problem(f"{title} is not installed. Install it from {games.store(profile)}, and start it once.")
+            self.games_pane.status.problem(f"{title} is not installed. Install it from {profile.store if scored else games.store(profile)}, and start it once.")
             return
-        wrong, halfway = self.machine.check(), history.to_go_on(self.series, title)
+        wrong, halfway = self.machine.check(not scored), history.to_go_on(self.series, title)
         rows = [("on", f"Go on: {halfway.left} left", glyphs.play)] if halfway else []
         rows += [("new", "Start a new series" if halfway else "Start", glyphs.record if halfway else glyphs.play)]
         box = Choices(rows)
@@ -213,12 +223,12 @@ class MainWindow(PortableWindow):
                 history.save(places.runs(), halfway)
             self.run(profile, halfway if key == "on" else None, wrong)
         box.chosen.connect(act)
-        self.show_popup(title, "\n".join([*(f"• {line}" for line in wrong), *([""] if wrong else []), HOW]), self.focusWidget(), box,
+        self.show_popup(title, "\n".join([*(f"• {line}" for line in wrong), *([""] if wrong else []), profile.how if scored else HOW]), self.focusWidget(), box,
                         [("A", "Start anyway" if wrong else "Start")])
 
-    def run(self, profile: profiles.Profile, saved: Series | None, wrong: list[str]) -> None:
+    def run(self, profile: profiles.Profile | scores.Scored, saved: Series | None, wrong: list[str]) -> None:
         applog.action(f"{'Go on' if saved else 'Start'}: {profile.title}")
-        self.worker = runner.Series(profile, self.machine, places.runs(), saved, wrong)
+        self.worker = scores.series(profile, self.machine, places.runs(), saved, wrong)
         self.worker.ran.connect(self.fill_run)
         self.worker.said.connect(self.said)
         self.worker.hand.connect(self.ask_hand)
@@ -266,7 +276,7 @@ class MainWindow(PortableWindow):
             self.run_pane.status.problem(text)
 
     def ask_stop(self) -> None:
-        box = Choices([("after", "After this run", glyphs.stop), ("now", "Now, and end the game", glyphs.close)])
+        box = Choices([("after", "After this run", glyphs.stop), ("now", "Now, and end it", glyphs.close)])
 
         def act(key: str) -> None:
             self.popup.dismiss()

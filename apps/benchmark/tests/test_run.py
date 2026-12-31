@@ -114,13 +114,13 @@ def test_stop_now_ends_the_game(machine, tmp_path, qapp):
     made = series(machine, tmp_path)
     made.hand.connect(lambda _text: setattr(made, "abandoned", True))
     made.start(threaded=False)
-    assert made.told == [(False, "Stopped by hand. The game was ended.")] and machine.killed == 1
+    assert made.told == [(False, "Stopped by hand. Shadow of the Tomb Raider was ended.")] and machine.killed == 1
 
 
 def test_a_run_that_hangs_ends_the_game_and_the_series_goes_on(machine, tmp_path, qapp):
     machine.frozen_run = 3
     made = ran(machine, tmp_path)
-    assert made.told == [(False, "Run 2 hung: the game stood still for 60 s. The game was ended.")] and not machine.on
+    assert made.told == [(False, "Run 2 hung: the game stood still for 60 s. Shadow of the Tomb Raider was ended.")] and not machine.on
     assert [run.state for run in made.saved.runs] == ["Done", "Done", "Hung"]
     machine.frozen_run = None
     assert ran(machine, tmp_path, saved=history.load(tmp_path / "runs")[0]).told == [(True, "4 runs count.")]

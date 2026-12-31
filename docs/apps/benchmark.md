@@ -6,7 +6,7 @@
 
 Benchmark measures how fast a game runs on your handheld. It starts the game's own benchmark six times by itself, and keeps
 the frame rates with the power and the temperatures. Then it compares two series: Silent with Turbo, the battery with the
-charger, or an old graphics driver with a new one.
+charger, or an old graphics driver with a new one. It does the same with the scores of 3DMark Steel Nomad and Geekbench 7.
 
 Benchmark is on the [portal](../portal.md)'s **Gaming** tab. **A** on its tile installs it, and then
 opens it. It is also in the Start menu, in the **Windows Portable Suite** folder. It opens full screen. **B** goes back, and **⧉**
@@ -27,17 +27,45 @@ opens it. It is also in the Start menu, in the **Windows Portable Suite** folder
 Install the game yourself, and start it once before the first series. Then the game has its settings, and has asked what it
 wants to know. Set the game to English: Benchmark knows its screens by their English words.
 
+## The tests with a score
+
+These two test the graphics without a game. They give a score in points, and more points is faster. Their free versions are
+enough.
+
+| Test | From | What it measures |
+|---|---|---|
+| 3DMark Steel Nomad | Steam, also as the free demo, or [benchmarks.ul.com](https://benchmarks.ul.com/3dmark) | It draws a heavy scene, as a game does |
+| Geekbench 7 | [geekbench.com](https://www.geekbench.com/) | The GPU calculates, with Vulkan |
+
+Install them yourself, and start each of them once. They change no settings of a game.
+
+!!! warning "Geekbench puts your scores on the internet"
+    The free version of Geekbench 7 sends every result to geekbench.com, where everyone can see it, with the model of your
+    handheld. It does not work without the internet. Benchmark says so before the start.
+
+**3DMark Steel Nomad**: Benchmark opens 3DMark, reads the screen to find the **Run** button and presses it. It reads the score from
+the name of the file that 3DMark saves, and does not open that file. The picture of the screen is deleted right after it is read.
+
+On a handheld, 3DMark can show **Steel Nomad Light** first. That is another test, with other scores, so Benchmark does not start it.
+You hear the warning sound then. Choose **Benchmarks** and **Steel Nomad** in 3DMark, and press **Run**. The other runs start by
+themselves.
+
+**Geekbench 7**: it runs without a window of its own, and Benchmark stays on the screen. Leave the handheld alone all the same.
+
+Benchmark keeps the version of the test with each series. Two versions do not always give the same score, and Compare says so
+when they differ. A series stops when the test was updated in the middle of it.
+
 ## Run a series
 
 1. Choose the mode of the handheld first, in Armoury Crate or with the portal's
    [Performance Mode page](../portal.md#the-performance-mode-page).
 2. Go to the **Games** card and choose the game with **A**.
 3. Read what is not right yet, if there is anything, and press **A** on **Start**.
-4. Put the handheld down until the window is back. That takes 20 to 35 minutes.
+4. Put the handheld down until the window is back. That takes 20 to 35 minutes for a game, and 10 to 20 for a test.
 
 Before the start, Benchmark says when something makes the numbers unfair. You can start anyway. It looks at these:
 
-- The screen is not at 1920 x 1080
+- The screen is not at 1920 x 1080, for a game
 - The battery is under 40 %, without the charger
 - The battery saver is on
 - Game Bar records in the background
@@ -75,6 +103,7 @@ words behind **Info**. See [The symbols](../portal.md#the-symbols).
 | Average | The average frame rate of a run |
 | 1% low, 0.1% low | The frame rate of the slowest frames. A low far under the average is a game that stutters. |
 | FPS per watt | The average, divided by the power of the chip. Higher is better for the battery. |
+| Score, Score per watt | The points of a test, and those points divided by the power of the chip |
 | W | The power that the whole chip draws, so the processor and the graphics together |
 | °C | The temperature of the GPU |
 
@@ -105,7 +134,8 @@ Silent.
 ## What it does not do
 
 - It turns nothing off in Windows, and needs no administrator
-- It has no games of its own, and sends nothing
+- It has no games or tests of its own
+- It sends nothing itself. Geekbench sends its scores, as [above](#the-tests-with-a-score)
 - It does not change the mode of the handheld. That choice is yours
 
 Its pictures of the menus come from another computer with the same games at 1920 x 1080. Menus can look different on your
