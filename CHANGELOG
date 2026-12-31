@@ -1,3 +1,7 @@
+Changelog: 31-12-2026 02:23:10
+
+Fixed. Every app but Windows Portable Test has the icon of its category. icons/loader/ and the icon of an app's own are gone.
+
 Changelog: 31-12-2026 01:40:30
 
 Added. The wiki has the tests with a score of Benchmark, 3DMark Steel Nomad and Geekbench 7. The disclaimer names Geekbench.

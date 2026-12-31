@@ -205,9 +205,9 @@ def test_a_suite_of_png_icons_and_wide_ones(tmp_path, capsys):
     assert "out of date: apps/tool/images/windows-portable-tool.webp" in capsys.readouterr().out
 
 
-def test_an_app_with_its_own_icon_and_the_nexus_icon(tmp_path):
-    """An app with a folder icons/<key>/ has that icon instead of its category's; icons/nexus/ is the icon of every
-    Nexus app in dev/ (owner, 26-12-2026). A picture dropped in either is converted and copied as a category's."""
+def test_the_nexus_icon(tmp_path):
+    """icons/nexus/ is the icon of every Nexus app in dev/ (owner, 26-12-2026). A picture dropped in it is converted and copied
+    as a category's. An app always has its category's icon (owner, 31-12-2026), also with a folder of its name."""
     suite = _portable(tmp_path)
     for name, color in (("tool", "blue"), ("nexus", "lime")):
         (suite / "icons" / name).mkdir()
@@ -216,8 +216,7 @@ def test_an_app_with_its_own_icon_and_the_nexus_icon(tmp_path):
     images.mkdir(parents=True)
     _image(images / "nexus-dashboard.webp", 512, "red")
     assert sync_icons.main([], suite) == 0 and sync_icons.main(["--check"], suite) == 0
-    assert _color(suite / "apps" / "tool" / "images" / "windows-portable-tool.webp") == (0, 0, 255)
-    assert _color(suite / "portal" / "images" / "apps" / "tool.webp") == (0, 0, 255)
+    assert _color(suite / "portal" / "images" / "apps" / "tool.webp") != (0, 0, 255)
     assert _color(images / "nexus-dashboard.webp") == _color(images / "nexus-dashboard-128.png") == (0, 255, 0)
     with Image.open(suite / "apps" / "emu" / "images" / "windows-portable-emu.webp") as icon:
         assert icon.convert("RGBA").getpixel((256, 256))[:3] == (255, 0, 0)        # the other app: its category's

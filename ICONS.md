@@ -21,7 +21,7 @@ there and run it. The paths are relative to this repository's root.
 
 ## The category icons
 
-Every app but Windows Portable Test and the apps under Own icons has the icon of its category:
+Every app but Windows Portable Test has the icon of its category:
 `icons/<category>/` at 1024, 512, 256 and 128 px (PNG), copied by this tool from the portal's `apps.toml` to the app's `images/<app id>.webp` (512 px)
 and `-128.png`, its tile `portal/images/apps/<key>.webp` (256 px) and its chapter's icon `docs/images/apps/<key>.webp`
 (256 px). A new picture for a category is converted by `tools/sync_icons.py` (the
@@ -29,17 +29,8 @@ dashboard's Convert icons), as `icons/categories.toml` says: PNG, the Gaming pic
 
 | Icon | Category | Apps |
 | --- | --- | --- |
-| <img src="icons/gaming/gaming-128.png" width="64" alt=""> | Gaming: the owner's pictures of the handheld (29-10-2026), wide (2:1: 1024 x 512 down to 128 x 64): the tile and the wiki show them as they are, the window, program and Start-menu icons centered on a transparent square | Remote Play (`rplay`)<br>DatStation (`datstat`)<br>Upscale Boost (`upscale`)<br>Benchmark (`benchmark`) |
+| <img src="icons/gaming/gaming-128.png" width="64" alt=""> | Gaming: the owner's pictures of the handheld (29-10-2026), wide (2:1: 1024 x 512 down to 128 x 64): the tile and the wiki show them as they are, the window, program and Start-menu icons centered on a transparent square | Remote Play (`rplay`)<br>DatStation (`datstat`)<br>Upscale Boost (`upscale`)<br>Game Loader (`loader`)<br>Benchmark (`benchmark`) |
 | <img src="icons/utilities/utilities-128.png" width="64" alt=""> | Utilities: the owner's picture of a circuit board (01-11-2026), square (1024 x 1024 down to 128 x 128) | USB HD Cam (`hdcam`)<br>BIOS Reader (`bios`)<br>sFTP Tools (`sftp`)<br>Smart Screen (`smart`)<br>Support Checker (`support`)<br>HD Controller (`hdcontrol`)<br>SSD Check (`ssd`)<br>Logwatch (`logwatch`) |
-
-## Own icons
-
-An app with a folder of its own, `icons/<key>/`, has that icon instead of its category's. Its sizes, its copies and
-how a new picture is converted are the same.
-
-| Icon | Source | Apps |
-| --- | --- | --- |
-| <img src="icons/loader/loader-128.png" width="64" alt=""> | The owner's picture of a controller (26-12-2026), square (1024 x 1024 down to 128 x 128) | Game Loader (`loader`) |
 
 ## The Nexus icon
 

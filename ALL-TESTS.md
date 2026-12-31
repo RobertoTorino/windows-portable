@@ -4,7 +4,7 @@
 
 Every test of the suite, by test folder: the test file, the test, how many cases a parametrized test runs, the time it took when that was 0.1 s or more, and what it checks (its docstring's first sentence, else its name). `tools/all_tests.py` writes this page from the tests, and CI fails when it is not the list of the tests as they are. The cases and the times are of one local pytest run of each folder (`tools/all_tests.py --run`), without the container and package setup each CI job has first; a test added since has none yet.
 
-2324 test functions (2724 cases counting the parametrized ones) in 26 test folders, and 21 installer tests.
+2323 test functions (2723 cases counting the parametrized ones) in 26 test folders, and 21 installer tests.
 
 ## Summary
 
@@ -34,9 +34,9 @@ Every test of the suite, by test folder: the test file, the test, how many cases
 | [dev/sounds](#devsounds) | 2 | 22 | 0.9 s |
 | [dev/textcheck](#devtextcheck) | 2 | 21 | 2.3 s |
 | [dev/website](#devwebsite) | 2 | 31 | 4.4 s |
-| [portal](#portal) | 7 | 101 | 17.1 s |
+| [portal](#portal) | 7 | 100 | 17.1 s |
 | [tools](#tools) | 44 | 291 | 182.7 s |
-| **All** | | **2324** | **842 s** |
+| **All** | | **2323** | **842 s** |
 
 The pytest runs together take the time above. The rest of a local CI run is the setup of each job (a venv on Python 3.12 with the job's own packages, once per test folder) and the jobs that are not pytest: the installer tests, the repository's rules and the portal's zip. A push runs the jobs of what it changed, not all of them.
 
@@ -2170,7 +2170,7 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 
 ## portal
 
-101 tests in 7 files, 17.1 s in a local run.
+100 tests in 7 files, 17.1 s in a local run.
 
 | File | Test | Cases | Time | What it checks |
 |---|---|---|---|---|
@@ -2237,7 +2237,6 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 | `test_main_window.py` | `test_the_tabs_line_fits_with_the_update_banner` |  | 0.1 s | Every category, the five icons, the count and the update banner on one line at 1280 x 720 (owner, 07-11-2026: the buttons as icons; the banner short again with the fifth, XBOX mode), none of them squeezed. |
 | `test_main_window.py` | `test_dragging_the_top_moves_the_portal_to_the_other_screen` |  | 0.1 s | Owner, 07-11-2026: the portal dragged by its top to the other screen moves there, as LT does: let go on it (the mouse), or dragged toward it (a finger); a short drag is a tap, and with one screen the line says so. |
 | `test_main_window.py` | `test_start_at_sign_in_is_turned_on_with_a_second_press` |  | 0.3 s | Owner, 07-11-2026: the portal can start at every sign-in, and the user acknowledges it: the Settings page's row says what it does on the first A and turns it on only with a second A within five seconds (a shortcut to the installed portal in the Startup folder); A turns it off; from the checkout it cannot. |
-| `test_main_window.py` | `test_the_icons_of_a_tab_are_as_high` |  |  | Game Loader's own icon is square and the Gaming apps' is wide, which a card draws higher (owner, 26-12-2026): on one tab the icons are as high as the highest, so the names are on one line. |
 | `test_manifest.py` | `test_the_shipped_manifest_parses_with_test_first` |  |  | The shipped manifest parses with test first. |
 | `test_manifest.py` | `test_the_required_app_comes_first_and_the_asset_is_a_zip` |  |  | The required app comes first and the asset is a zip. |
 | `test_manifest.py` | `test_a_tag_carries_the_suites_prefix_and_the_apps_key` |  |  | A tag carries the suites prefix and the apps key. |
@@ -2541,7 +2540,7 @@ The pytest runs together take the time above. The rest of a local CI run is the 
 | `test_sync_icons.py` | `test_from_options_that_do_not_go_together_are_refused` | 5 | 0.6 s | From options that do not go together are refused. |
 | `test_sync_icons.py` | `test_suite_picks_the_suite_and_one_without_category_icons_is_refused` |  | 0.2 s | --suite names the suite as every Nexus tool does (tools/suites.py); the default is the checkout's default suite. |
 | `test_sync_icons.py` | `test_a_suite_of_png_icons_and_wide_ones` |  | 0.5 s | [icons] format = "png": every size a PNG; wide = {gaming = 2}: a 2:1 picture, each size its width, and a square one refused there; apps = "portal": tools/make_icons.py writes the copies, checked by their pixels (the wide icon centered on a transparent square for the window and Start-menu icons). |
-| `test_sync_icons.py` | `test_an_app_with_its_own_icon_and_the_nexus_icon` |  | 0.4 s | An app with a folder icons/<key>/ has that icon instead of its category's; icons/nexus/ is the icon of every Nexus app in dev/ (owner, 26-12-2026). |
+| `test_sync_icons.py` | `test_the_nexus_icon` |  |  | icons/nexus/ is the icon of every Nexus app in dev/ (owner, 26-12-2026). |
 | `test_sync_icons.py` | `test_the_real_suite_is_in_step` |  | 0.3 s | The real suite is in step. |
 | `test_sync_icons.py` | `test_check_lists_what_is_not_converted` |  | 0.2 s | Check lists what is not converted. |
 | `test_tag_release.py` | `test_refuses_a_bump_that_is_not_committed` |  | 1.6 s | Refuses a bump that is not committed. |

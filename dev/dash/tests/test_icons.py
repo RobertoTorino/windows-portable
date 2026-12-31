@@ -128,7 +128,7 @@ def test_dialog_converts_real_images_in_a_copy_of_the_icons(qapp, tmp_path):
     from PIL import Image
     Image.new("RGBA", (300, 300), "blue").save(tmp_path / "blue.png")
     dialog = icons.IconsDialog(root)
-    assert [dialog.category.itemText(i) for i in range(dialog.category.count())] == ["gaming", "loader", "nexus", "utilities"]
+    assert [dialog.category.itemText(i) for i in range(dialog.category.count())] == ["gaming", "nexus", "utilities"]
     dialog.category.setCurrentText("utilities")
     dialog.sizes[256].setText(str(tmp_path / "blue.png"))
 

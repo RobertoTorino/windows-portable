@@ -80,7 +80,7 @@ class IconsDialog(QDialog):
             "Make a category's icons from your images. Pick one image for every size, or an image for a single size. "
             "Images must be square, and twice as wide as high for a category with wide icons (gaming). The tool scales "
             "them and saves them under the category's names, in the suite's format. Every app of the category gets a copy. "
-            "The list also has the icons that are no category's: nexus for the Nexus apps, and an app with its own icon."
+            "The list also has nexus, the icon of the Nexus apps."
         )
         intro.setWordWrap(True)
         layout.addWidget(intro)
