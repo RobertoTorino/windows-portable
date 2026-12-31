@@ -172,8 +172,8 @@ launch = [["Open", "%LOCALAPPDATA%\\windows-portable-suite\\windows-portable-log
 [apps.benchmark]
 name = "Benchmark"
 summary = "Runs a game's own benchmark six times and compares power modes, drivers and settings."
-tag = "wp-benchmark-v0.3.0"
-sha256 = "8114df41487f8ef8ae6e43d56be998cc57cc725333ed04f7f263935cc444c4fa"
+tag = "wp-benchmark-v0.4.0"
+sha256 = ""
 category = "gaming"
 install = ["powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 --no-desktop-shortcut"]
 uninstall = ["powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 --uninstall"]
